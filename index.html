@@ -6,10 +6,42 @@
 <link rel="stylesheet" href="styles.css">
 </head><body>
 <header class="topbar"><div class="topbar-inner">
-  <a class="brand" href="index.html#dashboard" aria-label="AuditFlow AI"><span class="brand-mark"><svg viewBox="0 0 48 48" role="img" aria-label="AuditFlow AI logo"><defs><linearGradient id="brandGradient" x1="8" y1="40" x2="38" y2="5" gradientUnits="userSpaceOnUse"><stop stop-color="#6030c6"/><stop offset="1" stop-color="#9b6cf2"/></linearGradient></defs><path d="M10 37.5 23.2 9.2c.7-1.5 2.8-1.5 3.5 0l11.2 24.1" fill="none" stroke="url(#brandGradient)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 29.5h15.2" fill="none" stroke="#7540df" stroke-width="5.4" stroke-linecap="round"/><path d="m30.3 37.5 7.6-3.2" fill="none" stroke="#9b6cf2" stroke-width="5.4" stroke-linecap="round"/></svg></span><span>AuditFlow AI</span></a>
-  <div class="topbar-actions"><span class="pill" id="credits">0 Credits</span><button class="btn btn-primary btn-add" id="add-credits" type="button">+ Add Credits</button></div>
+  <div class="brand-group">
+    <button class="icon-button hamburger" id="menu-toggle" type="button" aria-label="Open navigation menu" aria-controls="site-drawer" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <a class="brand" href="index.html#dashboard" aria-label="AuditFlow AI"><span class="brand-mark"><svg viewBox="0 0 48 48" role="img" aria-label="AuditFlow AI logo"><defs><linearGradient id="brandGradient" x1="8" y1="40" x2="38" y2="5" gradientUnits="userSpaceOnUse"><stop stop-color="#6030c6"/><stop offset="1" stop-color="#9b6cf2"/></linearGradient></defs><path d="M10 37.5 23.2 9.2c.7-1.5 2.8-1.5 3.5 0l11.2 24.1" fill="none" stroke="url(#brandGradient)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 29.5h15.2" fill="none" stroke="#7540df" stroke-width="5.4" stroke-linecap="round"/><path d="m30.3 37.5 7.6-3.2" fill="none" stroke="#9b6cf2" stroke-width="5.4" stroke-linecap="round"/></svg></span><span>AuditFlow AI</span></a>
+  </div>
+  <div class="topbar-actions">
+    <span class="pill" id="credits">0 Credits</span>
+    <button class="btn btn-primary btn-add" id="add-credits" type="button">+ Add Credits</button>
+    <a class="icon-button account-button" href="settings.html" aria-label="Account and profile settings" title="Account">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+    </a>
+    <div class="menu-wrap">
+      <button class="icon-button more-button" id="more-menu-toggle" type="button" aria-label="Open more menu" aria-controls="top-more-menu" aria-expanded="false" title="More options">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <div class="top-more-menu" id="top-more-menu" hidden>
+        <a href="settings.html">Account &amp; Settings</a>
+        <a href="signup.html?mode=login">Log In / Sign Up</a>
+        <a href="index.html#docs">Help &amp; Documentation</a>
+      </div>
+    </div>
+  </div>
 </div></header>
-<main class="app-shell">
+<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+<aside class="nav-drawer" id="site-drawer" aria-label="Main navigation" aria-hidden="true" hidden>
+  <div class="drawer-head"><div class="drawer-title">Menu</div><button class="icon-button drawer-close" id="drawer-close" type="button" aria-label="Close navigation menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <nav class="drawer-links">
+    <a href="index.html#dashboard" data-nav="dashboard" data-drawer-link><span class="drawer-link-icon">⌂</span>Dashboard</a>
+    <a href="index.html#history" data-nav="history" data-drawer-link><span class="drawer-link-icon">↺</span>Audit History</a>
+    <a href="index.html#docs" data-nav="docs" data-drawer-link><span class="drawer-link-icon">ⓘ</span>Documentation</a>
+    <a href="settings.html" data-nav="settings" data-drawer-link><span class="drawer-link-icon">⚙</span>Settings/API</a>
+  </nav>
+  <div class="drawer-footer"><a href="signup.html?mode=login">Log In / Create Account</a></div>
+</aside>
+<main class="app-shell dashboard-shell">
   <section id="dashboard" class="page">
     <div class="page-intro">
       <h1>Audit Engine Dashboard</h1>
@@ -47,11 +79,16 @@
     <div class="card page-panel"><p>Enter your website’s address and run an audit. Sign in to your account first. One credit unlocks one full report.</p></div>
   </section>
 </main>
-<nav class="bottom-nav" aria-label="Main navigation">
-  <a href="index.html#dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></svg><span>Dashboard</span></a>
-  <a href="index.html#history" data-nav="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.7-6.4L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Audit History</span></a>
-  <a href="index.html#docs" data-nav="docs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h6"/></svg><span>Documentation</span></a>
-  <a href="settings.html" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1.9-1.4 2.4-1.4-.5a8 8 0 0 1-1.5.9l-.3 1.5h-2.8l-.3-1.5a8 8 0 0 1-1.5-.9l-1.4.5-1.4-2.4 1.1-.9a7 7 0 0 1 0-1.8l-1.1-.9 1.4-2.4 1.4.5a8 8 0 0 1 1.5-.9l.3-1.5h2.8l.3 1.5a8 8 0 0 1 1.5.9l1.4-.5 1.4 2.4-1.1.9a7 7 0 0 1-.1 1.7Z"/></svg><span>Settings/API</span></a>
+<nav class="floating-tools" aria-label="Dashboard quick actions">
+  <button class="quick-tool" id="quick-search" type="button" aria-label="Search" title="Search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3"/></svg>
+  </button>
+  <a class="quick-tool" href="index.html#docs" aria-label="Help" title="Help">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.5 1.5c-.9 1-2.1 1.3-2.1 3M12 17.3h.01"/></svg>
+  </a>
+  <button class="quick-tool" id="quick-info" type="button" aria-label="Information" title="Information">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+  </button>
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="app.js"></script>

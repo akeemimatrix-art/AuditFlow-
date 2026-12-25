@@ -28,6 +28,7 @@ function navCurrent(page) {
 }
 function setupDashboardRouter() {
   const sections = ["dashboard", "history", "docs"];
+  if (!sections.some((id) => $(id))) return;
   const route = () => {
     const page = sections.includes(location.hash.slice(1)) ? location.hash.slice(1) : "dashboard";
     sections.forEach((id) => { if ($(id)) $(id).hidden = id !== page; });
@@ -44,6 +45,7 @@ async function loadDashboard() {
     $("total-audits") && ($("total-audits").textContent = "0");
     $("average-score") && ($("average-score").textContent = "—");
     renderRecentAudits([]);
+    renderHistoryAudits([]);
     return;
   }
   const { data: profile } = await db.from("profiles").select("credits").eq("id", user.id).maybeSingle();
@@ -60,6 +62,20 @@ async function loadDashboard() {
     ? `${Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length)}/100`
     : "—";
   renderRecentAudits(audits.slice(0, 3));
+  renderHistoryAudits(audits);
+}
+function renderHistoryAudits(audits) {
+  const target = $("history-audits");
+  if (!target) return;
+  if (!audits.length) {
+    target.innerHTML = '<div class="card empty-state">No saved audits yet. Run an audit from the Dashboard to see it here.</div>';
+    return;
+  }
+  target.innerHTML = audits.map((audit) => {
+    const score = Number.isFinite(Number(audit.preview?.overall)) ? Number(audit.preview.overall) : null;
+    const date = audit.created_at ? new Date(audit.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—";
+    return `<article class="card audit-row"><div class="audit-main"><div class="audit-url">${escapeHtml(audit.url || "Website audit")}</div><div class="audit-meta">${date}</div></div><div class="audit-right">${score === null ? '<span class="pill">In progress</span>' : `<span class="score ${scoreClass(score)}">Score: ${score}/100</span>`}</div></article>`;
+  }).join("");
 }
 function renderRecentAudits(audits) {
   const target = $("recent-audits");

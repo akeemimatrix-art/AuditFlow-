@@ -170,7 +170,8 @@ async function setupSignup() {
     confirm.hidden = login;
     fullnameInput.required = !login;
     confirmInput.required = !login;
-    modeLink.textContent = login ? "Don’t have an account? Sign up" : "Already have an account? Log in";
+     $("mode-prompt").textContent = login ? "Don’t have an account?" : "Already have an account?";
+    modeLink.textContent = login ? "Sign up" : "Log in";
     modeLink.href = login ? "signup.html" : "signup.html?mode=login";
     setNotice($("auth-message"), "");
   };

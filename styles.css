@@ -27,9 +27,10 @@ a { color: var(--purple); }
   width: min(1180px, 100%); min-height: 70px; margin: 0 auto; padding: 11px 24px;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
 }
+.brand-ai { color: var(--purple); }
 .brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--ink); text-decoration: none; font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
 .brand-mark { width: 40px; height: 40px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 12px; background: var(--purple-soft); }
-.brand-mark svg { display: block; width: 33px; height: 33px; }
+.brand-mark svg, .brand-mark img { display: block; width: 33px; height: 33px; }
 .topbar-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .pill {
   min-height: 31px; display: inline-flex; align-items: center; justify-content: center;
@@ -141,7 +142,7 @@ input:focus { border-color: #a27be9; box-shadow: 0 0 0 3px rgba(124,58,237,.10);
 .auth-card { width: min(100%, 460px); padding: 29px 29px 25px; }
 .auth-brand { display: flex; flex-direction: column; align-items: center; margin-bottom: 23px; text-align: center; }
 .auth-brand .brand-mark { width: 53px; height: 53px; margin-bottom: 10px; border-radius: 15px; }
-.auth-brand .brand-mark svg { width: 43px; height: 43px; }
+.auth-brand .brand-mark svg, .auth-brand .brand-mark img { width: 43px; height: 43px; }
 .auth-brand .brand-name { color: var(--ink); font-size: 20px; font-weight: 700; }
 .auth-card h1 { margin: 0 0 8px; text-align: center; font-size: 24px; letter-spacing: -.025em; }
 .auth-subtext { margin: 0 0 21px; color: var(--muted); font-size: 13px; text-align: center; }
@@ -163,7 +164,7 @@ input:focus { border-color: #a27be9; box-shadow: 0 0 0 3px rgba(124,58,237,.10);
 @media (max-width: 480px) {
   .brand { gap: 8px; font-size: 16px; }
   .brand-mark { width: 35px; height: 35px; border-radius: 10px; }
-  .brand-mark svg { width: 29px; height: 29px; }
+  .brand-mark svg, .brand-mark img { width: 29px; height: 29px; }
   .topbar-inner { gap: 8px; padding-right: 10px; padding-left: 10px; }
   .topbar-actions { gap: 6px; }
   .pill { min-height: 28px; padding: 4px 8px; font-size: 11px; }
@@ -238,7 +239,7 @@ input:focus { border-color: #a27be9; box-shadow: 0 0 0 3px rgba(124,58,237,.10);
   .brand-group { gap: 5px; }
   .brand { gap: 7px; font-size: 15px; }
   .brand-mark { width: 33px; height: 33px; }
-  .brand-mark svg { width: 27px; height: 27px; }
+  .brand-mark svg, .brand-mark img { width: 27px; height: 27px; }
   .hamburger { width: 31px; height: 31px; }
   .topbar-actions { gap: 5px; }
   .topbar-actions .pill { padding: 4px 7px; font-size: 10px; }

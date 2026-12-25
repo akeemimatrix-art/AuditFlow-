@@ -26,6 +26,66 @@ function navCurrent(page) {
     else link.removeAttribute("aria-current");
   });
 }
+
+function setupHeaderControls() {
+  const toggle = $("menu-toggle");
+  const drawer = $("site-drawer");
+  const backdrop = $("drawer-backdrop");
+  const close = $("drawer-close");
+  const setDrawerOpen = (open) => {
+    if (!toggle || !drawer || !backdrop) return;
+    drawer.hidden = !open;
+    backdrop.hidden = !open;
+    drawer.setAttribute("aria-hidden", String(!open));
+    toggle.setAttribute("aria-expanded", String(open));
+    document.body.style.overflow = open ? "hidden" : "";
+  };
+  toggle?.addEventListener("click", () => setDrawerOpen(drawer.hidden));
+  close?.addEventListener("click", () => setDrawerOpen(false));
+  backdrop?.addEventListener("click", () => setDrawerOpen(false));
+  drawer?.querySelectorAll("[data-drawer-link]").forEach((link) =>
+    link.addEventListener("click", () => setDrawerOpen(false))
+  );
+
+  const moreToggle = $("more-menu-toggle");
+  const moreMenu = $("top-more-menu");
+  const setMoreOpen = (open) => {
+    if (!moreToggle || !moreMenu) return;
+    moreMenu.hidden = !open;
+    moreToggle.setAttribute("aria-expanded", String(open));
+  };
+  moreToggle?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setMoreOpen(moreMenu.hidden);
+  });
+  moreMenu?.querySelectorAll("a").forEach((link) =>
+    link.addEventListener("click", () => setMoreOpen(false))
+  );
+  document.addEventListener("click", (event) => {
+    if (moreMenu && moreToggle && !moreMenu.contains(event.target) && !moreToggle.contains(event.target)) {
+      setMoreOpen(false);
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      setDrawerOpen(false);
+      setMoreOpen(false);
+    }
+  });
+}
+function setupDashboardQuickTools() {
+  $("quick-search")?.addEventListener("click", () => {
+    const field = $("audit-url");
+    if (!field) return;
+    field.focus();
+    field.scrollIntoView({ block: "center" });
+  });
+  $("quick-info")?.addEventListener("click", () => {
+    const notice = $("credits-message");
+    setNotice(notice, "AuditFlow AI helps you analyze websites, codebases, and competitors.", "info");
+    notice?.scrollIntoView({ block: "nearest" });
+  });
+}
 function setupDashboardRouter() {
   const sections = ["dashboard", "history", "docs"];
   if (!sections.some((id) => $(id))) return;
@@ -322,6 +382,8 @@ async function setupSettings() {
   });
 }
 document.addEventListener("DOMContentLoaded", () => {
+  setupHeaderControls();
+  setupDashboardQuickTools();
   setupDashboardRouter();
   setupCreditsButton();
   setupAuditForm();

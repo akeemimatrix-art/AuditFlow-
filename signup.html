@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AuditFlow AI — Create Account</title>
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<main class="auth-page">
+  <section class="card auth-card">
+    <div class="auth-brand"><span class="brand-mark"><svg viewBox="0 0 48 48" role="img" aria-label="AuditFlow AI logo"><defs><linearGradient id="brandGradient" x1="8" y1="40" x2="38" y2="5" gradientUnits="userSpaceOnUse"><stop stop-color="#6030c6"/><stop offset="1" stop-color="#9b6cf2"/></linearGradient></defs><path d="M10 37.5 23.2 9.2c.7-1.5 2.8-1.5 3.5 0l11.2 24.1" fill="none" stroke="url(#brandGradient)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 29.5h15.2" fill="none" stroke="#7540df" stroke-width="5.4" stroke-linecap="round"/><path d="m30.3 37.5 7.6-3.2" fill="none" stroke="#9b6cf2" stroke-width="5.4" stroke-linecap="round"/></svg></span><span class="brand-name">AuditFlow AI</span></div>
+    <h1 id="auth-title">Create your AuditFlow AI account</h1>
+    <p class="auth-subtext" id="auth-subtitle">Analyze websites, codebases, and local businesses.</p>
+    <form id="auth-form" novalidate>
+      <div class="field" id="fullname-field"><label for="full-name">Full Name</label><input id="full-name" name="name" type="text" autocomplete="name" placeholder="Your full name" required></div>
+      <div class="field"><label for="auth-email">Email Address</label><input id="auth-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required></div>
+      <div class="field" id="confirm-field"><label for="confirm-password">Confirm Password</label><input id="confirm-password" name="confirm-password" type="password" autocomplete="new-password" placeholder="Enter your password again" required></div>
+      <button class="btn btn-primary btn-block" id="auth-submit" type="submit">Sign Up</button>
+      <p class="notice auth-error" id="auth-message" role="status"></p>
+    </form>
+    <div class="auth-divider">or</div>
+    <button class="btn btn-secondary btn-block" id="google-signin" type="button">
+      <svg class="google-mark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8l6.8-5.3Z"/><path fill="#EA4335" d="M24 11.9c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3c1.6-4.9 6.1-8.5 11.4-8.5Z"/></svg>
+      Continue with Google
+    </button>
+    <p class="auth-foot"><span id="mode-prompt">Already have an account?</span> <a id="mode-link" href="signup.html?mode=login">Log in</a></p>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="app.js"></script>
+</body></html>

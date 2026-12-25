@@ -1,14 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
-  <title id="title">AuditFlow AI mark</title>
-  <desc id="desc">A purple gradient letter A with a rising analytics motif and a sweeping orbit.</desc>
-  <defs>
-    <linearGradient id="purple" x1="10" y1="54" x2="49" y2="7" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#6030C6"/>
-      <stop offset="1" stop-color="#A276F4"/>
-    </linearGradient>
-  </defs>
-  <path d="M9 53 27 10c1.8-4.2 7.2-4.2 9 0l18 43" fill="none" stroke="url(#purple)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M19 36.5h25" fill="none" stroke="#7540DF" stroke-width="6" stroke-linecap="round"/>
-  <path d="M23.5 49v-4.5M31.5 49v-8M39.5 49v-11.5" fill="none" stroke="#A276F4" stroke-width="3.8" stroke-linecap="round"/>
-  <path d="M6.5 32.5C19 21.5 36 14.8 56 14.5 44 27.8 28 36.8 8 41" fill="none" stroke="#B69AF7" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 505 375" role="img" aria-labelledby="title desc">
+  <title id="title">AuditFlow AI symbol</title>
+  <desc id="desc">A purple flowing checkmark crosses a geometric A with a dark indigo leg and rising bars.</desc>
+  <defs><linearGradient id="purple" x1="0" y1="1" x2="0.95" y2="0"><stop stop-color="#6730D5"/><stop offset="1" stop-color="#8B35F6"/></linearGradient></defs>
+  <path d="M 239,329 L 232,329 L 209,342 L 209,357 L 239,357 Z M 287,294 L 278,293 L 254,307 L 254,357 L 288,357 Z M 337,259 L 326,260 L 302,273 L 302,357 L 338,357 Z M 338,229 L 341,238 L 387,321 L 401,337 L 412,344 L 428,349 L 484,349 L 392,184 Z" fill="#100B46" fill-rule="evenodd"/>
+  <path d="M 497,116 L 464,115 L 418,121 L 377,134 L 348,148 L 318,167 L 284,193 L 183,280 L 161,252 L 147,240 L 128,249 L 108,264 L 135,292 L 169,343 L 177,350 L 340,205 L 401,155 L 420,143 L 446,130 L 472,121 Z M 302,29 L 289,21 L 271,16 L 227,16 L 207,21 L 188,35 L 10,348 L 11,349 L 86,348 L 100,344 L 109,339 L 124,325 L 130,313 L 122,301 L 103,280 L 85,268 L 83,265 L 111,242 L 142,224 L 152,225 L 162,232 L 173,244 L 248,110 L 256,121 L 285,173 L 314,151 L 359,125 L 355,115 L 314,42 Z" fill="url(#purple)" fill-rule="evenodd"/>
 </svg>

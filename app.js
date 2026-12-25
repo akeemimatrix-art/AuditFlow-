@@ -47,25 +47,6 @@ function setupHeaderControls() {
     link.addEventListener("click", () => setDrawerOpen(false))
   );
 
-  const moreToggle = $("more-menu-toggle");
-  const moreMenu = $("top-more-menu");
-  const setMoreOpen = (open) => {
-    if (!moreToggle || !moreMenu) return;
-    moreMenu.hidden = !open;
-    moreToggle.setAttribute("aria-expanded", String(open));
-  };
-  moreToggle?.addEventListener("click", (event) => {
-    event.stopPropagation();
-    setMoreOpen(moreMenu.hidden);
-  });
-  moreMenu?.querySelectorAll("a").forEach((link) =>
-    link.addEventListener("click", () => setMoreOpen(false))
-  );
-  document.addEventListener("click", (event) => {
-    if (moreMenu && moreToggle && !moreMenu.contains(event.target) && !moreToggle.contains(event.target)) {
-      setMoreOpen(false);
-    }
-  });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       setDrawerOpen(false);

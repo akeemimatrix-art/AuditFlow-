@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AuditFlow AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#111827;--mute:#5b6272;--line:#dcdee5;--p:#7c3aed;--soft:#efe7fd}
+*{box-sizing:border-box}
+body{margin:0;background:#f8f7fc;color:var(--ink);font:16px/1.45 "Helvetica Neue",Helvetica,Arimo,Arial,sans-serif}
+.wrap{max-width:640px;margin:auto}
+header{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;margin-right:auto;white-space:nowrap}
+.icon{width:30px;height:30px;border-radius:8px;background:var(--p);color:#fff;display:grid;place-items:center}
+.pill{background:var(--p);color:#fff;border-radius:20px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.add{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;white-space:nowrap}
+main{padding:22px 16px 100px}
+h1{margin:0 0 6px;font-size:26px;letter-spacing:-.02em}
+p{margin:0 0 16px;color:var(--mute)}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;box-shadow:0 2px 8px #1118270d}
+.head{display:flex;gap:12px;align-items:center;margin-bottom:20px}
+.head .icon{width:42px;height:42px;background:var(--soft);color:var(--p)}
+.head small{color:var(--mute)}
+h2{margin:0;font-size:19px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:24px}
+.go{width:100%;font:inherit;font-weight:600;color:#fff;background:var(--p);border:0;border-radius:8px;padding:11px}
+.note{margin:10px 0 0;font-size:14px}
+.note:empty{display:none}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav div{display:flex}
+nav a{flex:1;text-align:center;padding:10px 2px;color:var(--mute);text-decoration:none;font-size:12px;border-top:2px solid transparent}
+nav a span{display:block;font-size:19px}
+nav a[aria-current]{color:var(--p);border-color:var(--p)}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="logo"><span class="icon">⌕</span>AuditFlow AI</div>
+  <span class="pill" id="credits">0 Credits</span>
+  <button class="add" id="add">+ Add Credits</button>
+</header>
+<main class="wrap">
+  <p class="note" id="paymsg" role="status"></p>
+  <section id="dashboard">
+    <h1>Audit Engine Dashboard</h1>
+    <p>Analyze websites, codebases, local businesses, or competitors. Get instant scores, actionable roadmaps, and ready-to-paste prompts.</p>
+    <form class="card" id="audit">
+      <div class="head"><span class="icon">▣</span><div><small>Website Audit</small><h2>Analyze URL</h2></div></div>
+      <label for="url">Analyze URL</label>
+      <input id="url" type="url" placeholder="https://example.com" required>
+      <button class="go">Run Audit</button>
+      <p class="note" id="msg" role="status"></p>
+    </form>
+    <div id="result" aria-live="polite"></div>
+  </section>
+  <section id="history" hidden><h1>Audit History</h1><p>No audits yet. Your finished reports will appear here.</p></section>
+  <section id="docs" hidden><h1>Documentation</h1><p>Enter your website’s address and run an audit. One credit unlocks one full report.</p></section>
+  <section id="settings" hidden>
+    <h1>Settings</h1>
+    <form class="card" id="login">
+      <label for="email">Email</label>
+      <input id="email" type="email" required autocomplete="email">
+      <button class="go">Email me a sign-in link</button>
+      <p class="note" id="authmsg" role="status"></p>
+    </form>
+  </section>
+</main>
+<nav><div class="wrap">
+  <a href="#dashboard"><span>⌂</span>Dashboard</a>
+  <a href="#history"><span>↺</span>Audit History</a>
+  <a href="#docs"><span>▤</span>Documentation</a>
+  <a href="#settings"><span>⚙</span>Settings/API</a>
+</div></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// The publishable key is safe in the browser. Never put a secret key here.
+const SUPABASE_URL = "https://ectjbtxbydmpxciqsfvy.supabase.co", SUPABASE_KEY = "sb_publishable_NmoeVzn-EFNxLzmZO4Xorg_QWzf2s8b";
+const db = SUPABASE_URL && SUPABASE_KEY && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+const $ = id => document.getElementById(id);
+const pages = ["dashboard", "history", "docs", "settings"];
+function route() {
+  const page = pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : "dashboard";
+  pages.forEach(id => $(id).hidden = id !== page);
+  document.querySelectorAll("nav a").forEach(a =>
+    a.hash === "#" + page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+}
+addEventListener("hashchange", route);
+route();
+if (db) db.auth.onAuthStateChange((_, session) => setTimeout(async () => {
+  if (!session) return $("credits").textContent = "0 Credits";
+  const { data } = await db.from("profiles").select("credits").single();
+  if (data) $("credits").textContent = data.credits + " Credits";
+}));
+$("add").onclick = () => $("paymsg").textContent = "Payments aren’t connected yet.";
+$("audit").onsubmit = async e => {
+  e.preventDefault();
+  const say = t => $("msg").textContent = t, button = e.target.querySelector("button");
+  $("result").textContent = "";
+  if (!db) return say("The app couldn’t connect. Reload the page.");
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) return say("Sign in first, under Settings.");
+  button.disabled = true;
+  say("Auditing. This can take up to a minute…");
+  const { data, error } = await db.functions.invoke("run-audit", { body: { url: $("url").value } });
+  button.disabled = false;
+  if (error) {
+    const body = await error.context?.json?.().catch(() => null);
+    return say(body?.error || "The audit failed. Please try again.");
+  }
+  say("");
+  const add = (tag, text) => $("result").appendChild(document.createElement(tag)).textContent = text;
+  add("h2", "Overall score: " + data.overall + "/100");
+  Object.entries(data.scores).forEach(([name, n]) => add("p", name + ": " + n));
+  add("h2", "Top findings");
+  data.top.forEach(f => add("p", f.title + (f.value ? " (" + f.value + ")" : "")));
+  add("p", data.total + " issues found. Full report unlocking is coming soon.");
+};
+$("login").onsubmit = async e => {
+  e.preventDefault();
+  if (!db) return $("authmsg").textContent = "Sign-in isn’t connected yet.";
+  const { error } = await db.auth.signInWithOtp({ email: $("email").value, options: { emailRedirectTo: location.origin + location.pathname } });
+  $("authmsg").textContent = error ? error.message : "Check your email for the link.";
+};
+</script>
+</body>
+</html>

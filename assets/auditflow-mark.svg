@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+  <title id="title">AuditFlow AI mark</title>
+  <desc id="desc">A purple gradient letter A with a rising analytics motif and a sweeping orbit.</desc>
+  <defs>
+    <linearGradient id="purple" x1="10" y1="54" x2="49" y2="7" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6030C6"/>
+      <stop offset="1" stop-color="#A276F4"/>
+    </linearGradient>
+  </defs>
+  <path d="M9 53 27 10c1.8-4.2 7.2-4.2 9 0l18 43" fill="none" stroke="url(#purple)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M19 36.5h25" fill="none" stroke="#7540DF" stroke-width="6" stroke-linecap="round"/>
+  <path d="M23.5 49v-4.5M31.5 49v-8M39.5 49v-11.5" fill="none" stroke="#A276F4" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M6.5 32.5C19 21.5 36 14.8 56 14.5 44 27.8 28 36.8 8 41" fill="none" stroke="#B69AF7" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

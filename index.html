@@ -7,10 +7,10 @@
 </head><body>
 <header class="topbar"><div class="topbar-inner">
   <div class="brand-group">
-    <a class="brand" href="index.html#dashboard" aria-label="AuditFlow AI"><span class="brand-mark"><img src="assets/auditflow-mark.svg" alt=""></span><span class="brand-name">AuditFlow <span class="brand-ai">AI</span></span></a>
+    <a class="brand" href="index.html#dashboard" aria-label="AuditFlow AI"><span class="brand-mark"><img src="assets/auditflow-mark.svg" alt=""></span><span class="brand-name">AuditFlow <span class="brand-ai">AI</span></span><span class="brand-tagline">Build &amp; Pitch Audit Engine</span></a>
   </div>
   <div class="topbar-actions">
-    <span class="pill" id="credits">0 Credits</span>
+    <span class="pill preview-pill" id="free-previews-pill">3 Free Previews Today</span><span class="pill" id="credits">0 Credits</span>
     <button class="btn btn-primary btn-add" id="add-credits" type="button">+ Add Credits</button>
     <a class="icon-button account-button" href="settings.html" aria-label="Account and profile settings" title="Account">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
@@ -33,42 +33,156 @@
 </aside>
 <main class="app-shell dashboard-shell">
   <section id="dashboard" class="page">
-    <div class="page-intro">
-      <h1>Audit Engine Dashboard</h1>
-      <p>Analyze websites, codebases, or competitors. Get instant scores, actionable roadmaps, and ready-to-paste prompts.</p>
+    <div class="audit-hero">
+      <div class="hero-kicker"><span class="live-dot"></span> Multi-surface audit engine <span class="hero-dot">·</span> Evidence-backed scores <span class="hero-dot">·</span> IDE-ready fixes</div>
+      <h1>Audit any <span>codebase</span> or <em>website.</em></h1>
+      <p>Find security, quality, performance and conversion problems. Get a clear score, prioritized fixes and prompts for your coding assistant.</p>
     </div>
+
     <p id="credits-message" class="notice" role="status"></p>
-    <form class="card audit-card" id="audit-form">
-      <div class="card-head"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3M8 10.8h5.6M10.8 8v5.6"/></svg></span><div><span class="eyebrow">Website Audit</span><h2>Analyze URL</h2></div></div>
-      <div class="field"><label for="audit-url">Analyze URL</label><input id="audit-url" type="url" placeholder="https://example.com" required></div>
-      <button class="btn btn-primary btn-block audit-submit" type="submit">Run Audit</button>
-      <p id="audit-message" class="notice" role="status"></p>
-    </form>
-    <div id="audit-result" style="margin-top:18px"></div>
+
+    <div class="audit-workspace">
+      <div class="audit-mode-tabs" role="tablist" aria-label="Audit type">
+        <button class="audit-mode-tab is-active" type="button" data-audit-mode="codebase" role="tab" aria-selected="true"><span class="mode-symbol">&lt;/&gt;</span><span>Codebase <small>.ZIP</small></span></button>
+        <button class="audit-mode-tab" type="button" data-audit-mode="website" role="tab" aria-selected="false"><span class="mode-symbol">◎</span><span>Website <small>URL</small></span></button>
+        <button class="audit-mode-tab" type="button" data-audit-mode="local" role="tab" aria-selected="false"><span class="mode-symbol">⌖</span><span>Local business <small>COMING SOON</small></span></button>
+        <button class="audit-mode-tab" type="button" data-audit-mode="competitor" role="tab" aria-selected="false"><span class="mode-symbol">⇄</span><span>Competitor <small>COMING SOON</small></span></button>
+      </div>
+
+      <div class="audit-mode-panel" id="panel-codebase" data-audit-panel="codebase" role="tabpanel">
+        <form class="audit-input-card" id="code-form">
+          <div class="panel-heading">
+            <div><span class="eyebrow">CODEBASE AUDIT</span><h2>Upload your project</h2><p>Scan a ZIP repository for security risks, maintainability issues and vulnerable dependencies.</p></div>
+            <span class="panel-icon">&lt;/&gt;</span>
+          </div>
+          <label class="upload-dropzone" for="code-zip">
+            <span class="upload-icon">⇧</span>
+            <strong>Choose a project ZIP</strong>
+            <span>Up to 10 MB · ZIP archives only</span>
+            <input id="code-zip" type="file" accept=".zip,application/zip" required />
+          </label>
+          <div class="input-footer"><span>Files are scanned by the AuditFlow backend. Uploaded code is not executed.</span><button class="btn btn-primary" type="submit">Audit Codebase <span aria-hidden="true">→</span></button></div>
+          <p id="code-message" class="notice" role="status"></p>
+          <div id="code-result"></div>
+        </form>
+      </div>
+
+      <div class="audit-mode-panel" id="panel-website" data-audit-panel="website" role="tabpanel" hidden>
+        <form class="audit-input-card" id="audit-form">
+          <div class="panel-heading">
+            <div><span class="eyebrow">WEBSITE AUDIT</span><h2>Analyze a live URL</h2><p>Run a mobile PageSpeed audit across performance, accessibility, SEO and best practices.</p></div>
+            <span class="panel-icon">↗</span>
+          </div>
+          <div class="field"><label for="audit-url">Website address</label><input id="audit-url" type="url" placeholder="https://example.com" required /></div>
+          <div class="input-footer"><span>One of your 3 daily free previews. Full report unlock costs 1 credit.</span><button class="btn btn-primary" type="submit">Run Website Audit <span aria-hidden="true">→</span></button></div>
+          <p id="audit-message" class="notice" role="status"></p>
+        </form>
+      </div>
+
+      <div class="audit-mode-panel" id="panel-local" data-audit-panel="local" role="tabpanel" hidden>
+        <div class="audit-input-card coming-soon-panel"><span class="eyebrow">LOCAL BUSINESS AUDIT</span><h2>Audit a business without a website</h2><p>Local discovery, trust signals, listings and lead-capture opportunities will be available here.</p><span class="coming-soon-label">Backend integration coming soon</span></div>
+      </div>
+      <div class="audit-mode-panel" id="panel-competitor" data-audit-panel="competitor" role="tabpanel" hidden>
+        <div class="audit-input-card coming-soon-panel"><span class="eyebrow">COMPETITOR INTELLIGENCE</span><h2>Compare your product with competitors</h2><p>Compare audit depth, pricing, UX friction and remediation quality across competing products.</p><span class="coming-soon-label">Backend integration coming soon</span></div>
+      </div>
+    </div>
+
+    <div id="audit-result" class="audit-result-area"></div>
+
+    <section class="full-report-picker card" id="full-report-card">
+      <div class="panel-heading">
+        <div><span class="eyebrow">SAVED AUDITS</span><h2>Full reports</h2><p>Select a completed audit and unlock its AI-generated action plan for one credit.</p></div>
+        <span class="panel-icon">⌁</span>
+      </div>
+      <div class="report-picker-row">
+        <div class="field"><label for="report-pick">Choose an audit</label><select id="report-pick"><option value="">Loading your audits…</option></select></div>
+        <button class="btn btn-primary" id="report-open" type="button">Unlock report · 1 credit</button>
+      </div>
+      <p id="report-message" class="notice" role="status"></p>
+      <div id="report-result"></div>
+    </section>
 
     <div class="stats-grid">
-      <article class="card stat-card"><p class="stat-label">Total Audits Run</p><div class="stat-value" id="total-audits">0</div></article>
-      <article class="card stat-card"><p class="stat-label">Average Score</p><div class="stat-value" id="average-score">—</div></article>
+      <article class="card stat-card"><p class="stat-label">Total audits run</p><div class="stat-value" id="total-audits">0</div></article>
+      <article class="card stat-card"><p class="stat-label">Average score</p><div class="stat-value" id="average-score">—</div></article>
     </div>
 
     <section class="recent-section">
-      <div class="section-title-row"><h2>Recent Audits</h2><a class="text-link" href="index.html#history">View all</a></div>
-      <div class="audit-list" id="recent-audits">
-        <div class="card empty-state">Loading recent audits…</div>
-      </div>
+      <div class="section-title-row"><h2>Recent audits</h2><a class="text-link" href="index.html#history">View all</a></div>
+      <div class="audit-list" id="recent-audits"><div class="card empty-state">Loading recent audits…</div></div>
     </section>
   </section>
 
   <section id="history" class="page" hidden>
-    <div class="page-intro"><h1>Audit History</h1></div>
+    <div class="page-intro"><h1>Audit history</h1><p>Your saved website and codebase scans.</p></div>
     <div class="audit-list" id="history-audits"><div class="card empty-state">Loading your audit history…</div></div>
   </section>
 
   <section id="docs" class="page" hidden>
-    <div class="page-intro"><h1>Documentation</h1></div>
-    <div class="card page-panel"><p>Enter your website’s address and run an audit. Sign in to your account first. One credit unlocks one full report.</p></div>
+    <div class="page-intro"><h1>How AuditFlow works</h1><p>Run a preview, inspect the evidence, then unlock the full AI-generated roadmap.</p></div>
+    <div class="card page-panel docs-panel">
+      <h2>Preview and full reports</h2>
+      <p>Free previews show the overall score, category scores and up to three teaser findings. A full report costs one credit and adds an executive summary, prioritized fixes and ready-to-paste IDE prompts.</p>
+      <h2>Codebase ZIP audits</h2>
+      <p>Upload a ZIP archive up to 10 MB. The current scanner checks supported source files and dependency lockfiles for a limited set of security and maintainability patterns. It does not execute uploaded code.</p>
+      <h2>Payments</h2>
+      <p>One-time credit packs are purchased through ObPay. Credits are added only after the server confirms the payment. Monthly and annual subscriptions are displayed as planned tiers; subscription checkout is not active yet.</p>
+    </div>
   </section>
 </main>
+
+<div id="pricing-modal" class="pricing-backdrop" hidden aria-hidden="true">
+  <section class="pricing-dialog" role="dialog" aria-modal="true" aria-labelledby="pricing-title">
+    <div class="pricing-head">
+      <div><span class="eyebrow">AUDITFLOW PLANS</span><h2 id="pricing-title">Choose how you work</h2><p>One-time credits are available now. Subscription plans are shown for transparent pricing but checkout is not active yet.</p></div>
+      <button type="button" class="modal-close" id="pricing-close" aria-label="Close pricing">×</button>
+    </div>
+
+    <div class="billing-switch" role="group" aria-label="Subscription billing period">
+      <button type="button" class="is-active" data-billing-cycle="monthly" aria-pressed="true">Monthly</button>
+      <button type="button" data-billing-cycle="annual" aria-pressed="false">Yearly <span>Save 10%</span></button>
+    </div>
+
+    <div class="plan-grid">
+      <article class="plan-card">
+        <div class="plan-label">Free</div><h3>Explore</h3>
+        <p class="plan-price" id="free-plan-price">$0<span>/month</span></p>
+        <p class="plan-note" id="free-plan-note">Free forever</p>
+        <ul><li>3 previews per day</li><li>Score and category breakdown</li><li>Up to 3 teaser findings</li></ul>
+        <span class="plan-status">Available now</span>
+      </article>
+      <article class="plan-card plan-featured">
+        <div class="plan-label">Plus</div><h3>Build</h3>
+        <p class="plan-price" id="plus-plan-price">$19<span>/month</span></p>
+        <p class="plan-note" id="plus-plan-note">Billed monthly</p>
+        <ul><li>Planned: 15 full audits / month</li><li>Planned: 3 auto-fix ZIP builds</li><li>Planned: ZIPs up to 15 MB</li></ul>
+        <span class="plan-status planned">Subscription checkout coming soon</span>
+      </article>
+      <article class="plan-card">
+        <div class="plan-label">Pro</div><h3>Scale</h3>
+        <p class="plan-price" id="pro-plan-price">$49<span>/month</span></p>
+        <p class="plan-note" id="pro-plan-note">Billed monthly</p>
+        <ul><li>Planned: 50 full audits / month</li><li>Planned: 15 auto-fix ZIP builds</li><li>Planned: ZIPs up to 50 MB</li></ul>
+        <span class="plan-status planned">Subscription checkout coming soon</span>
+      </article>
+    </div>
+
+    <section class="credit-shop">
+      <div class="credit-shop-title"><div><span class="eyebrow">PAY AS YOU GO</span><h3>One-time credit top-up</h3><p>1 credit unlocks one full report. Credits do not expire.</p></div><div class="credit-price-chip" id="credit-unit-price">Checking price…</div></div>
+      <form id="buy-form" class="credit-buy-form">
+        <div class="field"><label for="buy-credits">Credit pack</label><select id="buy-credits"><option value="1">1 credit</option><option value="5">5 credits</option><option value="10">10 credits</option></select></div>
+        <div class="field"><label for="buy-country">Country</label><select id="buy-country" required></select></div>
+        <div class="field" id="buy-method-row" hidden><label for="buy-method">Payment method</label><select id="buy-method"><option value="card">Card (USD)</option><option value="momo">Mobile money (local currency)</option></select></div>
+        <div class="field" id="buy-phone-row" hidden><label for="buy-phone">Mobile money number</label><input id="buy-phone" type="tel" placeholder="0750 000000" /></div>
+        <div class="credit-total"><span>Estimated one-time total</span><strong id="credit-pack-total">—</strong></div>
+        <button class="btn btn-primary btn-block" type="submit">Continue to secure checkout</button>
+        <p id="buy-message" class="notice" role="status"></p>
+      </form>
+      <p class="pricing-footnote">Final price is confirmed by ObPay before payment. Mobile-money availability and local currency depend on the selected country.</p>
+    </section>
+    <p class="subscription-disclaimer">Monthly and yearly plan prices are published for planning. Subscription access, recurring billing and plan entitlements have not yet been connected to the backend.</p>
+  </section>
+</div>
 <nav class="floating-tools" aria-label="Dashboard quick actions">
   <button class="quick-tool" id="quick-search" type="button" aria-label="Search" title="Search">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3"/></svg>
@@ -83,5 +197,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="app.js"></script>
 <script src="code-audit.js"></script>
-<script>navCurrent("dashboard");</script>
+<script src="dashboard-ui.js"></script>
+
 </body></html>

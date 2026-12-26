@@ -87,7 +87,7 @@ async function loadDashboard() {
     $("average-score") && ($("average-score").textContent = "—");
     renderRecentAudits([]);
     renderHistoryAudits([]);
-    if ($("free-previews-pill")) $("free-previews-pill").textContent = "3 Free Previews / day";
+    if ($("free-previews-pill")) $("free-previews-pill").textContent = "Log in for 3 daily previews";
     if ($("credits")) $("credits").textContent = "0 Credits";
     return;
   }

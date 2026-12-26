@@ -14,7 +14,7 @@
     { label: "Buy credits", detail: "Choose a one-time credit pack", terms: "credits payment checkout top up", href: "credits.html" },
     { label: "Documentation", detail: "Learn how AuditFlow works", terms: "help docs guide instructions", href: "index.html#docs" },
     { label: "Settings and API", detail: "Manage your account and preferences", terms: "settings profile account api preferences", href: "settings.html" },
-    { label: "Log in or sign up", detail: "Open your account", terms: "login sign up register", href: "signup.html?mode=login" }
+    { label: "Log in", detail: "Sign in to your account", terms: "login sign up register", href: "login.html" }
   ];
 
   const close = () => {

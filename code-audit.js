@@ -183,6 +183,21 @@
     location.href = "pricing.html";
   }, true);
 
+  // Reconcile any pending ObPay transactions on return, then refresh the displayed credit balance.
+  signedIn().then(async session => {
+    if (!session) return;
+    try {
+      const { data, error } = await client.functions.invoke("obpay", { body: { check: true } });
+      if (error || !data?.added) return;
+      const { data: profile } = await client.from("profiles").select("credits").eq("id", session.user.id).maybeSingle();
+      if (profile && $("credits")) $("credits").textContent = profile.credits + " Credits";
+      const notice = $("credits-message");
+      if (notice) notice.textContent = data.added + " credit(s) added. Your balance is updated.";
+    } catch (error) {
+      console.error("Payment confirmation check failed", error);
+    }
+  });
+
   const observer = new MutationObserver(() => list());
   for (const id of ["recent-audits", "audit-result"]) {
     const node = $(id);

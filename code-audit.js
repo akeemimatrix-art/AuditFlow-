@@ -56,11 +56,17 @@
         <label for="report-pick">Choose an audit</label>
         <select id="report-pick" required><option value="">Loading your audits…</option></select>
       </div>
-      <button class="btn btn-primary btn-block" id="report-open" type="button">Unlock full report · 1 credit</button>
+      <div class="report-picker-actions">
+        <button class="btn btn-primary btn-block" id="report-open" type="button">Unlock full report · 1 credit</button>
+        <button class="btn btn-danger btn-block" id="report-delete" type="button">Delete selected audit</button>
+      </div>
       <p id="report-message" class="notice" role="status" aria-live="polite"></p>
       <div id="report-result" class="full-report-result"></div>
     </section>`);
   if (!$("code-form")) return;
+
+  const templatesStudioPage = /templates\\.html$/i.test(location.pathname);
+  if (!templatesStudioPage) $("template-section")?.remove();
 
   const zipInput = $("code-zip");
   const signedIn = async () => {
@@ -399,6 +405,43 @@
     } finally {
       button.disabled = false;
       button.textContent = "Download fixed ZIP · 1 credit";
+    }
+  });
+
+  $("report-delete")?.addEventListener("click", async () => {
+    const jobId = $("report-pick")?.value;
+    const button = $("report-delete");
+    if (!jobId) {
+      updateMessage("report-message", "Choose a saved audit to delete.", "error");
+      return;
+    }
+    const session = await signedIn();
+    if (!session?.user?.id) {
+      updateMessage("report-message", "Log in to manage your saved audits.", "error");
+      return;
+    }
+    const selectedLabel = $("report-pick").selectedOptions[0]?.textContent || "this audit";
+    if (!window.confirm(`Delete ${selectedLabel}? Its saved findings and full report will also be removed. This cannot be undone.`)) return;
+    button.disabled = true;
+    button.textContent = "Deleting…";
+    try {
+      const { data, error } = await client.from("audit_jobs")
+        .delete()
+        .eq("id", jobId)
+        .eq("user_id", session.user.id)
+        .select("id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("Audit not found or you do not have permission to delete it.");
+      $("report-result")?.replaceChildren();
+      await list(true);
+      updateMessage("report-message", "Audit deleted. Its saved findings were removed too.", "success");
+      window.dispatchEvent(new CustomEvent("auditflow:audit-deleted", { detail: { id: jobId } }));
+    } catch (error) {
+      console.error("Audit deletion failed", error);
+      updateMessage("report-message", error?.message || "Could not delete this audit. Please try again.", "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Delete selected audit";
     }
   });
 

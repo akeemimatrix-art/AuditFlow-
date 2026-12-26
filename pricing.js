@@ -158,6 +158,24 @@
     }
   });
 
-  client.auth.onAuthStateChange(() => refreshQuote());
+  const checkPendingPayments = async () => {
+    const { data: sessionData } = await client.auth.getSession();
+    if (!sessionData?.session) return;
+    try {
+      const { data, error } = await client.functions.invoke("obpay", { body: { check: true } });
+      if (!error && data?.added) {
+        $("checkout-message").textContent = data.added + " credit(s) added and verified.";
+        refreshQuote();
+      }
+    } catch (error) {
+      console.error("Payment confirmation check failed", error);
+    }
+  };
+
+  client.auth.onAuthStateChange(() => {
+    refreshQuote();
+    checkPendingPayments();
+  });
   refreshQuote();
+  checkPendingPayments();
 })();

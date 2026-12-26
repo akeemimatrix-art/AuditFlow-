@@ -5,6 +5,7 @@
   if (!form || !input || !results) return;
 
   const destinations = [
+    { label: "Explore", detail: "Choose an audit tool", terms: "explore website codebase tools start", href: "index.html#explore" },
     { label: "Website audit", detail: "Run a website URL audit", terms: "website url performance seo audit", href: "index.html?focus=website#dashboard" },
     { label: "Codebase audit", detail: "Upload and scan a project ZIP", terms: "codebase zip source code file scan", href: "index.html?focus=code#dashboard" },
     { label: "Full reports", detail: "Choose and unlock a report", terms: "full report unlock roadmap prompts", href: "index.html?focus=report#dashboard" },

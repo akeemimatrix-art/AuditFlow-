@@ -1,7 +1,17 @@
 // AuditFlow AI frontend. The Supabase publishable key is safe for browser use.
 const SUPABASE_URL = "https://ectjbtxbydmpxciqsfvy.supabase.co";
 const SUPABASE_KEY = "sb_publishable_NmoeVzn-EFNxLzmZO4Xorg_QWzf2s8b";
-const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: {
+    storageKey: "auditflow-auth-v2",
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    flowType: "pkce"
+  }
+});
+window.auditFlowSupabase = db;
+const APP_HOME = "https://auditflow-ai-u14r.onrender.com/index.html";
 const $ = (id) => document.getElementById(id);
 
 function setNotice(element, message, type = "info") {
@@ -319,12 +329,15 @@ function setupCreditsButton() {
 }
 async function setupSignup() {
   const form = $("auth-form");
-  if (!form || !db) {
-    if (form) setNotice($("auth-message"), "The sign-in service could not be loaded. Refresh and try again.", "error");
+  if (!form) return;
+  if (!db) {
+    setNotice($("auth-message"), "The secure sign-in service did not load. Refresh the page and try again.", "error");
     return;
   }
+
   const params = new URLSearchParams(location.search);
-  let mode = params.get("mode") === "login" ? "login" : "signup";
+  const mode = form.dataset.authMode || (params.get("mode") === "login" ? "login" : "signup");
+  const login = mode === "login";
   const title = $("auth-title");
   const subtitle = $("auth-subtitle");
   const submit = $("auth-submit");
@@ -332,67 +345,113 @@ async function setupSignup() {
   const confirm = $("confirm-field");
   const fullnameInput = $("full-name");
   const confirmInput = $("confirm-password");
+  const modePrompt = $("mode-prompt");
   const modeLink = $("mode-link");
-  const updateMode = () => {
-    const login = mode === "login";
-    title.textContent = login ? "Log in to AuditFlow AI" : "Create your AuditFlow AI account";
-    subtitle.textContent = login ? "Welcome back. Log in to continue." : "Analyze websites, codebases, and local businesses.";
-    submit.textContent = login ? "Log In" : "Sign Up";
-    fullname.hidden = login;
-    confirm.hidden = login;
-    fullnameInput.required = !login;
-    confirmInput.required = !login;
-     $("mode-prompt").textContent = login ? "Don’t have an account?" : "Already have an account?";
-    modeLink.textContent = login ? "Sign up" : "Log in";
-    modeLink.href = login ? "signup.html" : "signup.html?mode=login";
-    setNotice($("auth-message"), "");
-  };
-  updateMode();
-  modeLink.addEventListener("click", (event) => {
+  const googleButton = $("google-signin");
+
+  if (title) title.textContent = login ? "Welcome back" : "Create your account";
+  if (subtitle) subtitle.textContent = login
+    ? "Log in to continue to your AuditFlow workspace."
+    : "Create an account to audit websites and codebases.";
+  if (submit) submit.textContent = login ? "Log in" : "Create account";
+  if (fullname) fullname.hidden = login;
+  if (confirm) confirm.hidden = login;
+  if (fullnameInput) fullnameInput.required = !login;
+  if (confirmInput) confirmInput.required = !login;
+  if (modePrompt) modePrompt.textContent = login ? "New to AuditFlow?" : "Already have an account?";
+  if (modeLink) {
+    modeLink.textContent = login ? "Create account" : "Log in";
+    modeLink.href = login ? "signup.html" : "login.html";
+  }
+
+  form.addEventListener("submit", async event => {
     event.preventDefault();
-    mode = mode === "login" ? "signup" : "login";
-    history.replaceState({}, "", mode === "login" ? "signup.html?mode=login" : "signup.html");
-    updateMode();
-  });
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const email = $("auth-email").value.trim();
-    const password = $("password").value;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setNotice($("auth-message"), "Enter a valid email address.", "error");
-    if (password.length < 8) return setNotice($("auth-message"), "Password must be at least 8 characters.", "error");
-    if (mode === "signup" && password !== confirmInput.value) return setNotice($("auth-message"), "Passwords do not match.", "error");
+    const notice = $("auth-message");
+    const email = $("auth-email")?.value.trim() || "";
+    const password = $("password")?.value || "";
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setNotice(notice, "Enter a valid email address.", "error");
+      $("auth-email")?.focus();
+      return;
+    }
+    if (!password) {
+      setNotice(notice, "Enter your password.", "error");
+      $("password")?.focus();
+      return;
+    }
+    if (!login && password.length < 8) {
+      setNotice(notice, "For a new account, use a password with at least 8 characters.", "error");
+      $("password")?.focus();
+      return;
+    }
+    if (!login && password !== (confirmInput?.value || "")) {
+      setNotice(notice, "The passwords do not match.", "error");
+      confirmInput?.focus();
+      return;
+    }
+
     submit.disabled = true;
-    submit.textContent = mode === "login" ? "Logging In..." : "Creating Account...";
+    submit.textContent = login ? "Signing in…" : "Creating account…";
+    setNotice(notice, login ? "Signing you in securely…" : "Creating your account…", "info");
     try {
-      let result;
-      if (mode === "login") {
-        result = await db.auth.signInWithPassword({ email, password });
-      } else {
-        result = await db.auth.signUp({
-          email, password,
-          options: { data: { full_name: fullnameInput.value.trim() }, emailRedirectTo: new URL("index.html", location.href).href }
-        });
+      const result = login
+        ? await db.auth.signInWithPassword({ email, password })
+        : await db.auth.signUp({
+            email,
+            password,
+            options: {
+              data: { full_name: fullnameInput?.value.trim() || "" },
+              emailRedirectTo: APP_HOME
+            }
+          });
+
+      if (result.error) {
+        const message = login && /invalid login credentials/i.test(result.error.message)
+          ? "Email or password is incorrect. Check both and try again."
+          : result.error.message;
+        setNotice(notice, message, "error");
+        return;
       }
-      if (result.error) return setNotice($("auth-message"), result.error.message, "error");
-      if (mode === "signup" && !result.data.session) {
-        setNotice($("auth-message"), "Account created. Check your email to confirm your address, then log in.", "success");
-      } else {
-        location.href = "index.html";
+
+      if (!login && !result.data.session) {
+        setNotice(notice, "Your account has been created. Check your inbox to confirm your email, then log in.", "success");
+        form.reset();
+        return;
       }
+
+      const { data: sessionData, error: sessionError } = await db.auth.getSession();
+      if (sessionError || !sessionData.session) {
+        setNotice(notice, "Your sign-in was accepted, but the session could not be saved. Try signing in once more.", "error");
+        return;
+      }
+      location.assign(APP_HOME);
     } catch (error) {
-      setNotice($("auth-message"), error?.message || "Unable to complete the request.", "error");
+      console.error("AuditFlow authentication failed", error);
+      setNotice(notice, error?.message || "Sign-in failed. Check your connection and try again.", "error");
     } finally {
       submit.disabled = false;
-      submit.textContent = mode === "login" ? "Log In" : "Sign Up";
+      submit.textContent = login ? "Log in" : "Create account";
     }
   });
-  $("google-signin")?.addEventListener("click", async () => {
-    setNotice($("auth-message"), "Connecting to Google...", "info");
-    const { error } = await db.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: new URL("index.html", location.href).href }
-    });
-    if (error) setNotice($("auth-message"), error.message, "error");
+
+  googleButton?.addEventListener("click", async () => {
+    googleButton.disabled = true;
+    setNotice($("auth-message"), "Opening Google sign-in…", "info");
+    try {
+      const { error } = await db.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: APP_HOME }
+      });
+      if (error) {
+        setNotice($("auth-message"), error.message, "error");
+        googleButton.disabled = false;
+      }
+    } catch (error) {
+      console.error("Google sign-in failed", error);
+      setNotice($("auth-message"), error?.message || "Google sign-in could not start.", "error");
+      googleButton.disabled = false;
+    }
   });
 }
 async function setupSettings() {
@@ -477,7 +536,7 @@ async function setupSettings() {
   $("logout").addEventListener("click", async () => {
     const { error: signOutError } = await db.auth.signOut();
     if (signOutError) setNotice(notice, signOutError.message, "error");
-    else location.href = "signup.html?mode=login";
+    else location.href = "login.html";
   });
   $("delete-account").addEventListener("click", () => {
     setNotice($("danger-message"), "Secure account deletion is not enabled yet. This button has not deleted your account.", "error");

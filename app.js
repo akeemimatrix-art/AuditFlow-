@@ -87,10 +87,17 @@ async function loadDashboard() {
     $("average-score") && ($("average-score").textContent = "—");
     renderRecentAudits([]);
     renderHistoryAudits([]);
+    if ($("free-previews-pill")) $("free-previews-pill").textContent = "3 Free Previews / day";
+    if ($("credits")) $("credits").textContent = "0 Credits";
     return;
   }
   const { data: profile } = await db.from("profiles").select("credits").eq("id", user.id).maybeSingle();
   if (profile && $("credits")) $("credits").textContent = `${profile.credits} Credits`;
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { count: dailyCount } = await db.from("audit_jobs").select("id", { count: "exact", head: true })
+    .eq("user_id", user.id).neq("status", "failed").gte("created_at", since);
+  const previewPill = $("free-previews-pill");
+  if (previewPill) previewPill.textContent = `${Math.max(0, 3 - (dailyCount ?? 0))} Free Previews Left`;
 
   const [countResult, auditsResult] = await Promise.all([
     db.from("audit_jobs").select("id", { count: "exact", head: true }).eq("user_id", user.id).neq("status", "failed"),
@@ -189,15 +196,22 @@ function renderAuditResult(data) {
     `<div class="preference-row"><span class="preference-label">${escapeHtml(name)}</span><strong>${escapeHtml(value)}/100</strong></div>`).join("");
   const findings = (data?.top || []).map((finding) =>
     `<div class="preference-row"><span class="preference-label">${escapeHtml(finding.title)}</span><span>${escapeHtml(finding.value || "")}</span></div>`).join("");
+  const lockedMarkup = `<div class="locked-content-preview" aria-label="Additional report sections are locked">
+    <div class="locked-preview-surface">
+      <div class="locked-skeleton-row"><span></span><i></i></div>
+      <div class="locked-skeleton-row"><span></span><i></i></div>
+      <div class="locked-skeleton-row"><span></span><i></i></div>
+    </div>
+    <div class="locked-preview-overlay"><span class="lock-symbol">▣</span><strong>Full findings, priority roadmap and IDE prompts</strong><small>Unlock to reveal the complete report</small></div>
+  </div>`;
   const unlockMarkup = data?.job_id
-    ? `<div class="full-report-cta"><div><strong>Want the full report?</strong><p>Unlock the AI-written summary and prioritized action plan for 1 credit.</p></div><button class="btn btn-primary" id="unlock-report" type="button" data-job-id="${escapeHtml(data.job_id)}">Unlock full report · 1 credit</button></div>`
-    : `<p class="notice">This preview could not be linked to a report. Please run the audit again.</p>`;
-  target.innerHTML = `<div class="card page-panel">
-    <p class="eyebrow">Audit preview</p>
-    <h2>Overall score: ${escapeHtml(data?.overall ?? "—")}/100</h2>
-    <p style="margin:8px 0 14px">${escapeHtml(data?.total ?? 0)} issues found.</p>
-    <h3>Audit scores</h3>${scoreMarkup}
-    <h3 style="margin-top:16px">Top findings</h3>${findings || "<p>No findings were returned.</p>"}
+    ? `<div class="full-report-cta"><div><strong>Turn this preview into an action plan</strong><p>Unlock the full AI-written summary, prioritized fixes and coding prompts for 1 credit.</p></div><button class="btn btn-primary" id="unlock-report" type="button" data-job-id="${escapeHtml(data.job_id)}">Unlock full report · 1 credit</button></div>`
+    : `<p class="notice notice-error">This preview could not be linked to a report. Please run the audit again.</p>`;
+  target.innerHTML = `<div class="card page-panel audit-preview-card">
+    <div class="preview-report-head"><div><p class="eyebrow">AUDIT PREVIEW</p><h2>Overall score: ${escapeHtml(data?.overall ?? "—")}/100</h2><p>${escapeHtml(data?.total ?? 0)} issues found in this scan.</p></div><span class="preview-pill">FREE PREVIEW</span></div>
+    <h3>Category scores</h3>${scoreMarkup}
+    <h3 style="margin-top:18px">Top findings</h3><div class="preview-findings">${findings || "<p>No findings were returned.</p>"}</div>
+    ${lockedMarkup}
     ${unlockMarkup}
   </div>`;
   $("unlock-report")?.addEventListener("click", (event) => {
@@ -242,17 +256,29 @@ function renderFullAuditReport(report) {
       <div class="report-prompt"><strong>AI coding prompt</strong><p>${escapeHtml(item.prompt || "No prompt provided.")}</p></div>
     </article>`).join("");
   target.innerHTML = `<div class="card page-panel full-audit-report">
-    <p class="eyebrow">Full report unlocked</p>
-    <h2>Website audit report</h2>
+    <div class="full-report-heading"><div><p class="eyebrow">FULL REPORT UNLOCKED</p><h2>Audit report &amp; action plan</h2></div><span class="report-ready-pill">✓ Unlocked</span></div>
     <div class="full-report-summary"><h3>Executive summary</h3><p>${escapeHtml(report.summary)}</p></div>
+    <div class="report-export-actions no-print"><button class="btn btn-secondary" id="download-report-md" type="button">Download Markdown</button><button class="btn btn-secondary" id="print-report" type="button">Print / Save PDF</button></div>
     <h3 class="report-roadmap-title">Prioritized action plan</h3>
     <div class="report-roadmap">${roadmap || "<p>No roadmap items were returned.</p>"}</div>
   </div>`;
+  const markdown = ["# AuditFlow AI report", "", report.summary,
+    ...report.roadmap.flatMap((item, index) => ["", "## " + (item.priority ?? index + 1) + ". " + (item.title || "Action"),
+      item.why || "", item.fix || "", "", "**IDE prompt:**", item.prompt || ""])]
+    .join("\n");
+  $("download-report-md")?.addEventListener("click", () => {
+    const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = "auditflow-full-report.md"; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  });
+  $("print-report")?.addEventListener("click", () => window.print());
   target.scrollIntoView({ block: "start" });
 }
 function setupCreditsButton() {
   $("add-credits")?.addEventListener("click", () => {
-    setNotice($("credits-message"), "Payments aren’t connected yet.", "info");
+    if (window.AuditFlowUI?.openPricingModal) window.AuditFlowUI.openPricingModal();
+    else setNotice($("credits-message"), "Open pricing to purchase one-time credits.", "info");
   });
 }
 async function setupSignup() {
@@ -425,4 +451,5 @@ document.addEventListener("DOMContentLoaded", () => {
   setupSettings();
   loadDashboard();
   db?.auth.onAuthStateChange(() => { loadDashboard(); });
+  window.addEventListener("auditflow:refresh", loadDashboard);
 });

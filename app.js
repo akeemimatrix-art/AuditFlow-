@@ -27,6 +27,39 @@ function navCurrent(page) {
   });
 }
 
+function resolveActiveNavigationItem() {
+  const path = location.pathname.toLowerCase();
+  const params = new URLSearchParams(location.search);
+  if (path.endsWith("/settings.html") || path === "/settings.html") return "settings";
+  if (path.endsWith("/pricing.html") || path === "/pricing.html") return "plans";
+  if (path.endsWith("/credits.html") || path === "/credits.html") return "credits";
+  if (location.hash === "#history") return "history";
+  if (location.hash === "#docs") return "docs";
+  return ({ website: "website", code: "code", report: "report" })[params.get("focus")] || "dashboard";
+}
+function setupNavigationGroups() {
+  const active = resolveActiveNavigationItem();
+  const groups = {
+    dashboard: ["dashboard", "website", "code", "report", "history"],
+    account: ["settings", "plans", "credits"],
+    help: ["docs"]
+  };
+  const setExpanded = (button, panel, expanded) => {
+    button.setAttribute("aria-expanded", String(expanded));
+    panel.hidden = !expanded;
+  };
+  document.querySelectorAll("[data-nav-group-toggle]").forEach(button => {
+    const group = button.dataset.navGroupToggle;
+    const panel = document.getElementById(button.getAttribute("aria-controls"));
+    if (!panel) return;
+    setExpanded(button, panel, groups[group]?.includes(active) || false);
+    button.addEventListener("click", () => {
+      setExpanded(button, panel, button.getAttribute("aria-expanded") !== "true");
+    });
+  });
+  navCurrent(active);
+}
+
 function setupHeaderControls() {
   const toggle = $("menu-toggle");
   const drawer = $("site-drawer");
@@ -439,6 +472,7 @@ async function setupSettings() {
 document.addEventListener("DOMContentLoaded", () => {
   restoreRequestedFocus();
   setupHeaderControls();
+  setupNavigationGroups();
   setupDashboardRouter();
   setupCreditsButton();
   setupAuditForm();

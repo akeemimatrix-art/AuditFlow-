@@ -131,7 +131,7 @@
       return;
     }
     const repairable = validation.zip;
-    $("repair").disabled = !repairable;
+    if ($("repair")) $("repair").disabled = !repairable;
     const kind = validation.zip ? "ZIP" : "source file";
     updateMessage("code-message", `✓ Selected ${kind}: ${file.name} (${(file.size / 1048576).toFixed(2)} MB)`, "success");
   });

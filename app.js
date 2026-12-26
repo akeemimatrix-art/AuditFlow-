@@ -48,16 +48,22 @@ function resolveActiveNavigationItem() {
   if (path.endsWith("/settings.html") || path === "/settings.html") return "settings";
   if (path.endsWith("/pricing.html") || path === "/pricing.html") return "plans";
   if (path.endsWith("/credits.html") || path === "/credits.html") return "credits";
+  if (path.endsWith("/login.html") || path === "/login.html") return "login";
+  if (path.endsWith("/signup.html") || path === "/signup.html") return "signup";
   if (location.hash === "#explore") return "explore";
   if (location.hash === "#history") return "history";
   if (location.hash === "#docs") return "docs";
-  return ({ website: "website", code: "code", report: "report" })[params.get("focus")] || "dashboard";
+  if (params.get("from") === "plan" && params.get("focus") === "website") return "plan-website";
+  if (params.get("from") === "plan" && params.get("focus") === "code") return "plan-code";
+  return ({ website: "website", code: "code", report: "report", fix: "fix", sample: "sample" })[params.get("focus")] || "dashboard";
 }
 function setupNavigationGroups() {
   const active = resolveActiveNavigationItem();
   const groups = {
     dashboard: ["dashboard", "explore", "website", "code", "report", "history"],
-    account: ["settings", "plans", "credits"],
+    templates: ["fix", "sample"],
+    plan: ["plans", "plan-website", "plan-code"],
+    account: ["settings", "credits", "login", "signup"],
     help: ["docs"]
   };
   const setExpanded = (button, panel, expanded) => {
@@ -68,7 +74,9 @@ function setupNavigationGroups() {
     const group = button.dataset.navGroupToggle;
     const panel = document.getElementById(button.getAttribute("aria-controls"));
     if (!panel) return;
-    setExpanded(button, panel, groups[group]?.includes(active) || false);
+    const groupActive = groups[group]?.includes(active) || false;
+    button.dataset.activeGroup = String(groupActive);
+    setExpanded(button, panel, groupActive);
     button.addEventListener("click", () => {
       setExpanded(button, panel, button.getAttribute("aria-expanded") !== "true");
     });
@@ -124,7 +132,7 @@ function setupHeaderControls() {
 }
 function restoreRequestedFocus() {
   const request = new URLSearchParams(location.search).get("focus");
-  const targetId = { website: "audit-form", code: "code-form", report: "report-pick" }[request];
+  const targetId = { website: "audit-form", code: "code-form", report: "report-pick", fix: "template-section", sample: "sample-headings" }[request];
   if (!targetId) return;
   window.setTimeout(() => {
     const target = $(targetId);

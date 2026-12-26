@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Plans &amp; Credits — AuditFlow AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html#dashboard" aria-label="AuditFlow AI">
+        <span class="brand-mark"><img src="assets/auditflow-mark.svg" alt=""></span>
+        <span class="brand-name">AuditFlow <span class="brand-ai">AI</span></span>
+      </a>
+      <div class="topbar-actions"><span class="pill">Secure payments</span></div>
+    </div>
+  </header>
+
+  <main class="checkout-shell">
+    <a class="checkout-back" href="index.html#dashboard">← Back to dashboard</a>
+    <div class="checkout-heading">
+      <h1>Plans &amp; Credits</h1>
+      <p>Choose a subscription plan to review, or top up one-time audit credits.</p>
+    </div>
+
+    <section class="card checkout-section" aria-labelledby="subscription-title">
+      <div class="section-title-row">
+        <div><h2 id="subscription-title">Subscription plans</h2><p class="checkout-note">Select monthly or yearly prices. Annual billing includes a 10% discount.</p></div>
+        <div class="checkout-toggle" role="group" aria-label="Billing period">
+          <button type="button" data-cycle="monthly" aria-pressed="true">Monthly</button>
+          <button type="button" data-cycle="yearly" aria-pressed="false">Yearly −10%</button>
+        </div>
+      </div>
+      <div class="checkout-plan-grid">
+        <article class="checkout-plan">
+          <h3>Free</h3><p class="checkout-price" id="free-price">$0</p><span class="checkout-period" id="free-period">/month</span>
+          <p>3 previews per day · Preview reports</p>
+        </article>
+        <article class="checkout-plan">
+          <h3>Plus</h3><p class="checkout-price" id="plus-price">$19</p><span class="checkout-period" id="plus-period">/month</span>
+          <p>Planned subscription · 15 full audits/month</p>
+        </article>
+        <article class="checkout-plan">
+          <h3>Pro</h3><p class="checkout-price" id="pro-price">$49</p><span class="checkout-period" id="pro-period">/month</span>
+          <p>Planned subscription · 50 full audits/month</p>
+        </article>
+      </div>
+      <p class="checkout-note">Plus and Pro recurring checkout is not active yet. These plan prices are displayed for reference and cannot currently be purchased.</p>
+    </section>
+
+    <section class="card checkout-section" aria-labelledby="credit-title">
+      <div>
+        <h2 id="credit-title">One-time credit top-up</h2>
+        <p class="checkout-note">Select a pack. One credit unlocks one full report. Purchased credits do not expire.</p>
+      </div>
+
+      <div class="pack-options" role="group" aria-label="Choose a credit pack">
+        <button class="pack-option" type="button" data-credits="1" aria-pressed="true">1 Credit<span>Single audit</span></button>
+        <button class="pack-option" type="button" data-credits="5" aria-pressed="false">5 Credits<span>Starter pack</span></button>
+        <button class="pack-option" type="button" data-credits="10" aria-pressed="false">10 Credits<span>Bulk pack</span></button>
+      </div>
+
+      <form id="checkout-form">
+        <div class="checkout-fields">
+          <div class="field">
+            <label for="checkout-country">Your country</label>
+            <select id="checkout-country" required>
+              <option value="">Choose your country</option>
+              <option value="UG" selected>Uganda</option><option value="KE">Kenya</option>
+              <option value="TZ">Tanzania</option><option value="BI">Burundi</option>
+              <option value="RW">Rwanda</option><option value="NG">Nigeria</option>
+              <option value="GH">Ghana</option><option value="SN">Senegal</option>
+              <option value="ZM">Zambia</option><option value="SL">Sierra Leone</option>
+              <option value="CD">DR Congo</option><option value="CM">Cameroon</option>
+              <option value="OTHER">Other country</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="checkout-method">Payment method</label>
+            <select id="checkout-method">
+              <option value="card">Card (USD)</option>
+              <option value="momo">Mobile money (local currency)</option>
+            </select>
+          </div>
+          <div class="field" id="checkout-phone-field" hidden>
+            <label for="checkout-phone">Mobile money number</label>
+            <input id="checkout-phone" type="tel" inputmode="tel" placeholder="0750 000000">
+          </div>
+        </div>
+        <div class="checkout-total"><span id="checkout-unit-label">Price per credit</span><strong id="checkout-unit-price">Checking price…</strong></div>
+        <div class="checkout-total"><span>Total for selected pack</span><strong id="checkout-total">$9</strong></div>
+        <button class="btn btn-primary btn-block checkout-submit" id="checkout-submit" type="submit">Continue to secure checkout</button>
+        <p id="checkout-message" class="checkout-message" role="status" aria-live="polite"></p>
+      </form>
+      <p class="checkout-note">Prices are confirmed by ObPay before checkout. Mobile-money pricing is country-specific; if it is not configured for your country, choose card.</p>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="pricing.js"></script>
+</body>
+</html>

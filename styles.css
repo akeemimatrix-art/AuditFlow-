@@ -1395,3 +1395,55 @@ input:focus,select:focus,textarea:focus { border-color:#7c3aed; box-shadow:0 0 0
   .hero-button,.explore-card,.btn,.site-search { transition:none!important; }
   .hero-button:active { transform:none; }
 }
+
+
+/* A real, visible native file picker works reliably with mobile file browsers. */
+.zip-upload-dropzone { cursor:default; }
+.zip-native-input {
+  display:block;
+  position:relative;
+  width:min(100%,420px);
+  min-height:48px;
+  height:auto;
+  margin:10px auto 0;
+  padding:7px;
+  border:1px solid #c7c7ce;
+  border-radius:12px;
+  overflow:visible;
+  opacity:1;
+  pointer-events:auto;
+  background:#fff;
+  color:#303036;
+  font-size:13px;
+}
+.zip-native-input::file-selector-button {
+  min-height:36px;
+  margin-right:10px;
+  padding:7px 14px;
+  border:0;
+  border-radius:999px;
+  background:#171717;
+  color:#fff;
+  font:600 13px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+}
+.zip-file-name { margin-top:4px; }
+.auth-login-page .auth-card h1 { text-align:left; }
+.auth-login-page .auth-card input[type="email"],
+.auth-login-page .auth-card input[type="password"] { min-height:52px; }
+.auth-login-page .auth-card .auth-divider { margin:17px 0; }
+.auth-login-page .auth-card .auth-foot { text-align:center; }
+.auth-login-page .auth-hero-copy h2 { white-space:nowrap; }
+@media(max-width:360px) {
+  .auth-login-page .auth-hero-copy h2 { white-space:normal; }
+}
+@media(prefers-color-scheme:dark) {
+  .zip-native-input {
+    border-color:#636366;
+    background:#2c2c2e;
+    color:#f5f5f7;
+  }
+  .zip-native-input::file-selector-button {
+    background:#f5f5f7;
+    color:#111;
+  }
+}

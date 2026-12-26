@@ -11,7 +11,7 @@ const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, {
   }
 });
 window.auditFlowSupabase = db;
-const APP_HOME = "https://auditflow-ai-u14r.onrender.com/index.html";
+const APP_HOME = new URL("index.html", location.href).href;
 const $ = (id) => document.getElementById(id);
 
 function setNotice(element, message, type = "info") {

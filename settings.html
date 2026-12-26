@@ -2,6 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AuditFlow AI — Settings & API</title>
+<link rel="icon" type="image/svg+xml" href="assets/auditflow-mark.svg">
 <link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head><body>
@@ -24,15 +25,15 @@
 <aside class="nav-drawer" id="site-drawer" aria-label="Main navigation" aria-hidden="true" hidden>
   <div class="drawer-head"><div class="drawer-title">Menu</div><button class="icon-button drawer-close" id="drawer-close" type="button" aria-label="Close navigation menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
   <nav class="drawer-links">
-    <a href="index.html#dashboard" data-nav="dashboard" data-drawer-link><span class="drawer-link-icon">⌂</span>Dashboard</a>
-    <a href="index.html#history" data-nav="history" data-drawer-link><span class="drawer-link-icon">↺</span>Audit History</a>
-    <a href="index.html#docs" data-nav="docs" data-drawer-link><span class="drawer-link-icon">ⓘ</span>Documentation</a>
-    <a href="settings.html" data-nav="settings" data-drawer-link><span class="drawer-link-icon">⚙</span>Settings/API</a>
+    <a href="index.html#dashboard" data-nav="dashboard" data-drawer-link><span class="drawer-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5.5 9v12h13V9M9 21v-6h6v6"/></svg></span>Dashboard</a>
+    <a href="index.html#history" data-nav="history" data-drawer-link><span class="drawer-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5M12 7v5l3.5 2"/></svg></span>Audit History</a>
+    <a href="index.html#docs" data-nav="docs" data-drawer-link><span class="drawer-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg></span>Documentation</a>
+    <a href="settings.html" data-nav="settings" data-drawer-link><span class="drawer-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.6 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 1.9Z"/></svg></span>Settings/API</a>
   </nav>
   <div class="drawer-footer"><a href="signup.html?mode=login">Log In / Create Account</a></div>
 </aside>
 <main class="app-shell" id="settings-page">
-  <div class="page-intro"><h1>Settings &amp; API</h1></div>
+  <div class="page-intro"><h1>Settings &amp; API</h1><p class="page-subtitle">Manage your profile, account access and preferences.</p></div>
   <p id="settings-message" class="notice" role="status"></p>
   <div id="login-required" class="card page-panel" hidden><p>Please <a href="signup.html?mode=login">log in</a> to manage your account settings.</p></div>
 

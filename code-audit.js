@@ -65,7 +65,7 @@
     </section>`);
   if (!$("code-form")) return;
 
-  const templatesStudioPage = /templates\\.html$/i.test(location.pathname);
+  const templatesStudioPage = location.pathname.toLowerCase().endsWith("/templates.html");
   if (!templatesStudioPage) $("template-section")?.remove();
 
   const zipInput = $("code-zip");

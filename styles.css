@@ -214,8 +214,6 @@ input:focus { border-color: #a27be9; box-shadow: 0 0 0 3px rgba(124,58,237,.10);
 .drawer-links a { min-height: 46px; display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid transparent; border-radius: 10px; color: #625d70; font-size: 14px; font-weight: 600; text-decoration: none; }
 .drawer-links a:hover, .drawer-links a[aria-current="page"] { border-color: #e9e0fb; background: var(--purple-soft); color: var(--purple-dark); }
 .drawer-link-icon { width: 22px; color: var(--purple); font-size: 18px; text-align: center; }
-.drawer-footer { padding-top: 15px; border-top: 1px solid var(--line); }
-.drawer-footer a { color: var(--purple); font-size: 13px; font-weight: 700; text-decoration: none; }
 .dashboard-shell { padding-bottom: 88px; }
 .floating-tools {
   position: fixed; z-index: 12; left: 50%; bottom: calc(17px + env(safe-area-inset-bottom));
@@ -867,7 +865,6 @@ button:active,.btn:active { transform:translateY(1px); }
   .drawer-title { font-size:22px; }
   .nav-group-toggle { min-height:54px; font-size:16px; }
   .nav-submenu a { min-height:46px; font-size:15px; }
-  .drawer-footer { margin-top:14px; padding-top:12px; }
 }
 @media (prefers-color-scheme:dark) {
   .nav-group-toggle:hover,.nav-submenu a:hover { background:var(--surface-2); }
@@ -1474,3 +1471,49 @@ input:focus,select:focus,textarea:focus { border-color:#7c3aed; box-shadow:0 0 0
   .code-zip-input { border-color:#636366; background:#2c2c2e; color:#f5f5f7; }
   .code-zip-input::file-selector-button { background:#f5f5f7; color:#111; }
 }
+
+
+/* Requested navigation and Free-plan emphasis. */
+.nav-group-toggle[data-active-group="true"] {
+  background:var(--purple-soft);
+  color:var(--purple-dark);
+}
+.checkout-plan-featured {
+  border:2px solid var(--purple);
+  background:var(--purple-soft);
+  box-shadow:0 8px 24px rgba(112,68,214,.10);
+}
+.checkout-plan-featured h3 { color:var(--purple-dark); }
+.plan-feature-list {
+  display:grid;
+  gap:7px;
+  margin:12px 0;
+  padding-left:18px;
+  color:var(--ink);
+  font-size:12px;
+  line-height:1.5;
+}
+.plan-action-links {
+  display:grid;
+  gap:8px;
+  margin-top:14px;
+}
+.plan-action-links a {
+  display:flex;
+  min-height:40px;
+  align-items:center;
+  justify-content:center;
+  padding:8px 12px;
+  border:1px solid var(--purple);
+  border-radius:9px;
+  color:var(--purple-dark);
+  background:var(--surface);
+  font-size:12px;
+  font-weight:700;
+  text-decoration:none;
+}
+.plan-action-links a:first-child {
+  background:var(--purple);
+  color:#fff;
+}
+.template-section-label { color:var(--purple-dark); }

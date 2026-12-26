@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#6423b8">
+  <title>Templates Studio — AuditFlow AI</title>
+  <link rel="icon" type="image/svg+xml" href="assets/auditflow-mark.svg">
+  <link rel="stylesheet" href="styles.css?v=20261227-5">
+</head>
+<body class="templates-studio-page">
+  <header class="topbar templates-topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html#dashboard" aria-label="AuditFlow AI dashboard">
+        <span class="brand-mark"><img src="assets/auditflow-mark.svg" alt=""></span>
+        <span class="brand-name">AuditFlow <span class="brand-ai">AI</span></span>
+      </a>
+      <nav class="templates-nav" aria-label="Main navigation">
+        <a href="index.html#dashboard">Dashboard</a>
+        <a href="templates.html" aria-current="page">Templates</a>
+        <a href="pricing.html">Plan</a>
+        <a href="login.html">Log in</a>
+        <a href="signup.html">Create account</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="templates-shell">
+    <a class="templates-back" href="index.html#dashboard">← Back to dashboard</a>
+    <section class="templates-hero">
+      <div class="templates-hero-copy">
+        <span class="templates-kicker">AUDITFLOW AI · TEMPLATES STUDIO</span>
+        <h1>Give your project a fresh look.</h1>
+        <p>Upload your project ZIP, preview a design, audit the code and download a restyled copy. Your original ZIP stays unchanged.</p>
+        <div class="templates-hero-actions">
+          <a class="template-pill-button template-pill-light" href="#codebase-slot">Upload a project ZIP</a>
+          <a class="template-pill-button template-pill-outline" href="#template-section">Explore styles</a>
+        </div>
+        <div class="templates-feature-pills">
+          <span>ZIP projects</span><span>Design preview</span><span>Audit history controls</span>
+        </div>
+      </div>
+      <div class="templates-hero-art" aria-hidden="true">
+        <div class="template-art-window">
+          <div class="template-art-top"><i></i><i></i><i></i></div>
+          <div class="template-art-line short"></div>
+          <div class="template-art-line"></div>
+          <div class="template-art-block"></div>
+          <div class="template-art-button"></div>
+        </div>
+        <span class="template-art-orbit template-art-orbit-one"></span>
+        <span class="template-art-orbit template-art-orbit-two"></span>
+      </div>
+    </section>
+
+    <section class="templates-section-intro">
+      <span class="templates-section-kicker">WORK WITH YOUR FILES</span>
+      <h2>Upload, audit and restyle</h2>
+      <p>Choose a project ZIP to run a code audit. Then select a style and build a separate fixed ZIP.</p>
+    </section>
+
+    <div id="codebase-slot" class="templates-workspace" aria-label="Project upload and templates"></div>
+  </main>
+
+  <footer class="templates-footer">
+    <a href="index.html#dashboard">Dashboard</a>
+    <a href="index.html#history">Audit history</a>
+    <a href="login.html">Log in</a>
+    <a href="signup.html">Create account</a>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.121.0'"></script>
+  <script src="supabase-client.js?v=20261227-1"></script>
+  <script src="site-search.js?v=20261227-1"></script>
+  <script src="code-audit.js?v=20261227-5"></script>
+</body>
+</html>

@@ -17,14 +17,8 @@
         <div><span class="eyebrow">Codebase audit</span><h2>Upload a project</h2></div>
       </div>
       <div class="field">
-        <span class="zip-field-label" id="zip-limit-label">Project ZIP · sign in to see your upload limit</span>
-        <div class="zip-upload-dropzone" id="code-dropzone" role="group" aria-label="Choose or drop a project ZIP">
-          <span class="zip-upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg></span>
-          <strong>Choose a project ZIP</strong>
-          <span>Use the file picker below or drop the ZIP here.</span>
-          <input id="code-zip" class="zip-native-input" type="file" accept=".zip,application/zip" aria-label="Choose project ZIP" required>
-          <span class="zip-file-name" id="code-file-name">No file selected</span>
-        </div>
+        <label for="code-zip">Project ZIP, up to 10 MB</label>
+        <input id="code-zip" class="code-zip-input" type="file" accept=".zip,application/zip,application/x-zip-compressed" aria-label="Project ZIP file" required>
       </div>
       <button class="btn btn-primary btn-block" id="code-submit" type="submit">Audit codebase</button>
       <p id="code-message" class="notice" role="status" aria-live="polite"></p>
@@ -46,89 +40,29 @@
   if (!$("code-form")) return;
 
   const zipInput = $("code-zip");
-  const dropZone = $("code-dropzone");
-  const fileName = $("code-file-name");
-  const limitLabel = $("zip-limit-label");
-  let uploadLimitMB = 2;
-
   const signedIn = async () => {
     const { data, error } = await client.auth.getSession();
     return error ? null : data.session;
   };
-  const refreshUploadLimit = async session => {
-    uploadLimitMB = 2;
-    if (session?.user?.id) {
-      try {
-        const { data: profile, error } = await client.from("profiles")
-          .select("credits,plan,plan_until")
-          .eq("id", session.user.id)
-          .maybeSingle();
-        const activePlan = profile?.plan && profile.plan !== "free" &&
-          Number.isFinite(Date.parse(profile.plan_until || "")) &&
-          Date.parse(profile.plan_until) > Date.now();
-        if (!error && ((Number(profile?.credits) || 0) > 0 || activePlan)) uploadLimitMB = 10;
-      } catch (error) {
-        console.warn("Could not read ZIP upload allowance; using free limit.", error);
-      }
-    }
-    if (limitLabel) {
-      limitLabel.textContent = session
-        ? `Project ZIP · up to ${uploadLimitMB} MB`
-        : "Project ZIP · sign in to upload (free limit 2 MB)";
-    }
-    return uploadLimitMB;
-  };
-  const showSelectedZip = file => {
-    fileName.textContent = file
-      ? `${file.name} · ${Math.max(1, Math.round(file.size / 1024))} KB`
-      : "No file selected";
-  };
-  const validateZip = file => {
-    if (!file) return "Choose a ZIP file first.";
-    if (!file.name.toLowerCase().endsWith(".zip")) return "Choose a ZIP archive.";
-    if (file.size > uploadLimitMB * 1024 * 1024) return `Your current upload limit is ${uploadLimitMB} MB. Choose a smaller ZIP or add credits.`;
-    return "";
-  };
-
-  zipInput.addEventListener("change", async () => {
-    const session = await signedIn();
-    await refreshUploadLimit(session);
+  zipInput.accept = ".zip,application/zip,application/x-zip-compressed";
+  zipInput.addEventListener("change", () => {
     const file = zipInput.files?.[0];
-    showSelectedZip(file);
-    const issue = file ? validateZip(file) : "";
-    updateMessage("code-message", issue, issue ? "error" : "info");
-  });
-
-  ["dragenter", "dragover"].forEach(type => dropZone.addEventListener(type, event => {
-    event.preventDefault();
-    dropZone.classList.add("is-dragging");
-  }));
-  ["dragleave", "drop"].forEach(type => dropZone.addEventListener(type, event => {
-    event.preventDefault();
-    dropZone.classList.remove("is-dragging");
-  }));
-  dropZone.addEventListener("drop", async event => {
-    const file = event.dataTransfer?.files?.[0];
-    if (!file) return;
-    await refreshUploadLimit(await signedIn());
-    const issue = validateZip(file);
-    if (issue) {
-      updateMessage("code-message", issue, "error");
+    if (!file) {
+      updateMessage("code-message", "No file selected.", "info");
       return;
     }
-    try {
-      if (typeof DataTransfer === "undefined") throw new Error("DataTransfer unavailable");
-      const transfer = new DataTransfer();
-      transfer.items.add(file);
-      zipInput.files = transfer.files;
-      showSelectedZip(file);
-      updateMessage("code-message", "");
-    } catch (error) {
-      console.warn("This browser cannot attach a dropped file. Use the visible file picker.", error);
-      updateMessage("code-message", "Use the Choose File control to select this ZIP.", "info");
+    if (!file.name.toLowerCase().endsWith(".zip")) {
+      zipInput.value = "";
+      updateMessage("code-message", "Choose a ZIP archive.", "error");
+      return;
     }
+    if (file.size > 10 * 1024 * 1024) {
+      zipInput.value = "";
+      updateMessage("code-message", "The ZIP must be under 10 MB.", "error");
+      return;
+    }
+    updateMessage("code-message", "✓ Selected: " + file.name + " (" + (file.size / 1048576).toFixed(2) + " MB)", "success");
   });
-  signedIn().then(refreshUploadLimit);
 
   const add = (box, tag, value, className) => {
     const node = box.appendChild(document.createElement(tag));
@@ -290,9 +224,9 @@
     updateMessage("code-message", "");
     const session = await signedIn();
     if (!session) { updateMessage("code-message", "Log in before uploading a project.", "error"); return; }
-    await refreshUploadLimit(session);
-    const validation = validateZip(file);
-    if (validation) { updateMessage("code-message", validation, "error"); return; }
+    if (!file) { updateMessage("code-message", "Choose a ZIP file first.", "error"); return; }
+    if (!file.name.toLowerCase().endsWith(".zip")) { updateMessage("code-message", "Choose a ZIP archive.", "error"); return; }
+    if (file.size > 10 * 1024 * 1024) { updateMessage("code-message", "The ZIP must be under 10 MB.", "error"); return; }
 
     const body = new FormData();
     body.append("file", file);

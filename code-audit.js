@@ -33,6 +33,7 @@
       <div class="field">
         <label for="look">Look</label>
         <select id="look" style="width:100%;padding:10px">
+          <option value="ember" selected>Purple &amp; Ember</option>
           <option value="light">Clean Light</option>
           <option value="dark">Sleek Dark</option>
           <option value="apple">Apple-style</option>
@@ -42,7 +43,7 @@
         <span class="eyebrow" id="sample-headings">Sample headings</span>
         <b>Sample heading</b>
         <p>This is how text looks.</p>
-        <span style="display:inline-block;padding:8px 14px;border-radius:10px">Button</span>
+        <span data-template-preview-button style="display:inline-block;padding:8px 14px;border-radius:10px">Button</span>
       </div>
       <button class="btn btn-primary btn-block" id="repair" type="button">Download fixed ZIP · 1 credit</button>
       <p id="repair-message" class="notice" role="status" aria-live="polite"></p>
@@ -129,7 +130,7 @@
       updateMessage("code-message", validation.message, "error");
       return;
     }
-    const repairable = validation.zip && file.size <= 10 * 1024 * 1024;
+    const repairable = validation.zip;
     $("repair").disabled = !repairable;
     const kind = validation.zip ? "ZIP" : "source file";
     updateMessage("code-message", `✓ Selected ${kind}: ${file.name} (${(file.size / 1048576).toFixed(2)} MB)`, "success");
@@ -331,6 +332,7 @@
 
   // Preview and run the existing repair-zip Edge Function.
   const looks = {
+    ember: ["#f6efff", "#2b124b", "#ee5b3c", "#fff"],
     light: ["#f8f9fa", "#111827", "#6d28d9", "#fff"],
     dark: ["#0b0e14", "#f3f4f6", "#34d399", "#06281c"],
     apple: ["#f2f2f7", "#1c1c1e", "#0066cc", "#fff"]
@@ -340,7 +342,7 @@
     const preview = $("look-preview");
     if (!selected || !preview) return;
     const [bg, ink, accent, on] = looks[selected.value] || looks.light;
-    const buttonPreview = preview.querySelector("span");
+    const buttonPreview = preview.querySelector("[data-template-preview-button]");
     preview.style.background = bg;
     preview.style.color = ink;
     if (buttonPreview) {
@@ -364,8 +366,13 @@
       zipInput.focus();
       return;
     }
-    if (!isZipFile(file) || file.size > 10 * 1024 * 1024) {
-      updateMessage("repair-message", "Fix & Restyle requires a ZIP archive under 10 MB. Single source files can still be audited above.", "error");
+    const validation = validateFile(file);
+    if (!isZipFile(file)) {
+      updateMessage("repair-message", "Fix & Restyle needs a ZIP archive. Single source files can still be audited above.", "error");
+      return;
+    }
+    if (!validation.ok) {
+      updateMessage("repair-message", validation.message, "error");
       return;
     }
     const body = new FormData();

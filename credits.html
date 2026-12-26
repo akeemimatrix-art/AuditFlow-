@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Buy Credits — AuditFlow AI</title>
 <link rel="icon" type="image/svg+xml" href="assets/auditflow-mark.svg">
-  <link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -15,7 +17,15 @@
         <span class="brand-mark"><img src="assets/auditflow-mark.svg" alt=""></span>
         <span class="brand-name">AuditFlow <span class="brand-ai">AI</span></span>
       </a>
-      <div class="topbar-actions"><span class="pill">Secure payments</span></div>
+<form class="site-search checkout-site-search" id="global-search-form" role="search" autocomplete="off">
+  <span class="site-search-icon" aria-hidden="true">⌕</span>
+  <input id="global-search-input" type="search" placeholder="Search pages…" aria-label="Search AuditFlow" aria-controls="global-search-results" aria-expanded="false" autocomplete="off">
+  <kbd>/</kbd>
+  <div class="site-search-results" id="global-search-results" role="listbox" hidden></div>
+</form>
+      <nav class="checkout-nav" aria-label="Quick navigation">
+        <a href="index.html#dashboard">Dashboard</a><a href="pricing.html">Plans</a><a href="credits.html">Credits</a>
+      </nav>
     </div>
   </header>
   <main class="checkout-shell">

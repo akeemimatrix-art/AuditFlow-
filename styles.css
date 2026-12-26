@@ -432,3 +432,17 @@ input, select, textarea { scroll-margin-block: 16px 180px; }
     pointer-events: none;
   }
 }
+
+.zip-upload-icon svg {
+  width:22px;
+  height:22px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.checkout-plan {
+  box-shadow:var(--shadow);
+}
+a:active { opacity:.82; }

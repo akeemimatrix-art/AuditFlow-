@@ -32,120 +32,45 @@ function setupHeaderControls() {
   const drawer = $("site-drawer");
   const backdrop = $("drawer-backdrop");
   const close = $("drawer-close");
-  const setDrawerOpen = (open) => {
-    if (!toggle || !drawer || !backdrop) return;
-    drawer.hidden = !open;
-    backdrop.hidden = !open;
-    drawer.setAttribute("aria-hidden", String(!open));
-    toggle.setAttribute("aria-expanded", String(open));
-    document.body.style.overflow = open ? "hidden" : "";
+  const compact = window.matchMedia("(max-width: 959px)");
+  let open = false;
+
+  const renderLayout = () => {
+    const isCompact = compact.matches;
+    drawer.hidden = isCompact ? !open : false;
+    drawer.setAttribute("aria-hidden", String(isCompact && !open));
+    if (backdrop) backdrop.hidden = !isCompact || !open;
+    if (toggle) {
+      toggle.hidden = !isCompact;
+      toggle.setAttribute("aria-expanded", String(isCompact && open));
+    }
+    if (close) close.hidden = !isCompact;
+    document.body.style.overflow = isCompact && open ? "hidden" : "";
   };
-  toggle?.addEventListener("click", () => setDrawerOpen(drawer.hidden));
+  const setDrawerOpen = value => {
+    if (!compact.matches) return;
+    open = value;
+    renderLayout();
+    if (open) close?.focus();
+    else toggle?.focus();
+  };
+
+  toggle?.addEventListener("click", () => setDrawerOpen(!open));
   close?.addEventListener("click", () => setDrawerOpen(false));
   backdrop?.addEventListener("click", () => setDrawerOpen(false));
-  drawer?.querySelectorAll("[data-drawer-link]").forEach((link) =>
-    link.addEventListener("click", () => setDrawerOpen(false))
+  drawer?.querySelectorAll("[data-drawer-link]").forEach(link =>
+    link.addEventListener("click", () => { if (compact.matches) setDrawerOpen(false); })
   );
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      setDrawerOpen(false);
-      setMoreOpen(false);
-    }
-  });
-}
-function setupGlobalSearch() {
-  const form = $("global-search-form");
-  const input = $("global-search-input");
-  const results = $("global-search-results");
-  if (!form || !input || !results) return;
-
-  const destinations = [
-    { label: "Website audit", detail: "Run a website URL audit", terms: "website url performance seo audit", href: "index.html?focus=website#dashboard" },
-    { label: "Codebase audit", detail: "Upload and scan a project ZIP", terms: "codebase zip source code file scan", href: "index.html?focus=code#dashboard" },
-    { label: "Full reports", detail: "Open the report selector", terms: "full report unlock roadmap prompts", href: "index.html?focus=report#dashboard" },
-    { label: "Audit history", detail: "Review previous audits", terms: "history recent previous completed", href: "index.html#history" },
-    { label: "Subscription plans", detail: "Compare monthly and annual plans", terms: "plans pricing plus pro free yearly", href: "pricing.html" },
-    { label: "Buy credits", detail: "Choose a one-time credit pack", terms: "credits payment checkout topup", href: "credits.html" },
-    { label: "Documentation", detail: "Learn how AuditFlow works", terms: "help docs guide instructions", href: "index.html#docs" },
-    { label: "Settings & API", detail: "Manage your account", terms: "settings profile account api preferences", href: "settings.html" },
-    { label: "Log in / Sign up", detail: "Open your account", terms: "login sign up register", href: "signup.html?mode=login" }
-  ];
-
-  const close = () => {
-    results.hidden = true;
-    results.replaceChildren();
-    input.setAttribute("aria-expanded", "false");
-  };
-
-  const navigate = item => {
-    close();
-    location.href = item.href;
-  };
-
-  const render = () => {
-    const term = input.value.trim().toLowerCase();
-    const matches = destinations.filter(item =>
-      !term || (item.label + " " + item.detail + " " + item.terms).toLowerCase().includes(term)
-    ).slice(0, 6);
-    results.replaceChildren();
-    if (!matches.length) {
-      const empty = document.createElement("p");
-      empty.className = "site-search-empty";
-      empty.textContent = "No matching pages or tools.";
-      results.appendChild(empty);
-    } else {
-      matches.forEach(item => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "site-search-result";
-        button.setAttribute("role", "option");
-        const title = document.createElement("strong");
-        title.textContent = item.label;
-        const detail = document.createElement("span");
-        detail.textContent = item.detail;
-        button.append(title, detail);
-        button.addEventListener("click", () => navigate(item));
-        results.appendChild(button);
-      });
-    }
-    results.hidden = false;
-    input.setAttribute("aria-expanded", "true");
-  };
-
-  input.addEventListener("focus", render);
-  input.addEventListener("input", render);
-  form.addEventListener("submit", event => {
-    event.preventDefault();
-    const term = input.value.trim().toLowerCase();
-    const match = destinations.find(item =>
-      (item.label + " " + item.detail + " " + item.terms).toLowerCase().includes(term)
-    );
-    if (match) navigate(match);
-    else render();
-  });
-  document.addEventListener("click", event => {
-    if (!form.contains(event.target)) close();
-  });
-  input.addEventListener("keydown", event => {
-    if (event.key === "Escape") { close(); input.blur(); }
-    if (event.key === "ArrowDown") {
-      const first = results.querySelector("button");
-      if (first) { event.preventDefault(); first.focus(); }
-    }
-  });
-  form.addEventListener("keydown", event => {
-    if (event.key === "/" && document.activeElement !== input) {
-      event.preventDefault(); input.focus();
-    }
-  });
   document.addEventListener("keydown", event => {
-    if (event.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) {
-      event.preventDefault(); input.focus();
-    }
+    if (event.key === "Escape" && compact.matches && open) setDrawerOpen(false);
   });
+  if (typeof compact.addEventListener === "function") compact.addEventListener("change", () => {
+    open = false;
+    renderLayout();
+  });
+  else compact.addListener(() => { open = false; renderLayout(); });
+  renderLayout();
 }
-
 function restoreRequestedFocus() {
   const request = new URLSearchParams(location.search).get("focus");
   const targetId = { website: "audit-form", code: "code-form", report: "report-pick" }[request];
@@ -163,19 +88,6 @@ function restoreRequestedFocus() {
   }, 180);
 }
 
-function setupDashboardQuickTools() {
-  $("quick-search")?.addEventListener("click", () => {
-    const field = $("audit-url");
-    if (!field) return;
-    field.focus();
-    field.scrollIntoView({ block: "center" });
-  });
-  $("quick-info")?.addEventListener("click", () => {
-    const notice = $("credits-message");
-    setNotice(notice, "AuditFlow AI helps you analyze websites, codebases, and competitors.", "info");
-    notice?.scrollIntoView({ block: "nearest" });
-  });
-}
 function setupDashboardRouter() {
   const sections = ["dashboard", "history", "docs"];
   if (!sections.some((id) => $(id))) return;
@@ -525,10 +437,8 @@ async function setupSettings() {
   });
 }
 document.addEventListener("DOMContentLoaded", () => {
-  setupGlobalSearch();
   restoreRequestedFocus();
   setupHeaderControls();
-  setupDashboardQuickTools();
   setupDashboardRouter();
   setupCreditsButton();
   setupAuditForm();

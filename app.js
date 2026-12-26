@@ -186,6 +186,8 @@ async function loadDashboard() {
   renderRecentAudits(audits.slice(0, 3));
   renderHistoryAudits(audits);
 }
+window.addEventListener("auditflow:audit-deleted", () => { loadDashboard(); });
+
 async function deleteSavedAudit(jobId, button) {
   if (!db || !jobId) return;
   const { data: authResult, error: authError } = await db.auth.getUser();

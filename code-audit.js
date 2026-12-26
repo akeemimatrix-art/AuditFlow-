@@ -11,7 +11,17 @@
   if (!$("code-form")) $("audit-result")?.insertAdjacentHTML("afterend", `
     <form class="card audit-card" id="code-form" style="margin-top:18px">
       <div class="card-head"><span class="icon-box">&lt;/&gt;</span><div><span class="eyebrow">Codebase Audit</span><h2>Upload ZIP</h2></div></div>
-      <div class="field"><label for="code-zip">Project ZIP, up to 10 MB</label><input id="code-zip" type="file" accept=".zip" required></div>
+      <div class="field">
+        <span class="zip-field-label">Project ZIP, up to 10 MB</span>
+        <label class="zip-upload-dropzone" id="code-dropzone" for="code-zip">
+          <span class="zip-upload-icon">⇧</span>
+          <strong>Drop your project ZIP here</strong>
+          <span>or choose a file from your device</span>
+          <span class="zip-choose-button">Choose ZIP file</span>
+          <span class="zip-file-name" id="code-file-name">No file selected</span>
+          <input id="code-zip" class="zip-file-input" type="file" accept=".zip,application/zip" required>
+        </label>
+      </div>
       <button class="btn btn-primary btn-block" type="submit">Audit Code</button>
       <p id="code-message" class="notice" role="status"></p><div id="code-result"></div>
     </form>
@@ -22,6 +32,36 @@
       <p id="report-message" class="notice" role="status"></p><div id="report-result"></div>
     </div>`);
   if (!$("code-form")) return;
+
+  const zipInput = $("code-zip");
+  const dropZone = $("code-dropzone");
+  const fileName = $("code-file-name");
+  const showSelectedZip = file => {
+    if (!file) { fileName.textContent = "No file selected"; return; }
+    fileName.textContent = file.name + " · " + Math.max(1, Math.round(file.size / 1024)) + " KB";
+  };
+  zipInput.addEventListener("change", () => showSelectedZip(zipInput.files?.[0]));
+  ["dragenter", "dragover"].forEach(type => dropZone.addEventListener(type, event => {
+    event.preventDefault();
+    dropZone.classList.add("is-dragging");
+  }));
+  ["dragleave", "drop"].forEach(type => dropZone.addEventListener(type, event => {
+    event.preventDefault();
+    dropZone.classList.remove("is-dragging");
+  }));
+  dropZone.addEventListener("drop", event => {
+    const file = event.dataTransfer?.files?.[0];
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".zip")) {
+      $("code-message").textContent = "Choose a ZIP archive.";
+      return;
+    }
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    zipInput.files = transfer.files;
+    showSelectedZip(file);
+    $("code-message").textContent = "";
+  });
 
   const add = (box, tag, value) => {
     const node = box.appendChild(document.createElement(tag));
@@ -134,192 +174,14 @@
     });
   }
 
-  // Payment UI is deliberately contained in this added card; the existing dashboard stays unchanged.
-  if (!$("buy-form")) $("report-open").closest(".card").insertAdjacentHTML("afterend", `
-    <form class="card audit-card" id="buy-form" style="margin-top:18px">
-      <div class="card-head"><span class="icon-box">$</span><div><span class="eyebrow">PAYMENTS</span><h2>Plans &amp; Buy Credits</h2></div></div>
-
-      <section aria-label="Subscription plans" style="margin:0 0 20px">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-          <h3>Subscription plans</h3>
-          <div style="display:flex;gap:6px">
-            <button class="btn btn-secondary" id="plan-monthly" type="button" aria-pressed="true">Monthly</button>
-            <button class="btn btn-secondary" id="plan-yearly" type="button" aria-pressed="false">Yearly · save 10%</button>
-          </div>
-        </div>
-        <div id="plan-price-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px"></div>
-        <p class="field-help">Subscriptions are display-only for now; recurring billing is not yet connected.</p>
-      </section>
-
-      <div style="border-top:1px solid #e8e6ed;padding-top:18px">
-        <h3 style="margin-bottom:12px">One-time credit purchase</h3>
-        <div class="field"><label for="buy-credits">Credit pack</label><select id="buy-credits"><option value="1">1 credit</option><option value="5">5 credits</option><option value="10">10 credits</option></select></div>
-        <div class="field"><label for="buy-country">Your country</label><select id="buy-country" required></select></div>
-        <div class="field" id="buy-method-row" hidden><label for="buy-method">Payment method</label><select id="buy-method"><option value="card">Card (USD)</option><option value="momo">Mobile money (local currency)</option></select></div>
-        <div class="field" id="buy-phone-row" hidden><label for="buy-phone">Mobile money number</label><input id="buy-phone" type="tel" placeholder="0750 000000"></div>
-        <div class="preference-row"><span class="preference-label">Price per credit</span><strong id="credit-unit-price">Checking price…</strong></div>
-        <div class="preference-row"><span class="preference-label">One-time total</span><strong id="credit-pack-total">—</strong></div>
-        <button class="btn btn-primary btn-block" type="submit">Continue to secure checkout</button>
-        <p id="buy-message" class="notice" role="status"></p>
-      </div>
-    </form>`);
-  
-  const countries = { "": "Choose your country", UG: "Uganda", KE: "Kenya", TZ: "Tanzania",
-    BI: "Burundi", RW: "Rwanda", NG: "Nigeria", GH: "Ghana", SN: "Senegal",
-    ZM: "Zambia", SL: "Sierra Leone", CD: "DR Congo", CM: "Cameroon",
-    OTHER: "Other country (card, USD)" };
-  if (!$("buy-country").options.length) {
-    Object.entries(countries).forEach(([countryCode, countryName]) =>
-      add($("buy-country"), "option", countryName).value = countryCode);
-    $("buy-country").value = "UG";
-  }
-
-  const renderPlanPrices = cycle => {
-    const annual = cycle === "annual";
-    $("plan-monthly").setAttribute("aria-pressed", String(!annual));
-    $("plan-yearly").setAttribute("aria-pressed", String(annual));
-    $("plan-monthly").className = "btn " + (!annual ? "btn-primary" : "btn-secondary");
-    $("plan-yearly").className = "btn " + (annual ? "btn-primary" : "btn-secondary");
-    const plans = annual
-      ? [
-          { name: "Free", price: "$0", period: "/year", note: "Free forever" },
-          { name: "Plus", price: "$205.20", period: "/year", note: "$17.10/month equivalent" },
-          { name: "Pro", price: "$529.20", period: "/year", note: "$44.10/month equivalent" }
-        ]
-      : [
-          { name: "Free", price: "$0", period: "/month", note: "Free forever" },
-          { name: "Plus", price: "$19", period: "/month", note: "Billed monthly" },
-          { name: "Pro", price: "$49", period: "/month", note: "Billed monthly" }
-        ];
-    $("plan-price-list").textContent = "";
-    plans.forEach(plan => {
-      const card = add($("plan-price-list"), "div", "");
-      card.style.cssText = "border:1px solid #e8e6ed;border-radius:10px;padding:12px;background:#fff";
-      const name = add(card, "strong", plan.name);
-      name.style.cssText = "display:block;font-size:13px;color:#343044";
-      const amount = add(card, "div", plan.price + plan.period);
-      amount.style.cssText = "margin-top:5px;font-size:19px;font-weight:700;color:#171329";
-      const note = add(card, "small", plan.note);
-      note.style.cssText = "display:block;margin-top:3px;color:#6b6879;font-size:11px";
-      if (annual && plan.name !== "Free") {
-        const discount = add(card, "small", "10% annual discount");
-        discount.style.cssText = "display:block;margin-top:5px;color:#237344;font-size:10px;font-weight:700";
-      }
-    });
-  };
-  $("plan-monthly").addEventListener("click", () => renderPlanPrices("monthly"));
-  $("plan-yearly").addEventListener("click", () => renderPlanPrices("annual"));
-  renderPlanPrices("monthly");
-
-  $("buy-method").onchange = () => {
-    const mobileMoney = $("buy-method").value === "momo";
-    $("buy-phone-row").hidden = !mobileMoney;
-    $("buy-phone").required = mobileMoney;
-  };
-
-  const refreshCreditQuote = async () => {
-    const country = $("buy-country").value;
-    const method = $("buy-method").value;
-    const count = Number($("buy-credits").value);
-    $("credit-unit-price").textContent = "Checking price…";
-    $("credit-pack-total").textContent = "—";
-    if (!country) {
-      $("credit-unit-price").textContent = "Choose country";
-      return;
-    }
-    try {
-      const { data, error } = await client.functions.invoke("obpay", {
-        body: { method, country, quote: true }
-      });
-      if (error || !data || !Number.isFinite(Number(data.price))) {
-        $("credit-unit-price").textContent = "Price unavailable";
-        $("credit-pack-total").textContent = "Unavailable";
-        return;
-      }
-      $("credit-unit-price").textContent =
-        data.currency + " " + Number(data.price).toLocaleString();
-      $("credit-pack-total").textContent =
-        data.currency + " " + (Number(data.price) * count).toLocaleString();
-    } catch (error) {
-      console.error("Could not refresh ObPay quote", error);
-      $("credit-unit-price").textContent = "Price unavailable";
-      $("credit-pack-total").textContent = "Unavailable";
-    }
-  };
-
-  $("buy-country").addEventListener("change", () => {
-    const supportsLocalMethod = !["", "OTHER"].includes($("buy-country").value);
-    $("buy-method-row").hidden = !supportsLocalMethod;
-    if (!supportsLocalMethod) $("buy-method").value = "card";
-    $("buy-method").onchange();
-    refreshCreditQuote();
-  });
-  $("buy-method").addEventListener("change", refreshCreditQuote);
-  $("buy-credits").addEventListener("change", refreshCreditQuote);
-  refreshCreditQuote();
-
-  $("buy-form").onsubmit = async event => {
-    event.preventDefault();
-    const message = $("buy-message");
-    const button = event.currentTarget.querySelector("button[type='submit']");
-    if (!await signedIn()) { message.textContent = "Log in first."; return; }
-    const country = $("buy-country").value;
-    const method = $("buy-method").value;
-    const credits = Number($("buy-credits").value);
-    const phone = $("buy-phone").value.trim();
-    if (!country) { message.textContent = "Choose your country first."; return; }
-    if (method === "momo" && !phone) { message.textContent = "Enter your mobile money number."; return; }
-    button.disabled = true;
-    try {
-      const quote = await client.functions.invoke("obpay", {
-        body: { method, country, quote: true }
-      });
-      if (quote.error || !quote.data || !Number.isFinite(Number(quote.data.price))) {
-        message.textContent = quote.error
-          ? await why(quote.error, "Payments are unavailable.")
-          : "Could not retrieve the payment price.";
-        return;
-      }
-      const total = Number(quote.data.price) * credits;
-      const accepted = confirm(
-        "Pay " + quote.data.currency + " " + total.toLocaleString() +
-        " for " + credits + " credit(s)?"
-      );
-      if (!accepted) { message.textContent = ""; return; }
-      message.textContent = "Starting payment…";
-      const { data, error } = await client.functions.invoke("obpay", {
-        body: { method, country, credits, phone }
-      });
-      if (error) { message.textContent = await why(error, "Payment could not start."); return; }
-      if (data?.checkout_url) { location.assign(data.checkout_url); return; }
-      message.textContent = data?.message || "Payment started. Complete the prompt from your payment provider.";
-    } catch (error) {
-      console.error("Payment start failed", error);
-      message.textContent = "Payment could not start. Check your connection and try again.";
-    } finally {
-      button.disabled = false;
-    }
-  };
-
-  // The existing Add Credits button now takes users to this payment section.
+  // Keep payments on their own page; the original dashboard layout remains unchanged.
   document.addEventListener("click", event => {
     const trigger = event.target?.closest?.("#add-credits");
     if (!trigger) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    $("buy-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
-    $("buy-credits")?.focus({ preventScroll: true });
+    location.href = "pricing.html";
   }, true);
-
-  // Credits are added only after the server verifies the ObPay transaction.
-  signedIn().then(async session => {
-    if (!session) return;
-    try {
-      const { data, error } = await client.functions.invoke("obpay", { body: { check: true } });
-      if (!error && data?.added) $("buy-message").textContent =
-        data.added + " credit(s) added. Reload to see your updated balance.";
-    } catch (error) { console.error("Payment confirmation check failed", error); }
-  });
 
   const observer = new MutationObserver(() => list());
   for (const id of ["recent-audits", "audit-result"]) {

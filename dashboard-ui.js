@@ -60,7 +60,6 @@
     button.addEventListener("click", () => setBillingCycle(button.dataset.billingCycle));
   });
 
-  $("add-credits")?.addEventListener("click", openPricingModal);
   $("pricing-close")?.addEventListener("click", closePricingModal);
   modal?.addEventListener("click", event => {
     if (event.target === modal) closePricingModal();

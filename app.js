@@ -410,7 +410,7 @@ async function setupSettings() {
   $("login-required").hidden = true;
   $("profile-summary").hidden = false;
   const profileName = user.user_metadata?.full_name || user.user_metadata?.name || "Your profile";
-  const initials = profileName.trim().split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "U";
+  const initials = profileName.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "U";
   $("profile-display-name").textContent = profileName;
   $("profile-display-email").textContent = user.email || "";
   $("profile-initials").textContent = initials;

@@ -47,6 +47,56 @@
     </section>`);
   if (!$("code-form")) return;
 
+  const zipInput = $("code-zip");
+  const dropZone = $("code-dropzone");
+  const fileName = $("code-file-name");
+  const showSelectedZip = file => {
+    if (!file) {
+      fileName.textContent = "No file selected";
+      return;
+    }
+    fileName.textContent = `${file.name} · ${Math.max(1, Math.round(file.size / 1024))} KB`;
+  };
+  zipInput.addEventListener("change", () => {
+    const file = zipInput.files?.[0];
+    showSelectedZip(file);
+    if (file && !file.name.toLowerCase().endsWith(".zip")) {
+      updateMessage("code-message", "Choose a ZIP archive.", "error");
+    } else {
+      updateMessage("code-message", "");
+    }
+  });
+  ["dragenter", "dragover"].forEach(type => dropZone.addEventListener(type, event => {
+    event.preventDefault();
+    dropZone.classList.add("is-dragging");
+  }));
+  ["dragleave", "drop"].forEach(type => dropZone.addEventListener(type, event => {
+    event.preventDefault();
+    dropZone.classList.remove("is-dragging");
+  }));
+  dropZone.addEventListener("drop", event => {
+    const file = event.dataTransfer?.files?.[0];
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".zip")) {
+      updateMessage("code-message", "Choose a ZIP archive.", "error");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      updateMessage("code-message", "The ZIP must be under 10 MB.", "error");
+      return;
+    }
+    try {
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      zipInput.files = transfer.files;
+      showSelectedZip(file);
+      updateMessage("code-message", "");
+    } catch (error) {
+      console.error("Could not attach the dropped ZIP", error);
+      updateMessage("code-message", "Use Choose ZIP file to select this archive.", "error");
+    }
+  });
+
   const add = (box, tag, value, className) => {
     const node = box.appendChild(document.createElement(tag));
     node.textContent = String(value ?? "");
@@ -283,6 +333,7 @@
     const roadmap = Array.isArray(data.roadmap) ? data.roadmap : [];
     const findings = Array.isArray(data.findings) ? data.findings : [];
     const scores = data.scores && typeof data.scores === "object" ? Object.entries(data.scores) : [];
+    const newline = String.fromCharCode(10);
     return [
       "# AuditFlow AI · Full audit report",
       `Target: ${title}`,
@@ -300,8 +351,8 @@
         `### Priority ${item.priority ?? "—"} · ${item.title || "Recommendation"}`,
         item.why || "",
         item.fix || "",
-        item.prompt ? `**IDE prompt**
-${item.prompt}` : ""
+        item.prompt ? "**IDE prompt:**" : "",
+        item.prompt || ""
       ]),
       "",
       `## All findings (${findings.length})`,
@@ -310,11 +361,9 @@ ${item.prompt}` : ""
         `### ${index + 1}. ${finding.title || "Finding"}`,
         `Category: ${finding.category || "—"} · Severity: ${finding.severity || "Unrated"} · Occurrences: ${finding.occurrences ?? "—"}`,
         finding.why || "",
-        ...safeEvidence(finding).map(evidence => `- ${evidence.replace(/
-/g, " ")}`)
+        ...safeEvidence(finding).map(evidence => `- ${evidence.replaceAll(newline, " ")}`)
       ])
-    ].join("
-");
+    ].join(newline);
   }
 
   function downloads(box, data, title) {

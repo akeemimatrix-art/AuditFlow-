@@ -135,7 +135,7 @@
   }
 
   // Card details are entered only on ObPay's secure checkout page.
-  $("report-open").closest(".card").insertAdjacentHTML("afterend", `
+  if (!$("buy-form")) $("report-open").closest(".card").insertAdjacentHTML("afterend", `
     <form class="card audit-card" id="buy-form" style="margin-top:18px">
       <h2>Buy Credits</h2>
       <div class="field"><label for="buy-credits">Pack</label><select id="buy-credits" style="width:100%;padding:10px"><option value="1">1 credit</option><option value="5">5 credits</option><option value="10">10 credits</option></select></div>
@@ -150,17 +150,42 @@
     BI: "Burundi", RW: "Rwanda", NG: "Nigeria", GH: "Ghana", SN: "Senegal",
     ZM: "Zambia", SL: "Sierra Leone", CD: "DR Congo", CM: "Cameroon",
     OTHER: "Other country (card, USD)" };
-  Object.entries(countries).forEach(([code, name]) => add($("buy-country"), "option", name).value = code);
+  if (!$("buy-country").options.length) {
+    Object.entries(countries).forEach(([code, name]) => add($("buy-country"), "option", name).value = code);
+    $("buy-country").value = "UG";
+  }
   $("buy-method").onchange = () => {
     $("buy-phone-row").hidden = $("buy-method").value !== "momo";
     $("buy-phone").required = $("buy-method").value === "momo";
+  };
+  const refreshCreditQuote = async () => {
+    const method = $("buy-method").value;
+    const country = $("buy-country").value;
+    const count = Number($("buy-credits").value);
+    const unit = $("credit-unit-price");
+    const total = $("credit-pack-total");
+    if (unit) unit.textContent = "Checking price…";
+    if (total) total.textContent = "—";
+    if (!country) return;
+    const { data, error } = await client.functions.invoke("obpay", { body: { method, country, quote: true } });
+    if (error || !data || !Number.isFinite(Number(data.price))) {
+      if (unit) unit.textContent = "Price unavailable";
+      if (total) total.textContent = "Unavailable";
+      return;
+    }
+    if (unit) unit.textContent = data.currency + " " + Number(data.price).toLocaleString() + " / credit";
+    if (total) total.textContent = data.currency + " " + (Number(data.price) * count).toLocaleString();
   };
   $("buy-country").onchange = () => {
     const listed = !["", "OTHER"].includes($("buy-country").value);
     $("buy-method-row").hidden = !listed;
     if (!listed) $("buy-method").value = "card";
     $("buy-method").onchange();
+    refreshCreditQuote();
   };
+  $("buy-credits").addEventListener("change", refreshCreditQuote);
+  $("buy-method").addEventListener("change", refreshCreditQuote);
+  $("buy-country").onchange();
 
   $("buy-form").onsubmit = async e => {
     e.preventDefault();
@@ -201,8 +226,10 @@
     if (!session) return;
     try {
       const { data, error } = await client.functions.invoke("obpay", { body: { check: true } });
-      if (!error && data?.added) $("buy-message").textContent =
-        data.added + " credit(s) added. Reload to see your updated balance.";
+      if (!error && data?.added) {
+        $("buy-message").textContent = data.added + " credit(s) added. Your balance has been refreshed.";
+        window.dispatchEvent(new Event("auditflow:refresh"));
+      }
     } catch (error) { console.error("Payment confirmation check failed", error); }
   });
 

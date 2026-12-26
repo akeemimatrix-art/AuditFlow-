@@ -1,15 +1,9 @@
 // AuditFlow AI frontend. The Supabase publishable key is safe for browser use.
 const SUPABASE_URL = "https://ectjbtxbydmpxciqsfvy.supabase.co";
 const SUPABASE_KEY = "sb_publishable_NmoeVzn-EFNxLzmZO4Xorg_QWzf2s8b";
-const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: {
-    storageKey: "auditflow-auth-v2",
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true,
-    flowType: "pkce"
-  }
-});
+// Create one client per page and expose that exact instance to page modules.
+const db = window.auditFlowSupabase || window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
+window.auditFlowSupabase = db;
 window.auditFlowSupabase = db;
 const APP_HOME = new URL("index.html", location.href).href;
 const $ = (id) => document.getElementById(id);
@@ -338,6 +332,10 @@ async function setupSignup() {
   const params = new URLSearchParams(location.search);
   const mode = form.dataset.authMode || (params.get("mode") === "login" ? "login" : "signup");
   const login = mode === "login";
+  const requestedNext = params.get("next");
+  const postAuthTarget = ["credits.html", "pricing.html", "settings.html"].includes(requestedNext)
+    ? new URL(requestedNext, location.href).href
+    : APP_HOME;
   const title = $("auth-title");
   const subtitle = $("auth-subtitle");
   const submit = $("auth-submit");
@@ -425,7 +423,7 @@ async function setupSignup() {
         setNotice(notice, "Your sign-in was accepted, but the session could not be saved. Try signing in once more.", "error");
         return;
       }
-      location.assign(APP_HOME);
+      location.assign(login ? postAuthTarget : APP_HOME);
     } catch (error) {
       console.error("AuditFlow authentication failed", error);
       setNotice(notice, error?.message || "Sign-in failed. Check your connection and try again.", "error");
@@ -441,7 +439,7 @@ async function setupSignup() {
     try {
       const { error } = await db.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: APP_HOME }
+        options: { redirectTo: postAuthTarget }
       });
       if (error) {
         setNotice($("auth-message"), error.message, "error");

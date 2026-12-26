@@ -24,6 +24,28 @@
       <p id="code-message" class="notice" role="status" aria-live="polite"></p>
       <div id="code-result" class="code-result"></div>
     </form>
+    <section class="card audit-card repair-zip-card" style="margin-top:18px" aria-labelledby="repair-title">
+      <div class="card-head">
+        <span class="icon-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 4h10M6 7l1 14h10l1-14M9 11v6m6-6v6"/></svg></span>
+        <div><span class="eyebrow">Optional · 1 credit</span><h2 id="repair-title">Fix &amp; Restyle</h2></div>
+      </div>
+      <p>For plain HTML and CSS sites. Uses the ZIP selected above. Your original file stays unchanged.</p>
+      <div class="field">
+        <label for="look">Look</label>
+        <select id="look" style="width:100%;padding:10px">
+          <option value="light">Clean Light</option>
+          <option value="dark">Sleek Dark</option>
+          <option value="apple">Apple-style</option>
+        </select>
+      </div>
+      <div id="look-preview" style="padding:16px;border-radius:12px;border:1px solid #ccc;margin-bottom:10px">
+        <b>Sample heading</b>
+        <p>This is how text looks.</p>
+        <span style="display:inline-block;padding:8px 14px;border-radius:10px">Button</span>
+      </div>
+      <button class="btn btn-primary btn-block" id="repair" type="button">Download fixed ZIP · 1 credit</button>
+      <p id="repair-message" class="notice" role="status" aria-live="polite"></p>
+    </section>
     <section class="card audit-card report-picker-card" aria-labelledby="full-report-title">
       <div class="card-head">
         <span class="icon-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6M9 16h6"/></svg></span>
@@ -254,6 +276,85 @@
     } finally {
       button.disabled = false;
       button.textContent = "Audit codebase";
+    }
+  });
+
+  // Preview and run the existing repair-zip Edge Function.
+  const looks = {
+    light: ["#f8f9fa", "#111827", "#6d28d9", "#fff"],
+    dark: ["#0b0e14", "#f3f4f6", "#34d399", "#06281c"],
+    apple: ["#f2f2f7", "#1c1c1e", "#0066cc", "#fff"]
+  };
+  const paintLook = () => {
+    const selected = $("look");
+    const preview = $("look-preview");
+    if (!selected || !preview) return;
+    const [bg, ink, accent, on] = looks[selected.value] || looks.light;
+    const buttonPreview = preview.querySelector("span");
+    preview.style.background = bg;
+    preview.style.color = ink;
+    if (buttonPreview) {
+      buttonPreview.style.background = accent;
+      buttonPreview.style.color = on;
+    }
+  };
+  $("look")?.addEventListener("change", paintLook);
+  paintLook();
+
+  $("repair")?.addEventListener("click", async () => {
+    const file = zipInput.files?.[0];
+    const message = $("repair-message");
+    const button = $("repair");
+    if (!await signedIn()) {
+      updateMessage("repair-message", "Log in first.", "error");
+      return;
+    }
+    if (!file) {
+      updateMessage("repair-message", "Choose your project ZIP above first.", "error");
+      zipInput.focus();
+      return;
+    }
+    if (!file.name.toLowerCase().endsWith(".zip") || file.size > 10 * 1024 * 1024) {
+      updateMessage("repair-message", "Choose a valid ZIP file under 10 MB.", "error");
+      return;
+    }
+    const body = new FormData();
+    body.append("file", file);
+    body.append("look", $("look").value);
+    button.disabled = true;
+    button.textContent = "Preparing fixed ZIP…";
+    updateMessage("repair-message", "Fixing your HTML and CSS files. One credit is charged only after the ZIP has been built.");
+    try {
+      const { data, error } = await client.functions.invoke("repair-zip", { body });
+      if (error) {
+        updateMessage("repair-message", await errorMessage(error, "Repair failed. Your credit was not charged."), "error");
+        return;
+      }
+      if (!(data instanceof Blob)) {
+        updateMessage("repair-message", "The repair service returned an unexpected file response.", "error");
+        return;
+      }
+      const url = URL.createObjectURL(data);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "auditflow-fixed.zip";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+      updateMessage("repair-message", "Your fixed ZIP is ready. Review AUDIT_CHANGELOG.md and test the site before publishing.", "success");
+
+      const { data: userResult } = await client.auth.getUser();
+      if (userResult?.user) {
+        const { data: profile } = await client.from("profiles").select("credits").eq("id", userResult.user.id).maybeSingle();
+        if (profile && $("credits")) $("credits").textContent = profile.credits + " Credits";
+      }
+    } catch (error) {
+      console.error("ZIP repair failed", error);
+      updateMessage("repair-message", error?.message || "Repair failed. Please try again.", "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Download fixed ZIP · 1 credit";
     }
   });
 

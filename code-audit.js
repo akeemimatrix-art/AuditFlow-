@@ -17,17 +17,17 @@
         <div><span class="eyebrow">Codebase audit</span><h2>Upload a project</h2></div>
       </div>
       <div class="field">
-        <label for="code-zip">Project ZIP, up to 10 MB</label>
-        <input id="code-zip" class="code-zip-input" type="file" accept=".zip,application/zip,application/x-zip-compressed" aria-label="Project ZIP file" required>
+        <label for="code-zip">Project ZIP or one source file · Free plan: 2 MB</label>
+        <input id="code-zip" class="code-zip-input" type="file" accept=".zip,application/zip,application/x-zip-compressed,.js,.jsx,.ts,.tsx,.mjs,.cjs,.py,.php,.rb,.go,.java,.kt,.swift,.dart,.cs,.rs,.sql,.html,.css,.scss,.vue,.svelte,.json,.yaml,.yml,.toml,.txt,text/plain" aria-label="Project ZIP or one source file" required>
       </div>
       <button class="btn btn-primary btn-block" id="code-submit" type="submit">Audit codebase</button>
       <p id="code-message" class="notice" role="status" aria-live="polite"></p>
       <div id="code-result" class="code-result"></div>
     </form>
-    <section class="card audit-card repair-zip-card" style="margin-top:18px" aria-labelledby="repair-title">
+    <section class="card audit-card repair-zip-card" id="template-section" style="margin-top:18px" aria-labelledby="repair-title">
       <div class="card-head">
         <span class="icon-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 4h10M6 7l1 14h10l1-14M9 11v6m6-6v6"/></svg></span>
-        <div><span class="eyebrow">Optional · 1 credit</span><h2 id="repair-title">Fix &amp; Restyle</h2></div>
+        <div><span class="eyebrow template-section-label">Templates</span><h2 id="repair-title">Fix &amp; Restyle</h2></div>
       </div>
       <p>For plain HTML and CSS sites. Uses the ZIP selected above. Your original file stays unchanged.</p>
       <div class="field">
@@ -39,6 +39,7 @@
         </select>
       </div>
       <div id="look-preview" style="padding:16px;border-radius:12px;border:1px solid #ccc;margin-bottom:10px">
+        <span class="eyebrow" id="sample-headings">Sample headings</span>
         <b>Sample heading</b>
         <p>This is how text looks.</p>
         <span style="display:inline-block;padding:8px 14px;border-radius:10px">Button</span>
@@ -66,24 +67,66 @@
     const { data, error } = await client.auth.getSession();
     return error ? null : data.session;
   };
-  zipInput.accept = ".zip,application/zip,application/x-zip-compressed";
+
+  let activePlan = "free";
+  let uploadLimitMb = 2;
+  const allowedSourceFile = name =>
+    /\.(js|jsx|ts|tsx|mjs|cjs|py|php|rb|go|java|kt|swift|dart|cs|rs|sql|html|css|scss|vue|svelte|json|ya?ml|toml)$/i.test(name)
+    || /^requirements\.txt$/i.test(name);
+  const isZipFile = file => /\.zip$/i.test(file?.name || "");
+  const updateUploadLabel = () => {
+    const label = document.querySelector('label[for="code-zip"]');
+    if (label) label.textContent = `Project ZIP or one source file · ${activePlan.toUpperCase()} plan: ${uploadLimitMb} MB`;
+  };
+  async function refreshUploadPlan() {
+    const { data: userResult } = await client.auth.getUser();
+    const user = userResult?.user;
+    let plan = "free";
+    if (user) {
+      const { data: profile } = await client.from("profiles")
+        .select("plan,plan_until").eq("id", user.id).maybeSingle();
+      const candidate = String(profile?.plan || "free").toLowerCase();
+      const expiry = profile?.plan_until ? Date.parse(profile.plan_until) : null;
+      const active = !Number.isFinite(expiry) || expiry === null || expiry > Date.now();
+      if (active && (candidate === "plus" || candidate === "pro")) plan = candidate;
+    }
+    activePlan = plan;
+    uploadLimitMb = plan === "pro" ? 50 : plan === "plus" ? 15 : 2;
+    updateUploadLabel();
+  }
+  const validateFile = file => {
+    if (!file) return { ok: false, message: "Choose a ZIP or one source file first." };
+    const zip = isZipFile(file);
+    if (!zip && !allowedSourceFile(file.name)) {
+      return { ok: false, message: "Choose a ZIP or one source file such as JS, TS, Python, HTML, CSS, JSON or requirements.txt." };
+    }
+    if (file.size > uploadLimitMb * 1024 * 1024) {
+      return { ok: false, message: `Your ${activePlan.toUpperCase()} plan allows uploads up to ${uploadLimitMb} MB.` };
+    }
+    return { ok: true, zip };
+  };
+  zipInput.accept = ".zip,application/zip,application/x-zip-compressed,.js,.jsx,.ts,.tsx,.mjs,.cjs,.py,.php,.rb,.go,.java,.kt,.swift,.dart,.cs,.rs,.sql,.html,.css,.scss,.vue,.svelte,.json,.yaml,.yml,.toml,.txt,text/plain";
+  updateUploadLabel();
+  refreshUploadPlan();
+  client.auth.onAuthStateChange(() => { refreshUploadPlan(); });
+
   zipInput.addEventListener("change", () => {
     const file = zipInput.files?.[0];
     if (!file) {
       updateMessage("code-message", "No file selected.", "info");
       return;
     }
-    if (!file.name.toLowerCase().endsWith(".zip")) {
+    const validation = validateFile(file);
+    if (!validation.ok) {
       zipInput.value = "";
-      updateMessage("code-message", "Choose a ZIP archive.", "error");
+      $("repair").disabled = true;
+      updateMessage("code-message", validation.message, "error");
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      zipInput.value = "";
-      updateMessage("code-message", "The ZIP must be under 10 MB.", "error");
-      return;
-    }
-    updateMessage("code-message", "✓ Selected: " + file.name + " (" + (file.size / 1048576).toFixed(2) + " MB)", "success");
+    const repairable = validation.zip && file.size <= 10 * 1024 * 1024;
+    $("repair").disabled = !repairable;
+    const kind = validation.zip ? "ZIP" : "source file";
+    updateMessage("code-message", `✓ Selected ${kind}: ${file.name} (${(file.size / 1048576).toFixed(2)} MB)`, "success");
   });
 
   const add = (box, tag, value, className) => {
@@ -143,7 +186,9 @@
     rows.forEach(audit => {
       const label = audit.url?.startsWith("zip:")
         ? audit.url.replace(/^zip:/, "ZIP · ")
-        : (audit.url || "Website audit");
+        : audit.url?.startsWith("file:")
+          ? audit.url.replace(/^file:/, "File · ")
+          : (audit.url || "Website audit");
       select.add(new Option(label, audit.id));
     });
     if (selected && rows.some(audit => audit.id === selected)) select.value = selected;
@@ -246,9 +291,8 @@
     updateMessage("code-message", "");
     const session = await signedIn();
     if (!session) { updateMessage("code-message", "Log in before uploading a project.", "error"); return; }
-    if (!file) { updateMessage("code-message", "Choose a ZIP file first.", "error"); return; }
-    if (!file.name.toLowerCase().endsWith(".zip")) { updateMessage("code-message", "Choose a ZIP archive.", "error"); return; }
-    if (file.size > 10 * 1024 * 1024) { updateMessage("code-message", "The ZIP must be under 10 MB.", "error"); return; }
+    const validation = validateFile(file);
+    if (!validation.ok) { updateMessage("code-message", validation.message, "error"); return; }
 
     const body = new FormData();
     body.append("file", file);
@@ -314,8 +358,8 @@
       zipInput.focus();
       return;
     }
-    if (!file.name.toLowerCase().endsWith(".zip") || file.size > 10 * 1024 * 1024) {
-      updateMessage("repair-message", "Choose a valid ZIP file under 10 MB.", "error");
+    if (!isZipFile(file) || file.size > 10 * 1024 * 1024) {
+      updateMessage("repair-message", "Fix & Restyle requires a ZIP archive under 10 MB. Single source files can still be audited above.", "error");
       return;
     }
     const body = new FormData();

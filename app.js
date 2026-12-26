@@ -48,6 +48,7 @@ function resolveActiveNavigationItem() {
   if (path.endsWith("/settings.html") || path === "/settings.html") return "settings";
   if (path.endsWith("/pricing.html") || path === "/pricing.html") return "plans";
   if (path.endsWith("/credits.html") || path === "/credits.html") return "credits";
+  if (location.hash === "#explore") return "explore";
   if (location.hash === "#history") return "history";
   if (location.hash === "#docs") return "docs";
   return ({ website: "website", code: "code", report: "report" })[params.get("focus")] || "dashboard";
@@ -55,7 +56,7 @@ function resolveActiveNavigationItem() {
 function setupNavigationGroups() {
   const active = resolveActiveNavigationItem();
   const groups = {
-    dashboard: ["dashboard", "website", "code", "report", "history"],
+    dashboard: ["dashboard", "explore", "website", "code", "report", "history"],
     account: ["settings", "plans", "credits"],
     help: ["docs"]
   };
@@ -137,7 +138,7 @@ function restoreRequestedFocus() {
 }
 
 function setupDashboardRouter() {
-  const sections = ["dashboard", "history", "docs"];
+  const sections = ["dashboard", "explore", "history", "docs"];
   if (!sections.some((id) => $(id))) return;
   const route = () => {
     const page = sections.includes(location.hash.slice(1)) ? location.hash.slice(1) : "dashboard";
@@ -208,15 +209,7 @@ function renderRecentAudits(audits) {
     }));
     return;
   }
-  target.innerHTML = `
-    <article class="card audit-row">
-      <div class="audit-main"><div class="audit-url">example.com</div><div class="audit-meta">Sample audit · Earlier today</div></div>
-      <div class="audit-right"><span class="sample-tag">Sample</span><span class="score score-good">Score: 92/100</span><a class="text-link" href="#history">View Report</a></div>
-    </article>
-    <article class="card audit-row">
-      <div class="audit-main"><div class="audit-url">myportfolio.io</div><div class="audit-meta">Sample audit · Yesterday</div></div>
-      <div class="audit-right"><span class="sample-tag">Sample</span><span class="score score-mid">Score: 78/100</span><a class="text-link" href="#history">View Report</a></div>
-    </article>`;
+  target.innerHTML = '<div class="card empty-state"><p>No audits yet.</p><a class="text-link" href="#explore">Explore audit tools</a></div>';
 }
 async function setupAuditForm() {
   const form = $("audit-form");
@@ -415,6 +408,12 @@ async function setupSettings() {
   }
   $("profile-form").hidden = false;
   $("login-required").hidden = true;
+  $("profile-summary").hidden = false;
+  const profileName = user.user_metadata?.full_name || user.user_metadata?.name || "Your profile";
+  const initials = profileName.trim().split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "U";
+  $("profile-display-name").textContent = profileName;
+  $("profile-display-email").textContent = user.email || "";
+  $("profile-initials").textContent = initials;
   $("settings-name").value = user.user_metadata?.full_name || user.user_metadata?.name || "";
   $("settings-email").value = user.email || "";
   const preferenceKey = `auditflow-preferences-${user.id}`;

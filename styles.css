@@ -701,6 +701,8 @@ button:active,.btn:active { transform:translateY(1px); }
   .hamburger { display:none; }
 }
 @media (max-width:959px) {
+  .drawer-backdrop { z-index:55; }
+  .nav-drawer { z-index:60; }
   .topbar-inner { min-height:0; flex-wrap:wrap; row-gap:9px; padding:10px 16px; }
   .site-search { order:3; flex:1 0 100%; max-width:none; min-width:0; height:46px; }
   .site-search kbd { display:none; }

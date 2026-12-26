@@ -1690,3 +1690,32 @@ input:focus,select:focus,textarea:focus { border-color:#7c3aed; box-shadow:0 0 0
 @media(prefers-reduced-motion:reduce) {
   .template-pill-button { transition:none; }
 }
+
+
+/* Shared rounded audit controls and clear destructive-action styling. */
+.audit-delete-button {
+  display:inline-flex;
+  min-height:34px;
+  align-items:center;
+  justify-content:center;
+  padding:7px 13px;
+  border:1px solid #e7a192;
+  border-radius:999px;
+  background:#fff2ee;
+  color:#a83b25;
+  font-size:11px;
+  font-weight:750;
+  cursor:pointer;
+}
+.audit-delete-button:hover { background:#ffe1d8; }
+.audit-delete-button:disabled { opacity:.55; cursor:wait; }
+.btn-danger {
+  min-height:42px;
+  border:1px solid #e7a192;
+  border-radius:999px;
+  background:#fff2ee;
+  color:#a83b25;
+  font-weight:750;
+}
+.btn-danger:hover { background:#ffe1d8; }
+.report-picker-actions { display:grid; gap:9px; }

@@ -10,11 +10,11 @@
 
   if (!$("code-form")) $("audit-result")?.insertAdjacentHTML("afterend", `
     <form class="card audit-card" id="code-form" style="margin-top:18px">
-      <div class="card-head"><span class="icon-box">&lt;/&gt;</span><div><span class="eyebrow">Codebase Audit</span><h2>Upload ZIP</h2></div></div>
+      <div class="card-head"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></span><div><span class="eyebrow">Codebase Audit</span><h2>Upload ZIP</h2></div></div>
       <div class="field">
         <span class="zip-field-label">Project ZIP, up to 10 MB</span>
         <label class="zip-upload-dropzone" id="code-dropzone" for="code-zip">
-          <span class="zip-upload-icon">⇧</span>
+          <span class="zip-upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg></span>
           <strong>Drop your project ZIP here</strong>
           <span>or choose a file from your device</span>
           <span class="zip-choose-button">Choose ZIP file</span>

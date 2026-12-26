@@ -78,7 +78,7 @@ function restoreRequestedFocus() {
   window.setTimeout(() => {
     const target = $(targetId);
     if (!target) return;
-    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    target.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
     if (request === "website") $("audit-url")?.focus({ preventScroll: true });
     if (request === "code") $("code-zip")?.focus({ preventScroll: true });
     if (request === "report") target.focus({ preventScroll: true });

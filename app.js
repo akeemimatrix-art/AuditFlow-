@@ -192,10 +192,13 @@ async function setupAuditForm() {
 function renderAuditResult(data) {
   const target = $("audit-result");
   if (!target) return;
-  const scoreMarkup = Object.entries(data?.scores || {}).map(([name, value]) =>
-    `<div class="preference-row"><span class="preference-label">${escapeHtml(name)}</span><strong>${escapeHtml(value)}/100</strong></div>`).join("");
-  const findings = (data?.top || []).map((finding) =>
-    `<div class="preference-row"><span class="preference-label">${escapeHtml(finding.title)}</span><span>${escapeHtml(finding.value || "")}</span></div>`).join("");
+  const overall = Math.round(Math.max(0, Math.min(100, Number(data?.overall) || 0)));
+  const scoreMarkup = Object.entries(data?.scores || {}).map(([name, value]) => {
+    const score = Math.round(Math.max(0, Math.min(100, Number(value) || 0)));
+    return `<div class="score-category"><div><span>${escapeHtml(name)}</span><strong>${score}</strong></div><div class="score-category-track"><i style="width:${score}%"></i></div></div>`;
+  }).join("");
+  const findings = (data?.top || []).map((finding, index) =>
+    `<article class="preview-finding"><span class="eyebrow">TEASER FINDING ${index + 1}</span><strong>${escapeHtml(finding.title)}</strong><span>${escapeHtml(finding.value || "")}</span></article>`).join("");
   const lockedMarkup = `<div class="locked-content-preview" aria-label="Additional report sections are locked">
     <div class="locked-preview-surface">
       <div class="locked-skeleton-row"><span></span><i></i></div>
@@ -208,8 +211,14 @@ function renderAuditResult(data) {
     ? `<div class="full-report-cta"><div><strong>Turn this preview into an action plan</strong><p>Unlock the full AI-written summary, prioritized fixes and coding prompts for 1 credit.</p></div><button class="btn btn-primary" id="unlock-report" type="button" data-job-id="${escapeHtml(data.job_id)}">Unlock full report · 1 credit</button></div>`
     : `<p class="notice notice-error">This preview could not be linked to a report. Please run the audit again.</p>`;
   target.innerHTML = `<div class="card page-panel audit-preview-card">
-    <div class="preview-report-head"><div><p class="eyebrow">AUDIT PREVIEW</p><h2>Overall score: ${escapeHtml(data?.overall ?? "—")}/100</h2><p>${escapeHtml(data?.total ?? 0)} issues found in this scan.</p></div><span class="preview-pill">FREE PREVIEW</span></div>
-    <h3>Category scores</h3>${scoreMarkup}
+    <div class="preview-report-head">
+      <div class="preview-score-overview">
+        <div class="score-ring-display" style="--score:${overall}%"><div><strong>${overall}</strong><span>/100</span></div></div>
+        <div><p class="eyebrow">AUDIT PREVIEW</p><h2>Website audit score</h2><p>${escapeHtml(data?.total ?? 0)} measurable issues flagged in this scan.</p></div>
+      </div>
+      <span class="preview-pill">FREE PREVIEW</span>
+    </div>
+    <h3>Category scores</h3><div class="score-category-grid">${scoreMarkup}</div>
     <h3 style="margin-top:18px">Top findings</h3><div class="preview-findings">${findings || "<p>No findings were returned.</p>"}</div>
     ${lockedMarkup}
     ${unlockMarkup}

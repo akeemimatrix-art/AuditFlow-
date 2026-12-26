@@ -38,7 +38,7 @@
     return error ? null : data.session;
   };
 
-  async function list() {
+  async function list(selectNewest = false) {
     if (!await signedIn()) return;
     const { data, error } = await client.from("audit_jobs").select("id,url")
       .not("preview", "is", null).order("created_at", { ascending: false }).limit(20);
@@ -47,7 +47,7 @@
     select.textContent = "";
     if (!data.length) { add(select, "option", "No completed audits yet").value = ""; return; }
     data.forEach(a => add(select, "option", a.url || "Untitled audit").value = a.id);
-    if (data.some(a => a.id === chosen)) select.value = chosen;
+    if (!selectNewest && data.some(a => a.id === chosen)) select.value = chosen;
   }
 
   $("code-form").onsubmit = async e => {
@@ -73,7 +73,11 @@
       Object.entries(data.scores).forEach(([k, v]) => add(out, "p", k + ": " + v));
       data.top.forEach(f => add(out, "p", "• " + f.title + " (" + f.value + ")"));
       add(out, "p", data.total + " finding types in total.");
-      await list();
+      const locked = add(out, "div", "");
+      locked.className = "locked-content-preview";
+      locked.setAttribute("aria-label", "Additional findings and the AI roadmap are locked until report unlock");
+      locked.innerHTML = '<div class="locked-preview-surface"><div class="locked-skeleton-row"><span></span><i></i></div><div class="locked-skeleton-row"><span></span><i></i></div><div class="locked-skeleton-row"><span></span><i></i></div></div><div class="locked-preview-overlay"><span class="lock-symbol">▣</span><strong>Full code findings and remediation roadmap</strong><small>Unlock below to view your complete report</small></div>';
+      await list(true);
     } catch (error) {
       console.error("Code audit failed", error);
       msg.textContent = "The scan failed. Check your connection and try again.";

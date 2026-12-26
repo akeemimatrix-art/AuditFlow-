@@ -81,6 +81,8 @@ function setupHeaderControls() {
   const drawer = $("site-drawer");
   const backdrop = $("drawer-backdrop");
   const close = $("drawer-close");
+  // Auth-only pages do not render the dashboard drawer; do not abort their form setup.
+  if (!drawer) return;
   const compact = window.matchMedia("(max-width: 959px)");
   let open = false;
 

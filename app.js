@@ -189,11 +189,64 @@ function renderAuditResult(data) {
     `<div class="preference-row"><span class="preference-label">${escapeHtml(name)}</span><strong>${escapeHtml(value)}/100</strong></div>`).join("");
   const findings = (data?.top || []).map((finding) =>
     `<div class="preference-row"><span class="preference-label">${escapeHtml(finding.title)}</span><span>${escapeHtml(finding.value || "")}</span></div>`).join("");
+  const unlockMarkup = data?.job_id
+    ? `<div class="full-report-cta"><div><strong>Want the full report?</strong><p>Unlock the AI-written summary and prioritized action plan for 1 credit.</p></div><button class="btn btn-primary" id="unlock-report" type="button" data-job-id="${escapeHtml(data.job_id)}">Unlock full report · 1 credit</button></div>`
+    : `<p class="notice">This preview could not be linked to a report. Please run the audit again.</p>`;
   target.innerHTML = `<div class="card page-panel">
+    <p class="eyebrow">Audit preview</p>
     <h2>Overall score: ${escapeHtml(data?.overall ?? "—")}/100</h2>
     <p style="margin:8px 0 14px">${escapeHtml(data?.total ?? 0)} issues found.</p>
     <h3>Audit scores</h3>${scoreMarkup}
     <h3 style="margin-top:16px">Top findings</h3>${findings || "<p>No findings were returned.</p>"}
+    ${unlockMarkup}
+  </div>`;
+  $("unlock-report")?.addEventListener("click", (event) => {
+    const button = event.currentTarget;
+    unlockAuditReport(button.dataset.jobId, button);
+  });
+  target.scrollIntoView({ block: "start" });
+}
+async function unlockAuditReport(jobId, button) {
+  const notice = $("audit-message");
+  if (!jobId || !db) return setNotice(notice, "The report could not be identified. Run the audit again.", "error");
+  button.disabled = true;
+  button.textContent = "Generating full report...";
+  setNotice(notice, "Unlocking your report. One credit is reserved; it is automatically returned if generation fails.", "info");
+  try {
+    const { data, error } = await db.functions.invoke("unlock-audit", { body: { job_id: jobId } });
+    if (error) {
+      let message = "The full report could not be generated.";
+      try { const body = await error.context?.json?.(); if (body?.error) message = body.error; } catch (_) {}
+      throw new Error(message);
+    }
+    if (!data || typeof data.summary !== "string" || !Array.isArray(data.roadmap)) {
+      throw new Error(data?.error || "The report response was incomplete.");
+    }
+    renderFullAuditReport(data);
+    setNotice(notice, "Full report unlocked. One credit was used.", "success");
+    await loadDashboard();
+  } catch (error) {
+    setNotice(notice, error?.message || "The full report could not be generated.", "error");
+    button.disabled = false;
+    button.textContent = "Try unlocking again · 1 credit";
+  }
+}
+function renderFullAuditReport(report) {
+  const target = $("audit-result");
+  if (!target) return;
+  const roadmap = report.roadmap.map((item, index) =>
+    `<article class="report-roadmap-item">
+      <div class="report-roadmap-head"><span class="eyebrow">Priority ${escapeHtml(item.priority ?? index + 1)}</span><h4>${escapeHtml(item.title || `Action ${index + 1}`)}</h4></div>
+      <p><strong>Why it matters</strong><br>${escapeHtml(item.why || "No explanation provided.")}</p>
+      <p><strong>Recommended fix</strong><br>${escapeHtml(item.fix || "No fix provided.")}</p>
+      <div class="report-prompt"><strong>AI coding prompt</strong><p>${escapeHtml(item.prompt || "No prompt provided.")}</p></div>
+    </article>`).join("");
+  target.innerHTML = `<div class="card page-panel full-audit-report">
+    <p class="eyebrow">Full report unlocked</p>
+    <h2>Website audit report</h2>
+    <div class="full-report-summary"><h3>Executive summary</h3><p>${escapeHtml(report.summary)}</p></div>
+    <h3 class="report-roadmap-title">Prioritized action plan</h3>
+    <div class="report-roadmap">${roadmap || "<p>No roadmap items were returned.</p>"}</div>
   </div>`;
   target.scrollIntoView({ block: "start" });
 }

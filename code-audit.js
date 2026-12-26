@@ -190,6 +190,7 @@
   $("buy-credits").addEventListener("change", refreshCreditQuote);
   $("buy-method").addEventListener("change", refreshCreditQuote);
   $("buy-country").onchange();
+  window.addEventListener("auditflow:pricing-opened", refreshCreditQuote);
 
   $("buy-form").onsubmit = async e => {
     e.preventDefault();

@@ -31,20 +31,41 @@
 <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
 <aside class="nav-drawer" id="site-drawer" aria-label="Main navigation" aria-hidden="true" hidden>
   <div class="drawer-head"><div class="drawer-title">Menu</div><button class="icon-button drawer-close" id="drawer-close" type="button" aria-label="Close navigation menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-<nav class="drawer-links">
-    <p class="drawer-group-label">Workspace</p>
-    <a href="index.html#dashboard" data-nav="dashboard" data-drawer-link><span class="drawer-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5.5 9v12h13V9M9 21v-6h6v6"/></svg></span>Dashboard</a>
-    <a href="index.html?focus=website#dashboard" data-drawer-link><span class="drawer-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3"/></svg></span>Website audit</a>
-    <a href="index.html?focus=code#dashboard" data-drawer-link><span class="drawer-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></span>Codebase audit</a>
-    <a href="index.html?focus=report#dashboard" data-drawer-link><span class="drawer-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6M9 16h6"/></svg></span>Full reports</a>
-    <a href="index.html#history" data-nav="history" data-drawer-link><span class="drawer-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5M12 7v5l3.5 2"/></svg></span>Audit history</a>
-    <p class="drawer-group-label">Account &amp; billing</p>
-    <a href="pricing.html" data-drawer-link><span class="drawer-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span>Subscription plans</a>
-    <a href="credits.html" data-drawer-link><span class="drawer-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1.1-3 2.5 1.3 2.5 3 2.5 3 1.1 3 2.5-1.3 2.5-3 2.5-3-1.1-3-2.5"/></svg></span>Buy credits</a>
-    <a href="settings.html" data-nav="settings" data-drawer-link><span class="drawer-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.6 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 1.9Z"/></svg></span>Settings &amp; API</a>
-    <p class="drawer-group-label">Help</p>
-    <a href="index.html#docs" data-nav="docs" data-drawer-link><span class="drawer-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg></span>Documentation</a>
-  </nav>
+<nav class="drawer-links" aria-label="Main navigation">
+  <section class="nav-group" data-nav-group="dashboard">
+    <button class="nav-group-toggle" type="button" data-nav-group-toggle="dashboard" aria-expanded="true" aria-controls="dashboard-nav-submenu">
+      <span class="nav-group-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v11h13V9M9 21v-6h6v6"/></svg><span>Dashboard</span></span>
+      <svg class="nav-group-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+    </button>
+    <div class="nav-submenu" id="dashboard-nav-submenu">
+      <a href="index.html#dashboard" data-nav="dashboard" data-drawer-link>Overview</a>
+      <a href="index.html?focus=website#dashboard" data-nav="website" data-drawer-link>Website audit</a>
+      <a href="index.html?focus=code#dashboard" data-nav="code" data-drawer-link>Codebase audit</a>
+      <a href="index.html?focus=report#dashboard" data-nav="report" data-drawer-link>Full reports</a>
+      <a href="index.html#history" data-nav="history" data-drawer-link>Audit history</a>
+    </div>
+  </section>
+  <section class="nav-group" data-nav-group="account">
+    <button class="nav-group-toggle" type="button" data-nav-group-toggle="account" aria-expanded="false" aria-controls="account-nav-submenu">
+      <span class="nav-group-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Account &amp; Billing</span></span>
+      <svg class="nav-group-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+    </button>
+    <div class="nav-submenu" id="account-nav-submenu" hidden>
+      <a href="pricing.html" data-nav="plans" data-drawer-link>Subscription plans</a>
+      <a href="credits.html" data-nav="credits" data-drawer-link>Buy credits</a>
+      <a href="settings.html" data-nav="settings" data-drawer-link>Profile &amp; settings</a>
+    </div>
+  </section>
+  <section class="nav-group" data-nav-group="help">
+    <button class="nav-group-toggle" type="button" data-nav-group-toggle="help" aria-expanded="false" aria-controls="help-nav-submenu">
+      <span class="nav-group-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.3 1.7c-.9.9-1.8 1.1-1.8 2.8M12 17h.01"/></svg><span>Help</span></span>
+      <svg class="nav-group-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+    </button>
+    <div class="nav-submenu" id="help-nav-submenu" hidden>
+      <a href="index.html#docs" data-nav="docs" data-drawer-link>Documentation</a>
+    </div>
+  </section>
+</nav>
   <div class="drawer-footer"><a href="signup.html?mode=login">Log In / Create Account</a></div>
 </aside>
 <main class="app-shell" id="settings-page">

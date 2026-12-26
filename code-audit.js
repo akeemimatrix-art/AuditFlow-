@@ -180,7 +180,7 @@
     if (!trigger) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    location.href = "pricing.html";
+    location.href = "credits.html";
   }, true);
 
   // Reconcile any pending ObPay transactions on return, then refresh the displayed credit balance.

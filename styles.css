@@ -253,3 +253,52 @@ input:focus { border-color: #a27be9; box-shadow: 0 0 0 3px rgba(124,58,237,.10);
   .topbar-inner { padding-right: 8px; padding-left: 8px; }
   .topbar-actions { width: 100%; justify-content: flex-end; }
 }
+
+
+/* Full-report unlock and roadmap */
+.full-report-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 22px;
+  padding: 16px;
+  border: 1px solid #e4d9fb;
+  border-radius: 12px;
+  background: #faf8ff;
+}
+.full-report-cta p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+.full-report-cta .btn { flex: 0 0 auto; }
+.full-report-summary {
+  margin: 16px 0 22px;
+  padding: 18px;
+  border: 1px solid #e8e1f3;
+  border-radius: 12px;
+  background: #faf9fc;
+}
+.full-report-summary h3 { margin: 0 0 9px; }
+.full-report-summary p { margin: 0; line-height: 1.65; }
+.report-roadmap-title { margin: 0 0 12px; }
+.report-roadmap { display: grid; gap: 13px; }
+.report-roadmap-item {
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.report-roadmap-head { margin-bottom: 12px; }
+.report-roadmap-head .eyebrow { display: block; margin-bottom: 5px; }
+.report-roadmap-head h4 { margin: 0; font-size: 16px; }
+.report-roadmap-item > p { margin: 10px 0; line-height: 1.55; color: var(--muted); }
+.report-roadmap-item > p strong { color: var(--ink); }
+.report-prompt {
+  margin-top: 14px;
+  padding: 13px;
+  border-radius: 9px;
+  background: #f6f4fa;
+}
+.report-prompt p { margin: 7px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; color: var(--ink); font-size: 13px; }
+@media (max-width: 600px) {
+  .full-report-cta { align-items: stretch; flex-direction: column; }
+  .full-report-cta .btn { width: 100%; }
+}

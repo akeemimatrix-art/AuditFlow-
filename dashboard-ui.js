@@ -9,6 +9,7 @@
     modal.hidden = false;
     modal.setAttribute("aria-hidden", "false");
     body.style.overflow = "hidden";
+    window.dispatchEvent(new Event("auditflow:pricing-opened"));
     $("pricing-close")?.focus();
   }
 

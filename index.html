@@ -74,18 +74,33 @@
 </aside>
 <main class="app-shell dashboard-shell">
   <section id="dashboard" class="page">
-    <div class="page-intro">
-      <h1>Audit Engine Dashboard</h1>
-      <p class="page-subtitle">Audit websites and codebases. Get scores, fixes and IDE-ready prompts.</p>
-    </div>
-    <p id="credits-message" class="notice" role="status"></p>
-    <form class="card audit-card" id="audit-form">
-      <div class="card-head"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3M8 10.8h5.6M10.8 8v5.6"/></svg></span><div><span class="eyebrow">Website Audit</span><h2>Analyze URL</h2></div></div>
-      <div class="field"><label for="audit-url">Analyze URL</label><input id="audit-url" type="url" placeholder="https://example.com" required></div>
-      <button class="btn btn-primary btn-block audit-submit" type="submit">Run Audit</button>
-      <p id="audit-message" class="notice" role="status"></p>
-    </form>
-    <div id="audit-result" style="margin-top:18px"></div>
+    <section class="dashboard-hero" data-theme="dark" aria-labelledby="dashboard-hero-title">
+      <div class="dashboard-hero-content">
+        <span class="hero-eyebrow">AuditFlow AI</span>
+        <h1 id="dashboard-hero-title">Clarity for every release.</h1>
+        <p>Find what needs attention. Get a prioritized plan to fix it.</p>
+        <div class="hero-cta">
+          <a class="hero-button hero-button-primary" href="#audit-tools">Start an audit</a>
+          <a class="hero-button hero-button-secondary" href="#explore">Explore tools</a>
+        </div>
+      </div>
+      <div class="hero-mark" aria-hidden="true">
+        <img src="assets/auditflow-mark.svg" alt="">
+      </div>
+    </section>
+    <p id="credits-message" class="notice dashboard-notice" role="status"></p>
+    <section class="audit-tools-grid" id="audit-tools" aria-label="Audit tools">
+      <div class="audit-tool-panel website-tool-panel">
+        <form class="card audit-card" id="audit-form">
+          <div class="card-head"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3M8 10.8h5.6M10.8 8v5.6"/></svg></span><div><span class="eyebrow">Website audit</span><h2>Analyze URL</h2></div></div>
+          <div class="field"><label for="audit-url">Website address</label><input id="audit-url" type="url" placeholder="https://example.com" required></div>
+          <button class="btn btn-primary btn-block audit-submit" type="submit">Run website audit</button>
+          <p id="audit-message" class="notice" role="status"></p>
+        </form>
+        <div id="audit-result" class="audit-result-panel"></div>
+      </div>
+      <div class="audit-tool-panel codebase-tool-panel" id="codebase-slot" aria-label="Codebase audit and full reports"></div>
+    </section>
 
     <div class="stats-grid">
       <article class="card stat-card"><p class="stat-label">Total Audits Run</p><div class="stat-value" id="total-audits">0</div></article>
@@ -93,7 +108,7 @@
     </div>
 
     <section class="recent-section">
-      <div class="section-title-row"><h2>Recent Audits</h2><a class="text-link" href="index.html#history">View all</a></div>
+      <div class="section-title-row"><div><span class="eyebrow">Your workspace</span><h2>Recent audits</h2></div><a class="text-link" href="index.html#history">View all</a></div>
       <div class="audit-list" id="recent-audits">
         <div class="card empty-state">Loading recent audits…</div>
       </div>

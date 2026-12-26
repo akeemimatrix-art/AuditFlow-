@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
 <title>AuditFlow AI — Audit Engine Dashboard</title>
 <link rel="icon" type="image/svg+xml" href="assets/auditflow-mark.svg">
-<link rel="stylesheet" href="styles.css?v=20261226-3">
+<link rel="stylesheet" href="styles.css?v=20261227-2">
 </head><body>
 <header class="topbar"><div class="topbar-inner">
   <div class="brand-group">
@@ -49,15 +49,37 @@
       <a href="index.html#history" data-nav="history" data-drawer-link>Audit history</a>
     </div>
   </section>
+  <section class="nav-group" data-nav-group="templates">
+    <button class="nav-group-toggle" type="button" data-nav-group-toggle="templates" aria-expanded="false" aria-controls="templates-nav-submenu">
+      <span class="nav-group-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Templates</span></span>
+      <svg class="nav-group-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+    </button>
+    <div class="nav-submenu" id="templates-nav-submenu" hidden>
+      <a href="index.html?focus=fix#dashboard" data-nav="fix" data-drawer-link>Fix &amp; Restyle</a>
+      <a href="index.html?focus=sample#dashboard" data-nav="sample" data-drawer-link>Sample headings</a>
+    </div>
+  </section>
+  <section class="nav-group" data-nav-group="plan">
+    <button class="nav-group-toggle" type="button" data-nav-group-toggle="plan" aria-expanded="false" aria-controls="plan-nav-submenu">
+      <span class="nav-group-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Plan</span></span>
+      <svg class="nav-group-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+    </button>
+    <div class="nav-submenu" id="plan-nav-submenu" hidden>
+      <a href="pricing.html#free-plan" data-nav="plans" data-drawer-link>Free plan</a>
+      <a href="index.html?focus=website&amp;from=plan#dashboard" data-nav="plan-website" data-drawer-link>Start URL audit</a>
+      <a href="index.html?focus=code&amp;from=plan#dashboard" data-nav="plan-code" data-drawer-link>Upload ZIP or file · 2 MB</a>
+    </div>
+  </section>
   <section class="nav-group" data-nav-group="account">
     <button class="nav-group-toggle" type="button" data-nav-group-toggle="account" aria-expanded="false" aria-controls="account-nav-submenu">
-      <span class="nav-group-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Account &amp; Billing</span></span>
+      <span class="nav-group-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>Account</span></span>
       <svg class="nav-group-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
     </button>
     <div class="nav-submenu" id="account-nav-submenu" hidden>
-      <a href="pricing.html" data-nav="plans" data-drawer-link>Subscription plans</a>
-      <a href="credits.html" data-nav="credits" data-drawer-link>Buy credits</a>
+      <a href="login.html" data-nav="login" data-drawer-link>Log in</a>
+      <a href="signup.html" data-nav="signup" data-drawer-link>Create account</a>
       <a href="settings.html" data-nav="settings" data-drawer-link>Profile &amp; settings</a>
+      <a href="credits.html" data-nav="credits" data-drawer-link>Buy credits</a>
     </div>
   </section>
   <section class="nav-group" data-nav-group="help">
@@ -70,7 +92,6 @@
     </div>
   </section>
 </nav>
-  <div class="drawer-footer"><a href="login.html">Log In / Create Account</a></div>
 </aside>
 <main class="app-shell dashboard-shell">
   <section id="dashboard" class="page">
@@ -163,9 +184,9 @@
   <a href="settings.html" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>Profile</span></a>
 </nav><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.121.0'"></script>
 <script src="supabase-client.js?v=20261227-1"></script>
-<script src="app.js?v=20261227-1"></script>
+<script src="app.js?v=20261227-2"></script>
 <script src="ui-behavior.js"></script>
 <script src="site-search.js"></script>
-<script src="code-audit.js?v=20261226-3"></script>
+<script src="code-audit.js?v=20261227-2"></script>
 <script>navCurrent("dashboard");</script>
 </body></html>

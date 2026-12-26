@@ -1,9 +1,6 @@
 (() => {
   const $ = id => document.getElementById(id);
-  const client = window.supabase?.createClient(
-    "https://ectjbtxbydmpxciqsfvy.supabase.co",
-    "sb_publishable_NmoeVzn-EFNxLzmZO4Xorg_QWzf2s8b"
-  );
+  const client = window.auditFlowSupabase || null;
   if (!client) {
     $("checkout-message").textContent = "Payment service could not be loaded. Refresh and try again.";
     return;
@@ -118,7 +115,7 @@
     if (method === "momo" && !phone) { message.textContent = "Enter your mobile money number."; return; }
     const { data: sessionData } = await client.auth.getSession();
     if (!sessionData?.session) {
-      location.href = "signup.html?mode=login&next=credits.html";
+      location.href = "login.html?next=credits.html";
       return;
     }
     button.disabled = true;

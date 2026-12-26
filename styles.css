@@ -816,3 +816,23 @@ button:active,.btn:active { transform:translateY(1px); }
     transition-duration:.01ms!important;
   }
 }
+
+
+/* Final contrast and status refinements. */
+.sample-tag { color:var(--muted); font-size:11px; }
+.eyebrow { color:var(--muted); }
+.score-good,.score-mid,.score-low { border:1px solid transparent; }
+@media (prefers-color-scheme:dark) {
+  .icon-box { border-color:#57456f; background:var(--purple-soft); color:var(--purple-dark); }
+  .sample-tag { color:var(--muted); }
+  .score-good { background:#173c2c; color:#a7e9bd; border-color:#2c674a; }
+  .score-mid { background:#453515; color:#ffe2a5; border-color:#775b20; }
+  .score-low { background:#4a2327; color:#ffb8bb; border-color:#79383e; }
+  .danger-card { border-color:#74373b; }
+  .danger-card h2 { color:#ff8c86; }
+  .audit-row,.docs-link-card { background:var(--surface); border-color:var(--line); color:var(--ink); }
+  .docs-link-card span { color:var(--muted); }
+}
+@media (prefers-contrast:more) {
+  .sample-tag,.eyebrow,.checkout-note,.field-help,.key-note { color:var(--ink); }
+}

@@ -14,6 +14,21 @@ function escapeHtml(value) {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
 }
+function formatHumanDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  const today = new Date();
+  const dayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const dateStart = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const days = Math.round((dayStart - dateStart) / 86400000);
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days === -1) return "Tomorrow";
+  const options = { month: "short", day: "numeric" };
+  if (date.getFullYear() !== today.getFullYear()) options.year = "numeric";
+  return new Intl.DateTimeFormat(undefined, options).format(date);
+}
 function scoreClass(score) {
   if (score >= 85) return "score-good";
   if (score >= 60) return "score-mid";
@@ -168,7 +183,7 @@ function renderHistoryAudits(audits) {
   }
   target.innerHTML = audits.map((audit) => {
     const score = Number.isFinite(Number(audit.preview?.overall)) ? Number(audit.preview.overall) : null;
-    const date = audit.created_at ? new Date(audit.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—";
+    const date = formatHumanDate(audit.created_at);
     return `<article class="card audit-row"><div class="audit-main"><div class="audit-url">${escapeHtml(audit.url || "Website audit")}</div><div class="audit-meta">${date}</div></div><div class="audit-right">${score === null ? '<span class="pill">In progress</span>' : `<span class="score ${scoreClass(score)}">Score: ${score}/100</span>`}</div></article>`;
   }).join("");
 }
@@ -178,7 +193,7 @@ function renderRecentAudits(audits) {
   if (audits.length) {
     target.innerHTML = audits.map((audit) => {
       const score = Number.isFinite(Number(audit.preview?.overall)) ? Number(audit.preview.overall) : null;
-      const date = audit.created_at ? new Date(audit.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—";
+      const date = formatHumanDate(audit.created_at);
       const url = escapeHtml(audit.url || "Website audit");
       return `<article class="card audit-row">
         <div class="audit-main"><div class="audit-url">${url}</div><div class="audit-meta">${date}</div></div>
@@ -195,7 +210,7 @@ function renderRecentAudits(audits) {
   }
   target.innerHTML = `
     <article class="card audit-row">
-      <div class="audit-main"><div class="audit-url">example.com</div><div class="audit-meta">Sample audit · 2 hours ago</div></div>
+      <div class="audit-main"><div class="audit-url">example.com</div><div class="audit-meta">Sample audit · Earlier today</div></div>
       <div class="audit-right"><span class="sample-tag">Sample</span><span class="score score-good">Score: 92/100</span><a class="text-link" href="#history">View Report</a></div>
     </article>
     <article class="card audit-row">

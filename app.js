@@ -54,6 +54,115 @@ function setupHeaderControls() {
     }
   });
 }
+function setupGlobalSearch() {
+  const form = $("global-search-form");
+  const input = $("global-search-input");
+  const results = $("global-search-results");
+  if (!form || !input || !results) return;
+
+  const destinations = [
+    { label: "Website audit", detail: "Run a website URL audit", terms: "website url performance seo audit", href: "index.html?focus=website#dashboard" },
+    { label: "Codebase audit", detail: "Upload and scan a project ZIP", terms: "codebase zip source code file scan", href: "index.html?focus=code#dashboard" },
+    { label: "Full reports", detail: "Open the report selector", terms: "full report unlock roadmap prompts", href: "index.html?focus=report#dashboard" },
+    { label: "Audit history", detail: "Review previous audits", terms: "history recent previous completed", href: "index.html#history" },
+    { label: "Subscription plans", detail: "Compare monthly and annual plans", terms: "plans pricing plus pro free yearly", href: "pricing.html" },
+    { label: "Buy credits", detail: "Choose a one-time credit pack", terms: "credits payment checkout topup", href: "credits.html" },
+    { label: "Documentation", detail: "Learn how AuditFlow works", terms: "help docs guide instructions", href: "index.html#docs" },
+    { label: "Settings & API", detail: "Manage your account", terms: "settings profile account api preferences", href: "settings.html" },
+    { label: "Log in / Sign up", detail: "Open your account", terms: "login sign up register", href: "signup.html?mode=login" }
+  ];
+
+  const close = () => {
+    results.hidden = true;
+    results.replaceChildren();
+    input.setAttribute("aria-expanded", "false");
+  };
+
+  const navigate = item => {
+    close();
+    location.href = item.href;
+  };
+
+  const render = () => {
+    const term = input.value.trim().toLowerCase();
+    const matches = destinations.filter(item =>
+      !term || (item.label + " " + item.detail + " " + item.terms).toLowerCase().includes(term)
+    ).slice(0, 6);
+    results.replaceChildren();
+    if (!matches.length) {
+      const empty = document.createElement("p");
+      empty.className = "site-search-empty";
+      empty.textContent = "No matching pages or tools.";
+      results.appendChild(empty);
+    } else {
+      matches.forEach(item => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "site-search-result";
+        button.setAttribute("role", "option");
+        const title = document.createElement("strong");
+        title.textContent = item.label;
+        const detail = document.createElement("span");
+        detail.textContent = item.detail;
+        button.append(title, detail);
+        button.addEventListener("click", () => navigate(item));
+        results.appendChild(button);
+      });
+    }
+    results.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+  };
+
+  input.addEventListener("focus", render);
+  input.addEventListener("input", render);
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const term = input.value.trim().toLowerCase();
+    const match = destinations.find(item =>
+      (item.label + " " + item.detail + " " + item.terms).toLowerCase().includes(term)
+    );
+    if (match) navigate(match);
+    else render();
+  });
+  document.addEventListener("click", event => {
+    if (!form.contains(event.target)) close();
+  });
+  input.addEventListener("keydown", event => {
+    if (event.key === "Escape") { close(); input.blur(); }
+    if (event.key === "ArrowDown") {
+      const first = results.querySelector("button");
+      if (first) { event.preventDefault(); first.focus(); }
+    }
+  });
+  form.addEventListener("keydown", event => {
+    if (event.key === "/" && document.activeElement !== input) {
+      event.preventDefault(); input.focus();
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) {
+      event.preventDefault(); input.focus();
+    }
+  });
+}
+
+function restoreRequestedFocus() {
+  const request = new URLSearchParams(location.search).get("focus");
+  const targetId = { website: "audit-form", code: "code-form", report: "report-pick" }[request];
+  if (!targetId) return;
+  window.setTimeout(() => {
+    const target = $(targetId);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (request === "website") $("audit-url")?.focus({ preventScroll: true });
+    if (request === "code") $("code-zip")?.focus({ preventScroll: true });
+    if (request === "report") target.focus({ preventScroll: true });
+    const url = new URL(location.href);
+    url.searchParams.delete("focus");
+    history.replaceState({}, "", url);
+  }, 180);
+}
+
 function setupDashboardQuickTools() {
   $("quick-search")?.addEventListener("click", () => {
     const field = $("audit-url");
@@ -416,6 +525,8 @@ async function setupSettings() {
   });
 }
 document.addEventListener("DOMContentLoaded", () => {
+  setupGlobalSearch();
+  restoreRequestedFocus();
   setupHeaderControls();
   setupDashboardQuickTools();
   setupDashboardRouter();

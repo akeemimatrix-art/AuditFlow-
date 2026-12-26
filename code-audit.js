@@ -69,9 +69,42 @@
         msg.textContent = "The scan returned an unexpected response."; return;
       }
       msg.textContent = "";
-      add(out, "h3", "Score: " + data.overall + "/100");
-      Object.entries(data.scores).forEach(([k, v]) => add(out, "p", k + ": " + v));
-      data.top.forEach(f => add(out, "p", "• " + f.title + " (" + f.value + ")"));
+      const overall = Math.round(Math.max(0, Math.min(100, Number(data.overall) || 0)));
+      const scoreWrap = add(out, "div", "");
+      scoreWrap.className = "preview-score-overview code-score-overview";
+      const ring = add(scoreWrap, "div", "");
+      ring.className = "score-ring-display";
+      ring.style.setProperty("--score", overall + "%");
+      const ringInner = add(ring, "div", "");
+      add(ringInner, "strong", overall);
+      add(ringInner, "span", "/100");
+      const scoreText = add(scoreWrap, "div", "");
+      add(scoreText, "span", "CODEBASE PREVIEW").className = "eyebrow";
+      add(scoreText, "h3", "Code health score");
+      add(scoreText, "p", data.total + " finding types identified.");
+      add(out, "h3", "Category scores");
+      const categoryGrid = add(out, "div", "");
+      categoryGrid.className = "score-category-grid";
+      Object.entries(data.scores).forEach(([name, value]) => {
+        const score = Math.round(Math.max(0, Math.min(100, Number(value) || 0)));
+        const row = add(categoryGrid, "div", "");
+        row.className = "score-category";
+        const label = add(row, "div", "");
+        add(label, "span", name);
+        add(label, "strong", score);
+        const track = add(row, "div", "");
+        track.className = "score-category-track";
+        const fill = add(track, "i", "");
+        fill.style.width = score + "%";
+      });
+      add(out, "h3", "Top findings");
+      data.top.forEach((finding, index) => {
+        const card = add(out, "article", "");
+        card.className = "preview-finding";
+        add(card, "span", "TEASER FINDING " + (index + 1)).className = "eyebrow";
+        add(card, "strong", finding.title);
+        add(card, "span", finding.value || "");
+      });
       add(out, "p", data.total + " finding types in total.");
       const locked = add(out, "div", "");
       locked.className = "locked-content-preview";

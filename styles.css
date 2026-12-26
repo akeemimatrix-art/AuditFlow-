@@ -1838,3 +1838,46 @@ input,select,textarea { font-size:15px; }
   .templates-workspace .report-picker-actions { grid-template-columns:1fr; }
   .templates-hero h1 { font-size:28px; }
 }
+
+
+/* Additional readable explanatory copy and lighter navigation controls. */
+.dashboard-hero p,
+.page-intro > p,
+.section-title-row > div > p,
+.checkout-note,
+.settings-card > p,
+.settings-cluster-heading p,
+.field-help,
+.key-note,
+.auth-subtext,
+.docs-link-card span,
+.explore-card-copy span,
+.report-roadmap-card p,
+.report-finding-card p,
+.full-report-summary p,
+.code-preview-footnote {
+  font-size:15px;
+  line-height:1.6;
+}
+.nav-group-toggle {
+  min-height:42px;
+  padding:7px 10px;
+  font-size:14px;
+}
+.drawer-close { width:40px; height:40px; }
+.templates-hero { min-height:185px; }
+.templates-hero-art { min-height:130px; }
+.template-art-window { min-height:132px; }
+.templates-section-intro h2 { font-size:21px; }
+@media(prefers-color-scheme:dark) {
+  .page-subtitle,
+  .page-intro > p,
+  .checkout-heading > p,
+  .auth-subtext,
+  .settings-cluster-heading p,
+  .checkout-note,
+  .field-help,
+  .key-note {
+    color:#c7a9ee;
+  }
+}

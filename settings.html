@@ -74,6 +74,12 @@
   <div id="login-required" class="card page-panel" hidden><p>Please <a href="signup.html?mode=login">log in</a> to manage your account settings.</p></div>
 
   <form class="settings-grid" id="profile-form" hidden>
+    <section class="settings-cluster" aria-labelledby="settings-access-title">
+      <div class="settings-cluster-heading">
+        <h2 id="settings-access-title">Account &amp; access</h2>
+        <p>Keep your profile details and API credentials together.</p>
+      </div>
+      <div class="settings-cluster-grid">
     <section class="card settings-card">
       <div class="card-title"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><h2>Profile Details</h2></div>
       <div class="field"><label for="settings-name">Full Name</label><input id="settings-name" type="text" autocomplete="name" placeholder="Full Name"></div>
@@ -91,7 +97,9 @@
       <p id="key-message" class="notice" role="status"></p>
     </section>
 
-    <section class="card settings-card">
+      </div>
+    </section>
+    <section class="card settings-card settings-preferences">
       <div class="card-title"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><h2>Notifications</h2></div>
       <div class="preference-row"><span class="preference-label">Email me when an audit completes</span><label class="switch"><input id="email-notify" type="checkbox" checked aria-label="Email me when an audit completes"><span></span></label></div>
       <div class="preference-row"><span class="preference-label">Weekly summary reports</span><label class="switch"><input id="weekly-notify" type="checkbox" aria-label="Weekly summary reports"><span></span></label></div>

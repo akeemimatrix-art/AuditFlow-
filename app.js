@@ -48,6 +48,7 @@ function resolveActiveNavigationItem() {
   if (path.endsWith("/settings.html") || path === "/settings.html") return "settings";
   if (path.endsWith("/pricing.html") || path === "/pricing.html") return "plans";
   if (path.endsWith("/credits.html") || path === "/credits.html") return "credits";
+  if (path.endsWith("/templates.html") || path === "/templates.html") return "templates";
   if (path.endsWith("/login.html") || path === "/login.html") return "login";
   if (path.endsWith("/signup.html") || path === "/signup.html") return "signup";
   if (location.hash === "#explore") return "explore";
@@ -61,7 +62,7 @@ function setupNavigationGroups() {
   const active = resolveActiveNavigationItem();
   const groups = {
     dashboard: ["dashboard", "explore", "website", "code", "report", "history"],
-    templates: ["fix", "sample"],
+    templates: ["templates"],
     plan: ["plans", "plan-website", "plan-code"],
     account: ["settings", "credits", "login", "signup"],
     help: ["docs"]
@@ -174,7 +175,7 @@ async function loadDashboard() {
 
   const [countResult, auditsResult] = await Promise.all([
     db.from("audit_jobs").select("id", { count: "exact", head: true }).eq("user_id", user.id).neq("status", "failed"),
-    db.from("audit_jobs").select("url,created_at,preview,status").eq("user_id", user.id).neq("status", "failed").order("created_at", { ascending: false }).limit(100)
+    db.from("audit_jobs").select("id,url,created_at,preview,status").eq("user_id", user.id).neq("status", "failed").order("created_at", { ascending: false }).limit(100)
   ]);
   const audits = auditsResult.data || [];
   if ($("total-audits")) $("total-audits").textContent = String(countResult.count ?? audits.length);
@@ -185,6 +186,39 @@ async function loadDashboard() {
   renderRecentAudits(audits.slice(0, 3));
   renderHistoryAudits(audits);
 }
+async function deleteSavedAudit(jobId, button) {
+  if (!db || !jobId) return;
+  const { data: authResult, error: authError } = await db.auth.getUser();
+  const user = authResult?.user;
+  if (authError || !user) {
+    window.alert("Log in to delete your saved audits.");
+    return;
+  }
+  if (!window.confirm("Delete this audit and its saved findings? This cannot be undone.")) return;
+  const original = button?.textContent || "Delete";
+  if (button) { button.disabled = true; button.textContent = "Deleting…"; }
+  try {
+    const { data, error } = await db.from("audit_jobs")
+      .delete()
+      .eq("id", jobId)
+      .eq("user_id", user.id)
+      .select("id");
+    if (error) throw error;
+    if (!data?.length) throw new Error("Audit not found or you do not have permission to delete it.");
+    const status = $("audit-delete-status");
+    if (status) {
+      status.textContent = "Audit deleted. Its saved findings were removed too.";
+      status.className = "notice notice-success";
+    }
+    await loadDashboard();
+    window.dispatchEvent(new CustomEvent("auditflow:audit-deleted", { detail: { id: jobId } }));
+  } catch (error) {
+    console.error("Audit deletion failed", error);
+    window.alert(error?.message || "Could not delete this audit. Please try again.");
+    if (button) { button.disabled = false; button.textContent = original; }
+  }
+}
+
 function renderHistoryAudits(audits) {
   const target = $("history-audits");
   if (!target) return;
@@ -195,8 +229,11 @@ function renderHistoryAudits(audits) {
   target.innerHTML = audits.map((audit) => {
     const score = Number.isFinite(Number(audit.preview?.overall)) ? Number(audit.preview.overall) : null;
     const date = formatHumanDate(audit.created_at);
-    return `<article class="card audit-row"><div class="audit-main"><div class="audit-url">${escapeHtml(audit.url || "Website audit")}</div><div class="audit-meta">${date}</div></div><div class="audit-right">${score === null ? '<span class="pill">In progress</span>' : `<span class="score ${scoreClass(score)}">Score: ${score}/100</span>`}</div></article>`;
+    return `<article class="card audit-row"><div class="audit-main"><div class="audit-url">${escapeHtml(audit.url || "Website audit")}</div><div class="audit-meta">${date}</div></div><div class="audit-right">${score === null ? '<span class="pill">In progress</span>' : `<span class="score ${scoreClass(score)}">Score: ${score}/100</span>`}<button class="audit-delete-button" type="button" data-delete-audit="${escapeHtml(audit.id)}">Delete</button></div></article>`;
   }).join("");
+  target.querySelectorAll("[data-delete-audit]").forEach(button => {
+    button.addEventListener("click", () => deleteSavedAudit(button.dataset.deleteAudit, button));
+  });
 }
 function renderRecentAudits(audits) {
   const target = $("recent-audits");
@@ -210,9 +247,13 @@ function renderRecentAudits(audits) {
         <div class="audit-main"><div class="audit-url">${url}</div><div class="audit-meta">${date}</div></div>
         <div class="audit-right">${score === null ? '<span class="pill">In progress</span>' : `<span class="score ${scoreClass(score)}">Score: ${score}/100</span>`}
           <a class="text-link" href="#history" data-report-link>View Report</a>
+          <button class="audit-delete-button" type="button" data-delete-audit="${escapeHtml(audit.id)}">Delete</button>
         </div>
       </article>`;
     }).join("");
+    target.querySelectorAll("[data-delete-audit]").forEach(button => {
+      button.addEventListener("click", () => deleteSavedAudit(button.dataset.deleteAudit, button));
+    });
     target.querySelectorAll("[data-report-link]").forEach((link) => link.addEventListener("click", (event) => {
       event.preventDefault();
       location.hash = "history";

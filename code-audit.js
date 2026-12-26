@@ -38,7 +38,7 @@
     return error ? null : data.session;
   };
 
-  async function list(selectNewest = false) {
+  async function list() {
     if (!await signedIn()) return;
     const { data, error } = await client.from("audit_jobs").select("id,url")
       .not("preview", "is", null).order("created_at", { ascending: false }).limit(20);
@@ -47,7 +47,7 @@
     select.textContent = "";
     if (!data.length) { add(select, "option", "No completed audits yet").value = ""; return; }
     data.forEach(a => add(select, "option", a.url || "Untitled audit").value = a.id);
-    if (!selectNewest && data.some(a => a.id === chosen)) select.value = chosen;
+    if (data.some(a => a.id === chosen)) select.value = chosen;
   }
 
   $("code-form").onsubmit = async e => {
@@ -69,48 +69,11 @@
         msg.textContent = "The scan returned an unexpected response."; return;
       }
       msg.textContent = "";
-      const overall = Math.round(Math.max(0, Math.min(100, Number(data.overall) || 0)));
-      const scoreWrap = add(out, "div", "");
-      scoreWrap.className = "preview-score-overview code-score-overview";
-      const ring = add(scoreWrap, "div", "");
-      ring.className = "score-ring-display";
-      ring.style.setProperty("--score", overall + "%");
-      const ringInner = add(ring, "div", "");
-      add(ringInner, "strong", overall);
-      add(ringInner, "span", "/100");
-      const scoreText = add(scoreWrap, "div", "");
-      add(scoreText, "span", "CODEBASE PREVIEW").className = "eyebrow";
-      add(scoreText, "h3", "Code health score");
-      add(scoreText, "p", data.total + " finding types identified.");
-      add(out, "h3", "Category scores");
-      const categoryGrid = add(out, "div", "");
-      categoryGrid.className = "score-category-grid";
-      Object.entries(data.scores).forEach(([name, value]) => {
-        const score = Math.round(Math.max(0, Math.min(100, Number(value) || 0)));
-        const row = add(categoryGrid, "div", "");
-        row.className = "score-category";
-        const label = add(row, "div", "");
-        add(label, "span", name);
-        add(label, "strong", score);
-        const track = add(row, "div", "");
-        track.className = "score-category-track";
-        const fill = add(track, "i", "");
-        fill.style.width = score + "%";
-      });
-      add(out, "h3", "Top findings");
-      data.top.forEach((finding, index) => {
-        const card = add(out, "article", "");
-        card.className = "preview-finding";
-        add(card, "span", "TEASER FINDING " + (index + 1)).className = "eyebrow";
-        add(card, "strong", finding.title);
-        add(card, "span", finding.value || "");
-      });
+      add(out, "h3", "Score: " + data.overall + "/100");
+      Object.entries(data.scores).forEach(([k, v]) => add(out, "p", k + ": " + v));
+      data.top.forEach(f => add(out, "p", "• " + f.title + " (" + f.value + ")"));
       add(out, "p", data.total + " finding types in total.");
-      const locked = add(out, "div", "");
-      locked.className = "locked-content-preview";
-      locked.setAttribute("aria-label", "Additional findings and the AI roadmap are locked until report unlock");
-      locked.innerHTML = '<div class="locked-preview-surface"><div class="locked-skeleton-row"><span></span><i></i></div><div class="locked-skeleton-row"><span></span><i></i></div><div class="locked-skeleton-row"><span></span><i></i></div></div><div class="locked-preview-overlay"><span class="lock-symbol">▣</span><strong>Full code findings and remediation roadmap</strong><small>Unlock below to view your complete report</small></div>';
-      await list(true);
+      await list();
     } catch (error) {
       console.error("Code audit failed", error);
       msg.textContent = "The scan failed. Check your connection and try again.";
@@ -171,103 +134,190 @@
     });
   }
 
-  // Card details are entered only on ObPay's secure checkout page.
+  // Payment UI is deliberately contained in this added card; the existing dashboard stays unchanged.
   if (!$("buy-form")) $("report-open").closest(".card").insertAdjacentHTML("afterend", `
     <form class="card audit-card" id="buy-form" style="margin-top:18px">
-      <h2>Buy Credits</h2>
-      <div class="field"><label for="buy-credits">Pack</label><select id="buy-credits" style="width:100%;padding:10px"><option value="1">1 credit</option><option value="5">5 credits</option><option value="10">10 credits</option></select></div>
-      <div class="field"><label for="buy-country">Your country</label><select id="buy-country" style="width:100%;padding:10px" required></select></div>
-      <div class="field" id="buy-method-row" hidden><label for="buy-method">Pay with</label><select id="buy-method" style="width:100%;padding:10px"><option value="card">Card (USD)</option><option value="momo">Mobile money (local currency)</option></select></div>
-      <div class="field" id="buy-phone-row" hidden><label for="buy-phone">Mobile money number</label><input id="buy-phone" type="tel" placeholder="0750 000000"></div>
-      <button class="btn btn-primary btn-block" type="submit">Continue</button>
-      <p id="buy-message" class="notice" role="status"></p>
-    </form>`);
+      <div class="card-head"><span class="icon-box">$</span><div><span class="eyebrow">PAYMENTS</span><h2>Plans &amp; Buy Credits</h2></div></div>
 
+      <section aria-label="Subscription plans" style="margin:0 0 20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+          <h3>Subscription plans</h3>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-secondary" id="plan-monthly" type="button" aria-pressed="true">Monthly</button>
+            <button class="btn btn-secondary" id="plan-yearly" type="button" aria-pressed="false">Yearly · save 10%</button>
+          </div>
+        </div>
+        <div id="plan-price-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px"></div>
+        <p class="field-help">Subscriptions are display-only for now; recurring billing is not yet connected.</p>
+      </section>
+
+      <div style="border-top:1px solid #e8e6ed;padding-top:18px">
+        <h3 style="margin-bottom:12px">One-time credit purchase</h3>
+        <div class="field"><label for="buy-credits">Credit pack</label><select id="buy-credits"><option value="1">1 credit</option><option value="5">5 credits</option><option value="10">10 credits</option></select></div>
+        <div class="field"><label for="buy-country">Your country</label><select id="buy-country" required></select></div>
+        <div class="field" id="buy-method-row" hidden><label for="buy-method">Payment method</label><select id="buy-method"><option value="card">Card (USD)</option><option value="momo">Mobile money (local currency)</option></select></div>
+        <div class="field" id="buy-phone-row" hidden><label for="buy-phone">Mobile money number</label><input id="buy-phone" type="tel" placeholder="0750 000000"></div>
+        <div class="preference-row"><span class="preference-label">Price per credit</span><strong id="credit-unit-price">Checking price…</strong></div>
+        <div class="preference-row"><span class="preference-label">One-time total</span><strong id="credit-pack-total">—</strong></div>
+        <button class="btn btn-primary btn-block" type="submit">Continue to secure checkout</button>
+        <p id="buy-message" class="notice" role="status"></p>
+      </div>
+    </form>`);
+  
   const countries = { "": "Choose your country", UG: "Uganda", KE: "Kenya", TZ: "Tanzania",
     BI: "Burundi", RW: "Rwanda", NG: "Nigeria", GH: "Ghana", SN: "Senegal",
     ZM: "Zambia", SL: "Sierra Leone", CD: "DR Congo", CM: "Cameroon",
     OTHER: "Other country (card, USD)" };
   if (!$("buy-country").options.length) {
-    Object.entries(countries).forEach(([code, name]) => add($("buy-country"), "option", name).value = code);
+    Object.entries(countries).forEach(([countryCode, countryName]) =>
+      add($("buy-country"), "option", countryName).value = countryCode);
     $("buy-country").value = "UG";
   }
-  $("buy-method").onchange = () => {
-    $("buy-phone-row").hidden = $("buy-method").value !== "momo";
-    $("buy-phone").required = $("buy-method").value === "momo";
+
+  const renderPlanPrices = cycle => {
+    const annual = cycle === "annual";
+    $("plan-monthly").setAttribute("aria-pressed", String(!annual));
+    $("plan-yearly").setAttribute("aria-pressed", String(annual));
+    $("plan-monthly").className = "btn " + (!annual ? "btn-primary" : "btn-secondary");
+    $("plan-yearly").className = "btn " + (annual ? "btn-primary" : "btn-secondary");
+    const plans = annual
+      ? [
+          { name: "Free", price: "$0", period: "/year", note: "Free forever" },
+          { name: "Plus", price: "$205.20", period: "/year", note: "$17.10/month equivalent" },
+          { name: "Pro", price: "$529.20", period: "/year", note: "$44.10/month equivalent" }
+        ]
+      : [
+          { name: "Free", price: "$0", period: "/month", note: "Free forever" },
+          { name: "Plus", price: "$19", period: "/month", note: "Billed monthly" },
+          { name: "Pro", price: "$49", period: "/month", note: "Billed monthly" }
+        ];
+    $("plan-price-list").textContent = "";
+    plans.forEach(plan => {
+      const card = add($("plan-price-list"), "div", "");
+      card.style.cssText = "border:1px solid #e8e6ed;border-radius:10px;padding:12px;background:#fff";
+      const name = add(card, "strong", plan.name);
+      name.style.cssText = "display:block;font-size:13px;color:#343044";
+      const amount = add(card, "div", plan.price + plan.period);
+      amount.style.cssText = "margin-top:5px;font-size:19px;font-weight:700;color:#171329";
+      const note = add(card, "small", plan.note);
+      note.style.cssText = "display:block;margin-top:3px;color:#6b6879;font-size:11px";
+      if (annual && plan.name !== "Free") {
+        const discount = add(card, "small", "10% annual discount");
+        discount.style.cssText = "display:block;margin-top:5px;color:#237344;font-size:10px;font-weight:700";
+      }
+    });
   };
+  $("plan-monthly").addEventListener("click", () => renderPlanPrices("monthly"));
+  $("plan-yearly").addEventListener("click", () => renderPlanPrices("annual"));
+  renderPlanPrices("monthly");
+
+  $("buy-method").onchange = () => {
+    const mobileMoney = $("buy-method").value === "momo";
+    $("buy-phone-row").hidden = !mobileMoney;
+    $("buy-phone").required = mobileMoney;
+  };
+
   const refreshCreditQuote = async () => {
-    const method = $("buy-method").value;
     const country = $("buy-country").value;
+    const method = $("buy-method").value;
     const count = Number($("buy-credits").value);
-    const unit = $("credit-unit-price");
-    const total = $("credit-pack-total");
-    if (unit) unit.textContent = "Checking price…";
-    if (total) total.textContent = "—";
-    if (!country) return;
-    const { data, error } = await client.functions.invoke("obpay", { body: { method, country, quote: true } });
-    if (error || !data || !Number.isFinite(Number(data.price))) {
-      if (unit) unit.textContent = "Price unavailable";
-      if (total) total.textContent = "Unavailable";
+    $("credit-unit-price").textContent = "Checking price…";
+    $("credit-pack-total").textContent = "—";
+    if (!country) {
+      $("credit-unit-price").textContent = "Choose country";
       return;
     }
-    if (unit) unit.textContent = data.currency + " " + Number(data.price).toLocaleString() + " / credit";
-    if (total) total.textContent = data.currency + " " + (Number(data.price) * count).toLocaleString();
-  };
-  $("buy-country").onchange = () => {
-    const listed = !["", "OTHER"].includes($("buy-country").value);
-    $("buy-method-row").hidden = !listed;
-    if (!listed) $("buy-method").value = "card";
-    $("buy-method").onchange();
-    refreshCreditQuote();
-  };
-  $("buy-credits").addEventListener("change", refreshCreditQuote);
-  $("buy-method").addEventListener("change", refreshCreditQuote);
-  $("buy-country").onchange();
-  window.addEventListener("auditflow:pricing-opened", refreshCreditQuote);
-
-  $("buy-form").onsubmit = async e => {
-    e.preventDefault();
-    const msg = $("buy-message"), button = e.currentTarget.querySelector("button");
-    if (!await signedIn()) { msg.textContent = "Log in first."; return; }
-    const method = $("buy-method").value, country = $("buy-country").value;
-    const credits = Number($("buy-credits").value);
-    if (!country) { msg.textContent = "Choose your country first."; return; }
-    if (method === "momo" && !$("buy-phone").value.trim()) {
-      msg.textContent = "Enter your mobile money number."; return;
-    }
-    button.disabled = true;
     try {
-      const q = await client.functions.invoke("obpay", { body: { method, country, quote: true } });
-      if (q.error || !q.data || !Number.isFinite(Number(q.data.price))) {
-        msg.textContent = q.error ? await why(q.error, "Payments are unavailable.") : "Could not retrieve the payment price.";
+      const { data, error } = await client.functions.invoke("obpay", {
+        body: { method, country, quote: true }
+      });
+      if (error || !data || !Number.isFinite(Number(data.price))) {
+        $("credit-unit-price").textContent = "Price unavailable";
+        $("credit-pack-total").textContent = "Unavailable";
         return;
       }
-      const total = Number(q.data.price) * credits;
-      if (!confirm("Pay " + q.data.currency + " " + total.toLocaleString() + " for " + credits + " credit(s)?")) {
-        msg.textContent = ""; return;
-      }
-      msg.textContent = "Starting payment…";
-      const { data, error } = await client.functions.invoke("obpay", {
-        body: { method, country, credits, phone: $("buy-phone").value }
-      });
-      if (error) { msg.textContent = await why(error, "Payment could not start."); return; }
-      if (data?.checkout_url) { location.assign(data.checkout_url); return; }
-      msg.textContent = data?.message || "Payment started. Approve it on your phone, then refresh this page.";
+      $("credit-unit-price").textContent =
+        data.currency + " " + Number(data.price).toLocaleString();
+      $("credit-pack-total").textContent =
+        data.currency + " " + (Number(data.price) * count).toLocaleString();
     } catch (error) {
-      console.error("Payment request failed", error);
-      msg.textContent = "Payment could not start. Check your connection and try again.";
-    } finally { button.disabled = false; }
+      console.error("Could not refresh ObPay quote", error);
+      $("credit-unit-price").textContent = "Price unavailable";
+      $("credit-pack-total").textContent = "Unavailable";
+    }
   };
+
+  $("buy-country").addEventListener("change", () => {
+    const supportsLocalMethod = !["", "OTHER"].includes($("buy-country").value);
+    $("buy-method-row").hidden = !supportsLocalMethod;
+    if (!supportsLocalMethod) $("buy-method").value = "card";
+    $("buy-method").onchange();
+    refreshCreditQuote();
+  });
+  $("buy-method").addEventListener("change", refreshCreditQuote);
+  $("buy-credits").addEventListener("change", refreshCreditQuote);
+  refreshCreditQuote();
+
+  $("buy-form").onsubmit = async event => {
+    event.preventDefault();
+    const message = $("buy-message");
+    const button = event.currentTarget.querySelector("button[type='submit']");
+    if (!await signedIn()) { message.textContent = "Log in first."; return; }
+    const country = $("buy-country").value;
+    const method = $("buy-method").value;
+    const credits = Number($("buy-credits").value);
+    const phone = $("buy-phone").value.trim();
+    if (!country) { message.textContent = "Choose your country first."; return; }
+    if (method === "momo" && !phone) { message.textContent = "Enter your mobile money number."; return; }
+    button.disabled = true;
+    try {
+      const quote = await client.functions.invoke("obpay", {
+        body: { method, country, quote: true }
+      });
+      if (quote.error || !quote.data || !Number.isFinite(Number(quote.data.price))) {
+        message.textContent = quote.error
+          ? await why(quote.error, "Payments are unavailable.")
+          : "Could not retrieve the payment price.";
+        return;
+      }
+      const total = Number(quote.data.price) * credits;
+      const accepted = confirm(
+        "Pay " + quote.data.currency + " " + total.toLocaleString() +
+        " for " + credits + " credit(s)?"
+      );
+      if (!accepted) { message.textContent = ""; return; }
+      message.textContent = "Starting payment…";
+      const { data, error } = await client.functions.invoke("obpay", {
+        body: { method, country, credits, phone }
+      });
+      if (error) { message.textContent = await why(error, "Payment could not start."); return; }
+      if (data?.checkout_url) { location.assign(data.checkout_url); return; }
+      message.textContent = data?.message || "Payment started. Complete the prompt from your payment provider.";
+    } catch (error) {
+      console.error("Payment start failed", error);
+      message.textContent = "Payment could not start. Check your connection and try again.";
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+  // The existing Add Credits button now takes users to this payment section.
+  document.addEventListener("click", event => {
+    const trigger = event.target?.closest?.("#add-credits");
+    if (!trigger) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    $("buy-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    $("buy-credits")?.focus({ preventScroll: true });
+  }, true);
 
   // Credits are added only after the server verifies the ObPay transaction.
   signedIn().then(async session => {
     if (!session) return;
     try {
       const { data, error } = await client.functions.invoke("obpay", { body: { check: true } });
-      if (!error && data?.added) {
-        $("buy-message").textContent = data.added + " credit(s) added. Your balance has been refreshed.";
-        window.dispatchEvent(new Event("auditflow:refresh"));
-      }
+      if (!error && data?.added) $("buy-message").textContent =
+        data.added + " credit(s) added. Reload to see your updated balance.";
     } catch (error) { console.error("Payment confirmation check failed", error); }
   });
 

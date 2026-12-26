@@ -42,6 +42,7 @@
     </button>
     <div class="nav-submenu" id="dashboard-nav-submenu">
       <a href="index.html#dashboard" data-nav="dashboard" data-drawer-link>Overview</a>
+      <a href="index.html#explore" data-nav="explore" data-drawer-link>Explore</a>
       <a href="index.html?focus=website#dashboard" data-nav="website" data-drawer-link>Website audit</a>
       <a href="index.html?focus=code#dashboard" data-nav="code" data-drawer-link>Codebase audit</a>
       <a href="index.html?focus=report#dashboard" data-nav="report" data-drawer-link>Full reports</a>
@@ -99,6 +100,30 @@
     </section>
   </section>
 
+  <section id="explore" class="page" hidden>
+    <div class="page-intro">
+      <h1>Explore</h1>
+      <p class="page-subtitle">Choose an audit or open a report.</p>
+    </div>
+    <div class="explore-grid">
+      <a class="card explore-card" href="index.html?focus=website#dashboard">
+        <span class="explore-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3M8 10.8h5.6M10.8 8v5.6"/></svg></span>
+        <span class="explore-card-copy"><strong>Website audit</strong><span>Speed, SEO and accessibility.</span></span>
+        <svg class="explore-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+      <a class="card explore-card" href="index.html?focus=code#dashboard">
+        <span class="explore-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></span>
+        <span class="explore-card-copy"><strong>Codebase audit</strong><span>Upload a ZIP and scan your project.</span></span>
+        <svg class="explore-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+      <a class="card explore-card" href="index.html?focus=report#dashboard">
+        <span class="explore-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6M9 16h6"/></svg></span>
+        <span class="explore-card-copy"><strong>Full reports</strong><span>Open an audit and unlock its fix plan.</span></span>
+        <svg class="explore-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+    </div>
+  </section>
+
   <section id="history" class="page" hidden>
     <div class="page-intro"><h1>Audit History</h1><p class="page-subtitle">Browse your completed website and codebase audits.</p></div>
     <div class="audit-list" id="history-audits"><div class="card empty-state">Loading your audit history…</div></div>
@@ -118,9 +143,9 @@
 </main>
 <nav class="bottom-nav" aria-label="Main navigation">
   <a href="index.html#dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v12h13V9M9 21v-6h6v6"/></svg><span>Home</span></a>
-  <a href="index.html#history" data-nav="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5M12 7v5l3.5 2"/></svg><span>History</span></a>
-  <a href="pricing.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Plans</span></a>
-  <a href="settings.html" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>Account</span></a>
+  <a href="index.html#explore" data-nav="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.5 5-5 2.5 2.5-5z"/></svg><span>Explore</span></a>
+  <a href="index.html#history" data-nav="history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Activity</span></a>
+  <a href="settings.html" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>Profile</span></a>
 </nav><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="app.js"></script>
 <script src="ui-behavior.js"></script>

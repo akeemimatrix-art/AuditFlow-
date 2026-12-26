@@ -1059,3 +1059,26 @@ input,select,textarea,[contenteditable="true"] { scroll-margin-top:calc(76px + e
   .settings-grid { grid-template-columns:1fr; }
   .settings-cluster-grid { grid-template-columns:1fr; }
 }
+
+
+/* Unified card measurements: one radius, one elevation, predictable padding. */
+:root { --card-radius:14px; --card-padding:20px; --card-padding-compact:16px; }
+.card,.auth-card,.checkout-plan,.docs-link-card,.settings-cluster-grid .settings-card {
+  border-radius:var(--card-radius);
+  box-shadow:var(--shadow);
+}
+.audit-card,.settings-card,.checkout-section,.page-panel,.stat-card,.docs-link-card,.checkout-plan,.auth-card {
+  padding:var(--card-padding);
+}
+.settings-cluster-grid .settings-card { box-shadow:var(--shadow); }
+.auth-card h1 {
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+@media(max-width:600px) {
+  .audit-card,.settings-card,.checkout-section,.page-panel,.stat-card,.docs-link-card,.checkout-plan,.auth-card {
+    padding:var(--card-padding-compact);
+  }
+}

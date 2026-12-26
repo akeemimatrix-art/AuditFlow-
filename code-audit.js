@@ -87,7 +87,7 @@
         .select("plan,plan_until").eq("id", user.id).maybeSingle();
       const candidate = String(profile?.plan || "free").toLowerCase();
       const expiry = profile?.plan_until ? Date.parse(profile.plan_until) : null;
-      const active = !Number.isFinite(expiry) || expiry === null || expiry > Date.now();
+      const active = !profile?.plan_until || (Number.isFinite(expiry) && expiry > Date.now());
       if (active && (candidate === "plus" || candidate === "pro")) plan = candidate;
     }
     activePlan = plan;

@@ -354,3 +354,81 @@ input:focus { border-color: #a27be9; box-shadow: 0 0 0 3px rgba(124,58,237,.10);
   .pack-options { gap:7px; }
   .pack-option { padding:10px 5px; font-size:12px; }
 }
+
+
+/* UI quality pass: apply the visual hierarchy rules without changing the existing layout or font. */
+:root {
+  --subtitle: #62439f;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+}
+body { padding-top: env(safe-area-inset-top); }
+html { scroll-padding-top: calc(env(safe-area-inset-top) + 16px); }
+.page-intro h1,
+.checkout-heading h1 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(21px, 4.5vw, 31px);
+}
+.page-intro > p,
+.page-subtitle,
+.checkout-heading > p,
+.auth-subtext,
+.checkout-note {
+  color: var(--subtitle);
+  text-align: left;
+}
+.eyebrow { color: #7050ac; }
+.page-intro > p,
+.checkout-heading > p { line-height: 1.55; }
+.field-help,
+.checkout-note { line-height: 1.55; }
+.audit-url,
+.audit-main,
+.report-roadmap-item h4,
+.checkout-plan h3,
+.brand-name { min-width: 0; overflow-wrap: anywhere; }
+.checkout-plan { border-radius: 15px; }
+.preference-row { border-top-color: #f5f2f8; }
+.checkout-total { border-top-color: #f5f2f8; }
+.audit-list { gap: var(--space-3); }
+.settings-grid { gap: var(--space-4); }
+.field { margin-bottom: var(--space-4); }
+.drawer-link-icon svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid rgba(124,58,237,.25);
+  outline-offset: 2px;
+}
+button:active, .btn:active {
+  transform: translateY(1px) scale(.99);
+}
+input, select, textarea { scroll-margin-block: 16px 180px; }
+@media (max-width: 720px) {
+  .app-shell { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+  .checkout-shell { padding-bottom: calc(55px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 480px) {
+  .page-intro h1, .checkout-heading h1 { font-size: clamp(20px, 5.6vw, 25px); }
+  .page-intro > p, .checkout-heading > p, .checkout-note, .auth-subtext { font-size: 13px; }
+}
+@media (max-width: 720px) {
+  body:has(input:focus, select:focus, textarea:focus) .floating-tools {
+    opacity: 0;
+    pointer-events: none;
+  }
+}

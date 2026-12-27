@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
 
     let response: Response | null = null;
     for (let attempt = 0; attempt < 2; attempt++) {
-      response = await fetch(api, { signal: AbortSignal.timeout(85000) });
+      response = await fetch(api, { signal: AbortSignal.timeout(65000) });
       if (response.ok || ![429, 500, 502, 503, 504].includes(response.status) || attempt === 1) break;
       console.warn('PageSpeed returned a temporary error; retrying once:', response.status);
       await sleep(900);

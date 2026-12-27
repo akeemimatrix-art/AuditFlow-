@@ -29,6 +29,13 @@ function formatHumanDate(value) {
   if (date.getFullYear() !== today.getFullYear()) options.year = "numeric";
   return new Intl.DateTimeFormat(undefined, options).format(date);
 }
+function updateAuditFlowCredits(value) {
+  const credits = Math.max(0, Math.floor(Number(value) || 0));
+  if ($("credits")) $("credits").textContent = `${credits} Credits`;
+  if ($("dashboard-credits-number")) $("dashboard-credits-number").textContent = String(credits);
+}
+window.updateAuditFlowCredits = updateAuditFlowCredits;
+
 function scoreClass(score) {
   if (score >= 85) return "score-good";
   if (score >= 60) return "score-mid";
@@ -164,6 +171,7 @@ async function loadDashboard() {
   const { data: userResult } = await db.auth.getUser();
   const user = userResult?.user;
   if (!user) {
+    updateAuditFlowCredits(0);
     $("total-audits") && ($("total-audits").textContent = "0");
     $("average-score") && ($("average-score").textContent = "—");
     renderRecentAudits([]);
@@ -171,7 +179,7 @@ async function loadDashboard() {
     return;
   }
   const { data: profile } = await db.from("profiles").select("credits").eq("id", user.id).maybeSingle();
-  if (profile && $("credits")) $("credits").textContent = `${profile.credits} Credits`;
+  if (profile) updateAuditFlowCredits(profile.credits);
 
   const [countResult, auditsResult] = await Promise.all([
     db.from("audit_jobs").select("id", { count: "exact", head: true }).eq("user_id", user.id).neq("status", "failed"),

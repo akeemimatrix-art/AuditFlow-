@@ -17,9 +17,18 @@
         <div class="card-heading-copy"><span class="card-label">Codebase audit</span><h2>Upload a project</h2></div>
       </div>
       <p class="card-desc">Project ZIP or one source file · Free plan: 2 MB</p>
-      <div class="field">
-        <label for="code-zip">Project file</label>
-        <input id="code-zip" class="code-zip-input" type="file" accept=".zip,application/zip,application/x-zip-compressed,.js,.jsx,.ts,.tsx,.mjs,.cjs,.py,.php,.rb,.go,.java,.kt,.swift,.dart,.cs,.rs,.sql,.html,.css,.scss,.vue,.svelte,.json,.yaml,.yml,.toml,.txt,text/plain" aria-label="Project ZIP or one source file" required>
+      <div class="field code-upload-field">
+        <label class="zip-upload-dropzone" id="code-upload-dropzone" for="code-zip">
+          <span class="zip-upload-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13A1.5 1.5 0 0 0 20 18.5v-2"/></svg>
+          </span>
+          <strong id="code-upload-title">Choose a project file</strong>
+          <span class="zip-upload-hint" id="code-upload-hint">Tap to browse or drag a file here</span>
+          <span class="zip-choose-button" aria-hidden="true">Browse files</span>
+          <span class="zip-file-name" id="code-upload-filename">No file selected</span>
+          <span class="zip-upload-plan" id="code-upload-plan">Free plan · Up to 2 MB</span>
+          <input id="code-zip" class="code-zip-input zip-drop-input" type="file" accept=".zip,application/zip,application/x-zip-compressed,.js,.jsx,.ts,.tsx,.mjs,.cjs,.py,.php,.rb,.go,.java,.kt,.swift,.dart,.cs,.rs,.sql,.html,.css,.scss,.vue,.svelte,.json,.yaml,.yml,.toml,.txt,text/plain" aria-label="Choose one project ZIP or source file" aria-describedby="code-upload-hint code-upload-plan code-upload-filename" required>
+        </label>
       </div>
       <button class="btn btn-primary btn-block" id="code-submit" type="submit">Audit codebase</button>
       <p id="code-message" class="notice" role="status" aria-live="polite"></p>
@@ -94,8 +103,25 @@
     || /^requirements\.txt$/i.test(name);
   const isZipFile = file => /\.zip$/i.test(file?.name || "");
   const updateUploadLabel = () => {
-    const label = document.querySelector('label[for="code-zip"]');
-    if (label) label.textContent = `Project ZIP or one source file · ${activePlan.toUpperCase()} plan: ${uploadLimitMb} MB`;
+    const planNote = $("code-upload-plan");
+    if (planNote) planNote.textContent = `${activePlan.toUpperCase()} plan · Up to ${uploadLimitMb} MB`;
+  };
+  const updateUploadDisplay = (file = zipInput.files?.[0]) => {
+    const zone = $("code-upload-dropzone");
+    const title = $("code-upload-title");
+    const hint = $("code-upload-hint");
+    const filename = $("code-upload-filename");
+    const choose = zone?.querySelector(".zip-choose-button");
+    const hasFile = Boolean(file);
+    if (title) title.textContent = hasFile ? "File ready to audit" : "Choose a project file";
+    if (hint) hint.textContent = hasFile
+      ? `${isZipFile(file) ? "ZIP archive" : "Source file"} selected · Tap to change`
+      : "Tap to browse or drag a file here";
+    if (filename) filename.textContent = hasFile
+      ? `${file.name} · ${(file.size / 1048576).toFixed(2)} MB`
+      : "No file selected";
+    if (choose) choose.textContent = hasFile ? "Change file" : "Browse files";
+    zone?.classList.toggle("has-file", hasFile);
   };
   async function refreshUploadPlan() {
     const { data: userResult } = await client.auth.getUser();
@@ -129,24 +155,65 @@
   refreshUploadPlan();
   client.auth.onAuthStateChange(() => { refreshUploadPlan(); });
 
+  const uploadZone = $("code-upload-dropzone");
+  $("repair").disabled = true;
+  updateUploadDisplay();
+
   zipInput.addEventListener("change", () => {
     const file = zipInput.files?.[0];
     if (!file) {
-      updateMessage("code-message", "No file selected.", "info");
+      updateUploadDisplay(null);
+      $("repair").disabled = true;
       return;
     }
     const validation = validateFile(file);
     if (!validation.ok) {
       zipInput.value = "";
+      updateUploadDisplay(null);
       $("repair").disabled = true;
       updateMessage("code-message", validation.message, "error");
       return;
     }
+    updateUploadDisplay(file);
     const repairable = validation.zip;
     if ($("repair")) $("repair").disabled = !repairable;
     const kind = validation.zip ? "ZIP" : "source file";
     updateMessage("code-message", `✓ Selected ${kind}: ${file.name} (${(file.size / 1048576).toFixed(2)} MB)`, "success");
   });
+
+  if (uploadZone) {
+    ["dragenter", "dragover"].forEach(type => uploadZone.addEventListener(type, event => {
+      event.preventDefault();
+      event.stopPropagation();
+      uploadZone.classList.add("is-dragging");
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+    }));
+    ["dragleave", "dragend"].forEach(type => uploadZone.addEventListener(type, event => {
+      event.preventDefault();
+      if (type === "dragend" || !uploadZone.contains(event.relatedTarget)) {
+        uploadZone.classList.remove("is-dragging");
+      }
+    }));
+    uploadZone.addEventListener("drop", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      uploadZone.classList.remove("is-dragging");
+      const dropped = Array.from(event.dataTransfer?.files || []);
+      if (dropped.length !== 1) {
+        updateMessage("code-message", "Choose one ZIP archive or one source file at a time.", "error");
+        return;
+      }
+      try {
+        const transfer = new DataTransfer();
+        transfer.items.add(dropped[0]);
+        zipInput.files = transfer.files;
+        zipInput.dispatchEvent(new Event("change", { bubbles: true }));
+      } catch (error) {
+        console.warn("Could not attach the dropped file; use Browse files instead.", error);
+        updateMessage("code-message", "Please tap Browse files to select your project.", "info");
+      }
+    });
+  }
 
   const add = (box, tag, value, className) => {
     const node = box.appendChild(document.createElement(tag));

@@ -50,18 +50,23 @@
       <p id="repair-message" class="notice" role="status" aria-live="polite"></p>
     </section>
     <section class="card audit-card report-picker-card findings-card" aria-labelledby="full-report-title">
-      <div class="card-head">
-        <span class="icon-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6M9 16h6"/></svg></span>
-        <div><span class="eyebrow">Your findings</span><h2 id="full-report-title">Full report</h2></div>
+      <div class="card-head card-top">
+        <div class="icon-circle small" aria-hidden="true">📄</div>
+        <div>
+          <p class="label">Your findings</p>
+          <h3 id="full-report-title">Full report</h3>
+        </div>
       </div>
-      <div class="field">
-        <label for="report-pick">Choose an audit</label>
-        <select id="report-pick" required><option value="">Loading your audits…</option></select>
+      <div class="empty-box" id="report-empty-state">
+        <p class="empty-title" id="report-empty-title">No reports yet</p>
+        <p class="empty-text" id="report-empty-text">Run your first audit to see insights and a prioritized fix plan.</p>
       </div>
-      <div class="report-picker-actions">
-        <button class="btn btn-primary btn-block" id="report-open" type="button">Unlock full report · 1 credit</button>
-        <button class="btn btn-danger btn-ghost" id="report-delete" type="button">Delete selected audit</button>
-      </div>
+      <label class="visually-hidden" for="report-pick">Choose an audit</label>
+      <select id="report-pick" class="select" required disabled>
+        <option value="">No completed audits yet</option>
+      </select>
+      <button class="btn btn-primary full" id="report-open" type="button" disabled>Unlock full report · 1 credit</button>
+      <button class="btn btn-ghost full" id="report-delete" type="button" disabled>Delete selected audit</button>
       <p id="report-message" class="notice" role="status" aria-live="polite"></p>
       <div id="report-result" class="full-report-result"></div>
     </section>`);
@@ -175,28 +180,54 @@
   async function list(preferNewest = false) {
     const select = $("report-pick");
     if (!select) return;
+
+    const showEmptyState = (title, message, optionText) => {
+      const empty = $("report-empty-state");
+      if (empty) empty.hidden = false;
+      if ($("report-empty-title")) $("report-empty-title").textContent = title;
+      if ($("report-empty-text")) $("report-empty-text").textContent = message;
+      select.replaceChildren(new Option(optionText, ""));
+      select.disabled = true;
+      if ($("report-open")) $("report-open").disabled = true;
+      if ($("report-delete")) $("report-delete").disabled = true;
+    };
     const session = await signedIn();
     if (!session) {
-      select.replaceChildren(new Option("Log in to view your audits", ""));
+      showEmptyState(
+        "Sign in to view reports",
+        "Log in and run an audit to see your findings and prioritized fix plans here.",
+        "Log in to view your audits"
+      );
       return;
     }
+
     const { data, error } = await client.from("audit_jobs")
       .select("id,url,created_at,status")
       .not("preview", "is", null)
       .order("created_at", { ascending: false })
       .limit(30);
     if (error) {
-      select.replaceChildren(new Option("Could not load audits", ""));
+      showEmptyState(
+        "Reports couldn't be loaded",
+        "Refresh the page to try loading your saved audits again.",
+        "Could not load audits"
+      );
       updateMessage("report-message", "Could not load your saved audits. Refresh and try again.", "error");
       return;
     }
+
     const rows = data || [];
     const selected = preferNewest ? "" : select.value;
     select.replaceChildren();
     if (!rows.length) {
-      select.add(new Option("No completed audits yet", ""));
+      showEmptyState(
+        "No reports yet",
+        "Run your first audit to see insights and a prioritized fix plan.",
+        "No completed audits yet"
+      );
       return;
     }
+
     rows.forEach(audit => {
       const label = audit.url?.startsWith("zip:")
         ? audit.url.replace(/^zip:/, "ZIP · ")
@@ -207,6 +238,11 @@
     });
     if (selected && rows.some(audit => audit.id === selected)) select.value = selected;
     else select.value = rows[0].id;
+
+    if ($("report-empty-state")) $("report-empty-state").hidden = true;
+    select.disabled = false;
+    if ($("report-open")) $("report-open").disabled = false;
+    if ($("report-delete")) $("report-delete").disabled = false;
   }
 
   const renderCodePreview = data => {
@@ -411,7 +447,7 @@
       const { data: userResult } = await client.auth.getUser();
       if (userResult?.user) {
         const { data: profile } = await client.from("profiles").select("credits").eq("id", userResult.user.id).maybeSingle();
-        if (profile && $("credits")) $("credits").textContent = profile.credits + " Credits";
+        if (profile) window.updateAuditFlowCredits?.(profile.credits);
       }
     } catch (error) {
       console.error("ZIP repair failed", error);
@@ -487,7 +523,7 @@
       const user = userResult?.user;
       if (user) {
         const { data: profile } = await client.from("profiles").select("credits").eq("id", user.id).maybeSingle();
-        if (profile && $("credits")) $("credits").textContent = `${profile.credits} Credits`;
+        if (profile) window.updateAuditFlowCredits?.(profile.credits);
       }
     } catch (error) {
       console.error("Report unlock failed", error);

@@ -3937,3 +3937,81 @@ td { border-color: #303030 !important; color: #D4D4D4 !important; }
   background: #FFD85D;
   border-color: #FFD85D;
 }
+
+
+/* Always-visible native file control: the browser shows its own file chooser and chosen filename. */
+.code-audit-card .zip-upload-dropzone {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  justify-content:center !important;
+  gap:10px !important;
+  padding:20px !important;
+  cursor:default !important;
+  text-align:left !important;
+}
+.code-audit-card .zip-upload-icon { align-self:flex-start; }
+.code-audit-card .zip-upload-dropzone > strong,
+.code-audit-card .zip-upload-dropzone > .zip-upload-hint,
+.code-audit-card .zip-upload-dropzone > .zip-upload-plan,
+.code-audit-card .zip-upload-dropzone > .zip-file-name {
+  display:block !important;
+  text-align:left !important;
+}
+.code-audit-card .zip-drop-input {
+  position:static !important;
+  inset:auto !important;
+  z-index:auto !important;
+  display:block !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:48px !important;
+  margin:2px 0 !important;
+  padding:6px !important;
+  overflow:visible !important;
+  clip:auto !important;
+  clip-path:none !important;
+  white-space:normal !important;
+  border:1px solid #505050 !important;
+  border-radius:9px !important;
+  background:#181818 !important;
+  color:#F4F4F5 !important;
+  opacity:1 !important;
+  pointer-events:auto !important;
+  cursor:pointer !important;
+}
+.code-audit-card .zip-drop-input::file-selector-button {
+  min-height:34px;
+  margin-right:10px;
+  padding:0 13px;
+  border:0;
+  border-radius:7px;
+  background:#FFC72C;
+  color:#111111;
+  font:650 13px "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  cursor:pointer;
+}
+.code-audit-card .zip-drop-input::-webkit-file-upload-button {
+  min-height:34px;
+  margin-right:10px;
+  padding:0 13px;
+  border:0;
+  border-radius:7px;
+  background:#FFC72C;
+  color:#111111;
+  font:650 13px "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  cursor:pointer;
+}
+.code-audit-card .zip-native-file-label { display:none !important; }
+.code-audit-card .zip-file-name {
+  min-height:22px;
+  padding:8px 10px;
+  border:1px solid #303030;
+  border-radius:8px;
+  background:#111111;
+  color:#F4F4F5 !important;
+  font-size:12px !important;
+  font-weight:600;
+  overflow-wrap:anywhere;
+}
+.code-audit-card .zip-file-name:empty { display:none !important; }

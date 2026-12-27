@@ -106,6 +106,8 @@ function setupHeaderControls() {
     const isCompact = compact.matches;
     drawer.hidden = isCompact ? !open : false;
     drawer.setAttribute("aria-hidden", String(isCompact && !open));
+    if (isCompact && open) drawer.setAttribute("aria-modal", "true");
+    else drawer.removeAttribute("aria-modal");
     if (backdrop) backdrop.hidden = !isCompact || !open;
     if (toggle) {
       toggle.hidden = !isCompact;
@@ -129,7 +131,26 @@ function setupHeaderControls() {
     link.addEventListener("click", () => { if (compact.matches) setDrawerOpen(false); })
   );
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && compact.matches && open) setDrawerOpen(false);
+    if (!compact.matches || !open) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setDrawerOpen(false);
+      return;
+    }
+    if (event.key === "Tab") {
+      const focusable = [...drawer.querySelectorAll('a[href]:not([hidden]), button:not([disabled]):not([hidden]), input:not([disabled]):not([hidden]), [tabindex]:not([tabindex="-1"]):not([hidden])')]
+        .filter(element => element.getClientRects().length > 0);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !drawer.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
   });
   if (typeof compact.addEventListener === "function") compact.addEventListener("change", () => {
     open = false;

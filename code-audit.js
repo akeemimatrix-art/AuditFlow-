@@ -25,7 +25,7 @@
           <strong id="code-upload-title">Choose a project ZIP or source file</strong>
           <span class="zip-upload-hint" id="code-upload-hint">Select a ZIP archive or one supported source file below.</span>
           <label class="zip-native-file-label" for="code-zip">Choose a file</label>
-          <input id="code-zip" class="code-zip-input zip-drop-input" type="file" accept=".zip,application/zip,application/x-zip-compressed,.js,.jsx,.ts,.tsx,.mjs,.cjs,.py,.php,.rb,.go,.java,.kt,.swift,.dart,.cs,.rs,.sql,.html,.css,.scss,.vue,.svelte,.json,.yaml,.yml,.toml,.txt,text/plain" aria-label="Choose one project ZIP or source file" aria-describedby="code-upload-hint code-upload-plan code-upload-filename" required>
+          <input id="code-zip" class="code-zip-input" type="file" accept=".zip,application/zip,application/x-zip-compressed,.js,.jsx,.ts,.tsx,.mjs,.cjs,.py,.php,.rb,.go,.java,.kt,.swift,.dart,.cs,.rs,.sql,.html,.css,.scss,.vue,.svelte,.json,.yaml,.yml,.toml,.txt,text/plain" aria-label="Choose one project ZIP or source file" aria-describedby="code-upload-hint code-upload-plan code-upload-filename" required>
           <span class="zip-file-name" id="code-upload-filename" aria-live="polite">No file selected</span>
           <span class="zip-upload-plan" id="code-upload-plan">Free plan · Up to 2 MB</span>
         </div>

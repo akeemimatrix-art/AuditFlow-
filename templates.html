@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#6423b8">
   <title>Templates Studio — AuditFlow AI</title>
   <link rel="icon" type="image/svg+xml" href="assets/auditflow-mark.svg">
-  <link rel="stylesheet" href="styles.css?v=20261227-11">
+  <link rel="stylesheet" href="styles.css?v=20261227-12">
 </head>
-<body class="templates-studio-page">
+<body class="templates-studio-page app-viewport">
   <header class="topbar templates-topbar">
     <div class="topbar-inner">
       <a class="brand" href="index.html#dashboard" aria-label="AuditFlow AI dashboard">
@@ -63,12 +63,12 @@
     <div id="codebase-slot" class="templates-workspace" aria-label="Project upload and templates"></div>
   </main>
 
-  <footer class="templates-footer">
-    <a href="index.html#dashboard">Dashboard</a>
-    <a href="index.html#history">Audit history</a>
-    <a href="login.html">Log in</a>
-    <a href="signup.html">Create account</a>
-  </footer>
+<nav class="bottom-nav" aria-label="Main navigation">
+  <a href="index.html#dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v12h13V9M9 21v-6h6v6"/></svg><span>Home</span></a>
+  <a href="index.html#explore" data-nav="explore" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.5 5-5 2.5 2.5-5z"/></svg><span>Explore</span></a>
+  <a href="index.html#history" data-nav="history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Activity</span></a>
+  <a href="settings.html" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>Profile</span></a>
+</nav>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.121.0'"></script>
   <script src="supabase-client.js?v=20261227-1"></script>

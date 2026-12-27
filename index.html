@@ -6,16 +6,20 @@
 <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
 <title>AuditFlow AI — Audit Engine Dashboard</title>
 <link rel="icon" type="image/svg+xml" href="assets/auditflow-mark.svg">
-<link rel="stylesheet" href="styles.css?v=20261227-13">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=20261227-14">
 </head><body class="app-viewport app-dashboard-viewport">
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="topbar"><div class="topbar-inner">
   <div class="brand-group">
-    <a class="brand" href="index.html#dashboard" aria-label="AuditFlow AI"><span class="brand-mark"><img src="assets/auditflow-mark.svg" alt=""></span><span class="brand-name">AuditFlow <span class="brand-ai">AI</span></span></a>
+    <a class="brand" href="index.html#dashboard" aria-label="AuditFlow AI"><span class="brand-mark"><img src="assets/auditflow-insect.svg" alt=""></span><span class="brand-name">Audit<span class="brand-flow">Flow</span></span></a>
   </div>
   <form class="site-search" id="global-search-form" role="search" autocomplete="off">
   <label class="visually-hidden" for="global-search-input">Find a page or tool</label>
   <svg class="site-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"></circle><path d="m16.2 16.2 4.3 4.3"></path></svg>
-  <input id="global-search-input" type="search" placeholder="Find a page or tool…" aria-label="Find a page or tool" aria-controls="global-search-results" aria-expanded="false" autocomplete="off">
+  <input id="global-search-input" type="search" placeholder="Find a page or tool…" aria-label="Find a page or tool" aria-controls="global-search-results" aria-expanded="false" aria-haspopup="listbox" aria-autocomplete="list" role="combobox" autocomplete="off">
   <kbd aria-hidden="true">/</kbd>
   <div class="site-search-results" id="global-search-results" role="listbox" hidden></div>
 </form>
@@ -92,7 +96,7 @@
   </section>
 </nav>
 </aside>
-<main class="app-shell dashboard-shell">
+<main class="app-shell dashboard-shell" id="main-content" tabindex="-1">
   <section id="dashboard" class="page dashboard-home" aria-labelledby="dashboard-title">
     <div class="page-header dashboard-page-intro">
       <h1 id="dashboard-title">Dashboard</h1>
@@ -141,8 +145,13 @@
         <div><span class="eyebrow">Your workspace</span><h2>Recent audits</h2></div>
         <a class="text-link" href="index.html#history">View all</a>
       </div>
-      <div class="audit-list" id="recent-audits">
-        <div class="card empty-state">Loading recent audits…</div>
+      <div class="audit-list" id="recent-audits" aria-busy="true">
+        <div class="skeleton-list" role="status" aria-label="Loading recent audits">
+          <span class="visually-hidden">Loading recent audits</span>
+          <div class="skeleton-audit-row"><i></i><span><b></b><b></b></span></div>
+          <div class="skeleton-audit-row"><i></i><span><b></b><b></b></span></div>
+          <div class="skeleton-audit-row"><i></i><span><b></b><b></b></span></div>
+        </div>
       </div>
     </section>
   </section>
@@ -171,7 +180,7 @@
           <button class="btn btn-primary btn-block audit-submit" type="submit">Run website audit</button>
           <p id="audit-message" class="notice" role="status"></p>
         </form>
-        <div id="audit-result" class="audit-result-panel"></div>
+        <div id="audit-result" class="audit-result-panel" aria-live="polite" aria-atomic="false"></div>
       </div>
       <div class="audit-tool-panel codebase-tool-panel" id="codebase-slot" aria-label="Codebase audit"></div>
     </section>
@@ -179,7 +188,14 @@
 
   <section id="history" class="page" hidden>
     <div class="page-intro"><h1>Audit History</h1><p class="page-subtitle">Browse your completed website and codebase audits.</p></div>
-    <div class="audit-list" id="history-audits"><div class="card empty-state">Loading your audit history…</div></div>
+    <div class="audit-list" id="history-audits" aria-busy="true">
+      <div class="skeleton-list" role="status" aria-label="Loading audit history">
+        <span class="visually-hidden">Loading audit history</span>
+        <div class="skeleton-audit-row"><i></i><span><b></b><b></b></span></div>
+        <div class="skeleton-audit-row"><i></i><span><b></b><b></b></span></div>
+        <div class="skeleton-audit-row"><i></i><span><b></b><b></b></span></div>
+      </div>
+    </div>
   </section>
 
   <section id="docs" class="page" hidden>

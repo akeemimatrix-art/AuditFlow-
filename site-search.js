@@ -5,15 +5,15 @@
   if (!form || !input || !results) return;
 
   const destinations = [
-    { label: "Explore", detail: "Choose an audit tool", terms: "explore website codebase tools start", href: "portal.html#explore" },
-    { label: "Website audit", detail: "Run a website URL audit", terms: "website url performance seo audit", href: "portal.html?focus=website#explore" },
-    { label: "Codebase audit", detail: "Upload and scan a project ZIP", terms: "codebase zip source code file scan", href: "portal.html?focus=code#explore" },
+    { label: "Explore", detail: "Choose an audit tool", terms: "explore website codebase tools start", href: "index.html#explore" },
+    { label: "Website audit", detail: "Run a website URL audit", terms: "website url performance seo audit", href: "index.html?focus=website#explore" },
+    { label: "Codebase audit", detail: "Upload and scan a project ZIP", terms: "codebase zip source code file scan", href: "index.html?focus=code#explore" },
     { label: "Templates Studio", detail: "Upload ZIPs and preview project styles", terms: "templates restyle themes zip project", href: "templates.html" },
-    { label: "Full reports", detail: "Choose and unlock a report", terms: "full report unlock roadmap prompts", href: "portal.html?focus=report#dashboard" },
-    { label: "Audit history", detail: "Review previous audits", terms: "history recent previous completed", href: "portal.html#history" },
+    { label: "Full reports", detail: "Choose and unlock a report", terms: "full report unlock roadmap prompts", href: "index.html?focus=report#dashboard" },
+    { label: "Audit history", detail: "Review previous audits", terms: "history recent previous completed", href: "index.html#history" },
     { label: "Subscription plans", detail: "Compare monthly and yearly plans", terms: "plans pricing plus pro free yearly", href: "pricing.html" },
     { label: "Buy credits", detail: "Choose a one-time credit pack", terms: "credits payment checkout top up", href: "credits.html" },
-    { label: "Documentation", detail: "Learn how AuditFlow works", terms: "help docs guide instructions", href: "portal.html#docs" },
+    { label: "Documentation", detail: "Learn how AuditFlow works", terms: "help docs guide instructions", href: "index.html#docs" },
     { label: "Settings and API", detail: "Manage your account and preferences", terms: "settings profile account api preferences", href: "settings.html" },
     { label: "Log in", detail: "Sign in to your account", terms: "login sign up register", href: "login.html" }
   ];

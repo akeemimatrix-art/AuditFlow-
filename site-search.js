@@ -90,10 +90,14 @@
     if (event.key === "Escape") { close(); input.focus(); }
   });
   document.addEventListener("keydown", event => {
-    if (event.key === "/" && !event.metaKey && !event.ctrlKey &&
-        !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) {
+    const tag = document.activeElement?.tagName || "";
+    const typing = /INPUT|TEXTAREA|SELECT/.test(tag) || document.activeElement?.isContentEditable;
+    const commandShortcut = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k";
+    const slashShortcut = event.key === "/" && !event.metaKey && !event.ctrlKey && !typing;
+    if (commandShortcut || slashShortcut) {
       event.preventDefault();
       input.focus();
+      input.select();
     }
   });
 })();

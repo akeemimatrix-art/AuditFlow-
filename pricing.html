@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
   <title>Subscription Plans — AuditFlow AI</title>
 <link rel="icon" type="image/svg+xml" href="assets/auditflow-mark.svg">
-  <link rel="stylesheet" href="styles.css?v=20261227-11">
+  <link rel="stylesheet" href="styles.css?v=20261227-12">
 </head>
-<body>
+<body class="app-viewport app-checkout-viewport">
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="index.html#dashboard" aria-label="AuditFlow AI">
@@ -71,6 +71,13 @@
       <p style="margin:15px 0 0"><a class="btn btn-primary checkout-submit" href="credits.html">Choose a credit pack →</a></p>
     </section>
   </main>
+  <nav class="bottom-nav" aria-label="Main navigation">
+  <a href="index.html#dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v12h13V9M9 21v-6h6v6"/></svg><span>Home</span></a>
+  <a href="index.html#explore" data-nav="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.5 5-5 2.5 2.5-5z"/></svg><span>Explore</span></a>
+  <a href="index.html#history" data-nav="history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Activity</span></a>
+  <a href="settings.html" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>Profile</span></a>
+</nav>
+
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.121.0'"></script>
   <script src="site-search.js?v=20261227-7"></script>

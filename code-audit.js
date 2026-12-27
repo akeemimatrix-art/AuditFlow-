@@ -11,44 +11,45 @@
   }
 
   if (!$("code-form")) slot.insertAdjacentHTML("beforeend", `
-    <form class="card audit-card code-audit-card" id="code-form">
+    <form class="card audit-card code-audit-card upload-card" id="code-form">
       <div class="card-head">
         <span class="icon-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></span>
-        <div><span class="eyebrow">Codebase audit</span><h2>Upload a project</h2></div>
+        <div class="card-heading-copy"><span class="card-label">Codebase audit</span><h2>Upload a project</h2></div>
       </div>
+      <p class="card-desc">Project ZIP or one source file · Free plan: 2 MB</p>
       <div class="field">
-        <label for="code-zip">Project ZIP or one source file · Free plan: 2 MB</label>
+        <label for="code-zip">Project file</label>
         <input id="code-zip" class="code-zip-input" type="file" accept=".zip,application/zip,application/x-zip-compressed,.js,.jsx,.ts,.tsx,.mjs,.cjs,.py,.php,.rb,.go,.java,.kt,.swift,.dart,.cs,.rs,.sql,.html,.css,.scss,.vue,.svelte,.json,.yaml,.yml,.toml,.txt,text/plain" aria-label="Project ZIP or one source file" required>
       </div>
       <button class="btn btn-primary btn-block" id="code-submit" type="submit">Audit codebase</button>
       <p id="code-message" class="notice" role="status" aria-live="polite"></p>
       <div id="code-result" class="code-result"></div>
     </form>
-    <section class="card audit-card repair-zip-card" id="template-section" style="margin-top:18px" aria-labelledby="repair-title">
+    <section class="card audit-card repair-zip-card look-panel" id="template-section" aria-labelledby="repair-title">
       <div class="card-head">
         <span class="icon-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 4h10M6 7l1 14h10l1-14M9 11v6m6-6v6"/></svg></span>
-        <div><span class="eyebrow template-section-label">Templates</span><h2 id="repair-title">Fix &amp; Restyle</h2></div>
+        <div class="card-heading-copy"><span class="card-label template-section-label">Templates</span><h2 id="repair-title">Fix &amp; Restyle</h2></div>
       </div>
-      <p>For plain HTML and CSS sites. Uses the ZIP selected above. Your original file stays unchanged.</p>
+      <p class="card-desc">For plain HTML and CSS sites. Uses your selected ZIP to create a separate restyled copy.</p>
       <div class="field">
-        <label for="look">Look</label>
-        <select id="look" style="width:100%;padding:10px">
+        <label for="look">Choose a look</label>
+        <select id="look" class="look-select">
           <option value="ember" selected>Purple &amp; Ember</option>
           <option value="light">Clean Light</option>
           <option value="dark">Sleek Dark</option>
           <option value="apple">Apple-style</option>
         </select>
       </div>
-      <div id="look-preview" style="padding:16px;border-radius:12px;border:1px solid #ccc;margin-bottom:10px">
-        <span class="eyebrow" id="sample-headings">Sample headings</span>
-        <b>Sample heading</b>
-        <p>This is how text looks.</p>
-        <span data-template-preview-button style="display:inline-block;padding:8px 14px;border-radius:10px">Button</span>
+      <div id="look-preview" class="preview-card">
+        <span class="preview-label" id="sample-headings">Sample headings</span>
+        <b class="preview-heading">Sample heading</b>
+        <p class="preview-body">This is how text looks.</p>
+        <span class="preview-button" data-template-preview-button>Button</span>
       </div>
       <button class="btn btn-primary btn-block" id="repair" type="button">Download fixed ZIP · 1 credit</button>
       <p id="repair-message" class="notice" role="status" aria-live="polite"></p>
     </section>
-    <section class="card audit-card report-picker-card" aria-labelledby="full-report-title">
+    <section class="card audit-card report-picker-card findings-card" aria-labelledby="full-report-title">
       <div class="card-head">
         <span class="icon-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6M9 16h6"/></svg></span>
         <div><span class="eyebrow">Your findings</span><h2 id="full-report-title">Full report</h2></div>
@@ -59,7 +60,7 @@
       </div>
       <div class="report-picker-actions">
         <button class="btn btn-primary btn-block" id="report-open" type="button">Unlock full report · 1 credit</button>
-        <button class="btn btn-danger btn-block" id="report-delete" type="button">Delete selected audit</button>
+        <button class="btn btn-danger btn-ghost" id="report-delete" type="button">Delete selected audit</button>
       </div>
       <p id="report-message" class="notice" role="status" aria-live="polite"></p>
       <div id="report-result" class="full-report-result"></div>

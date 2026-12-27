@@ -2309,19 +2309,31 @@ input:focus, select:focus, textarea:focus {
 
 /* Purple, white and watermelon-red system for Dashboard and Explore. */
 :root {
-  --purple: #6D28D9;
-  --purple-dark: #5B21B6;
-  --purple-soft: #F5F3FF;
-  --danger: #E11D48;
-  --surface: #FFFFFF;
-  --canvas: #FAFAFA;
-  --line: #E5E7EB;
-  --ink: #111827;
-  --muted: #6B7280;
+  --purple-600: #6D28D9;
+  --purple-700: #5B21B6;
+  --purple-50: #F5F3FF;
+  --red-600: #E11D48;
+  --red-50: #FFF1F2;
+  --white: #FFFFFF;
+  --bg: #FAFAFA;
+  --border: #E5E7EB;
+  --text-1: #111827;
+  --text-2: #6B7280;
+  --text-3: #9CA3AF;
+  --purple: var(--purple-600);
+  --purple-dark: var(--purple-700);
+  --purple-soft: var(--purple-50);
+  --danger: var(--red-600);
+  --surface: var(--white);
+  --canvas: var(--bg);
+  --line: var(--border);
+  --ink: var(--text-1);
+  --muted: var(--text-2);
   --font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-heading: var(--font);
   --radius: 10px;
   --radius-sm: 8px;
+  --btn-h: 38px;
   --card-radius: 10px;
   --shadow: 0 1px 2px rgba(17, 24, 39, .035);
 }

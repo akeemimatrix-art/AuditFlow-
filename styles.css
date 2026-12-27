@@ -1,18 +1,18 @@
 :root {
-  color-scheme: light dark;
-  --ink: #171329;
-  --muted: #6b6879;
-  --line: #e8e6ed;
-  --purple: #7c3aed;
-  --purple-dark: #6728cf;
-  --purple-soft: #f2ecff;
-  --surface: #fff;
-  --canvas: #f8f9fa;
-  --danger: #dc3545;
-  --font: "Inter", "Helvetica Neue", Arial, sans-serif;
-  --font-heading: "Manrope", "Inter", sans-serif;
+  color-scheme: dark;
+  --ink: #F4F4F5;
+  --muted: #A1A1AA;
+  --line: #2C2C2C;
+  --purple: #FFC72C;
+  --purple-dark: #E5AD12;
+  --purple-soft: #2A2414;
+  --surface: #111111;
+  --canvas: #080808;
+  --danger: #FB7185;
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "Source Code Pro", ui-monospace, monospace;
-  --shadow: 0 10px 28px rgba(35, 24, 58, .055);
+  --shadow: 0 10px 28px rgba(0, 0, 0, .28);
 }
 * { box-sizing: border-box; }
 html { min-height: 100%; background: var(--canvas); scroll-behavior: auto; }

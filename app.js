@@ -397,8 +397,13 @@ function renderFullAuditReport(report) {
   target.scrollIntoView({ block: "start" });
 }
 function setupCreditsButton() {
-  $("add-credits")?.addEventListener("click", () => {
-    setNotice($("credits-message"), "Payments aren’t connected yet.", "info");
+  const control = $("add-credits");
+  if (!control) return;
+  // Prefer a native checkout link; retain a redirect fallback for older cached markup.
+  if (control.tagName === "A" && control.getAttribute("href")) return;
+  control.addEventListener("click", event => {
+    event.preventDefault();
+    location.assign("credits.html");
   });
 }
 async function setupSignup() {

@@ -67,6 +67,12 @@
     </section>`);
   if (!$("code-form")) return;
 
+  const findingsSlot = $("findings-slot");
+  if (findingsSlot) {
+    const reportCard = slot.querySelector(".report-picker-card");
+    if (reportCard) findingsSlot.append(reportCard);
+  }
+
   const templatesStudioPage = location.pathname.toLowerCase().endsWith("/templates.html");
   if (!templatesStudioPage) $("template-section")?.remove();
 

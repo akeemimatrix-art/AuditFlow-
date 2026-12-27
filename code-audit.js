@@ -5,11 +5,6 @@
   const client = window.auditFlowSupabase || (typeof db !== "undefined" ? db : null);
   const slot = $("codebase-slot") || $("audit-result");
   if (!slot) return;
-  if (!client) {
-    slot.innerHTML = '<div class="card empty-state">The secure audit service did not load. Refresh the page and try again.</div>';
-    return;
-  }
-
   if (!$("code-form")) slot.insertAdjacentHTML("beforeend", `
     <form class="card audit-card code-audit-card upload-card" id="code-form">
       <div class="card-head">
@@ -92,8 +87,14 @@
 
   const zipInput = $("code-zip");
   const signedIn = async () => {
-    const { data, error } = await client.auth.getSession();
-    return error ? null : data.session;
+    if (!client?.auth) return null;
+    try {
+      const { data, error } = await client.auth.getSession();
+      return error ? null : data.session;
+    } catch (error) {
+      console.warn("Could not read AuditFlow sign-in state", error);
+      return null;
+    }
   };
 
   let activePlan = "free";
@@ -124,6 +125,12 @@
     zone?.classList.toggle("has-file", hasFile);
   };
   async function refreshUploadPlan() {
+    if (!client?.auth) {
+      activePlan = "free";
+      uploadLimitMb = 2;
+      updateUploadLabel();
+      return;
+    }
     const { data: userResult } = await client.auth.getUser();
     const user = userResult?.user;
     let plan = "free";
@@ -153,7 +160,7 @@
   zipInput.accept = ".zip,application/zip,application/x-zip-compressed,.js,.jsx,.ts,.tsx,.mjs,.cjs,.py,.php,.rb,.go,.java,.kt,.swift,.dart,.cs,.rs,.sql,.html,.css,.scss,.vue,.svelte,.json,.yaml,.yml,.toml,.txt,text/plain";
   updateUploadLabel();
   refreshUploadPlan();
-  client.auth.onAuthStateChange(() => { refreshUploadPlan(); });
+  client?.auth?.onAuthStateChange?.(() => { refreshUploadPlan(); });
 
   const uploadZone = $("code-upload-dropzone");
   $("repair").disabled = true;
@@ -408,6 +415,10 @@
     const button = $("code-submit");
     $("code-result").replaceChildren();
     updateMessage("code-message", "");
+    if (!client?.functions) {
+      updateMessage("code-message", "The audit service could not connect. Your selected file is still here; refresh the page and try scanning again.", "error");
+      return;
+    }
     const session = await signedIn();
     if (!session) { updateMessage("code-message", "Log in before uploading a project.", "error"); return; }
     const validation = validateFile(file);

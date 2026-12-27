@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
 <title>AuditFlow AI — Audit Engine Dashboard</title>
 <link rel="icon" type="image/svg+xml" href="assets/auditflow-mark.svg">
-<link rel="stylesheet" href="styles.css?v=20261227-10">
+<link rel="stylesheet" href="styles.css?v=20261227-11">
 </head><body>
 <header class="topbar"><div class="topbar-inner">
   <div class="brand-group">
@@ -43,8 +43,8 @@
     <div class="nav-submenu" id="dashboard-nav-submenu">
       <a href="index.html#dashboard" data-nav="dashboard" data-drawer-link>Overview</a>
       <a href="index.html#explore" data-nav="explore" data-drawer-link>Explore</a>
-      <a href="index.html?focus=website#dashboard" data-nav="website" data-drawer-link>Website audit</a>
-      <a href="index.html?focus=code#dashboard" data-nav="code" data-drawer-link>Codebase audit</a>
+      <a href="index.html?focus=website#explore" data-nav="website" data-drawer-link>Website audit</a>
+      <a href="index.html?focus=code#explore" data-nav="code" data-drawer-link>Codebase audit</a>
       <a href="index.html?focus=report#dashboard" data-nav="report" data-drawer-link>Full reports</a>
       <a href="index.html#history" data-nav="history" data-drawer-link>Audit history</a>
     </div>
@@ -65,8 +65,8 @@
     </button>
     <div class="nav-submenu" id="plan-nav-submenu" hidden>
       <a href="pricing.html#free-plan" data-nav="plans" data-drawer-link>Free plan</a>
-      <a href="index.html?focus=website&amp;from=plan#dashboard" data-nav="plan-website" data-drawer-link>Start URL audit</a>
-      <a href="index.html?focus=code&amp;from=plan#dashboard" data-nav="plan-code" data-drawer-link>Upload ZIP or file · 2 MB</a>
+      <a href="index.html?focus=website&amp;from=plan#explore" data-nav="plan-website" data-drawer-link>Start URL audit</a>
+      <a href="index.html?focus=code&amp;from=plan#explore" data-nav="plan-code" data-drawer-link>Upload ZIP or file · 2 MB</a>
     </div>
   </section>
   <section class="nav-group" data-nav-group="account">
@@ -93,36 +93,31 @@
 </nav>
 </aside>
 <main class="app-shell dashboard-shell">
-  <section id="dashboard" class="page">
-    <section class="dashboard-hero" data-theme="dark" aria-labelledby="dashboard-hero-title">
-      <div class="dashboard-hero-content">
-        <span class="hero-eyebrow">AuditFlow AI</span>
-        <h1 id="dashboard-hero-title">Clarity for every release.</h1>
-        <p>Find what needs attention. Get a prioritized plan to fix it.</p>
-        <div class="hero-cta">
-          <a class="hero-button hero-button-primary" href="#audit-tools">Start an audit</a>
-          <a class="hero-button hero-button-secondary" href="#explore">Explore tools</a>
-        </div>
-      </div>
-      <div class="hero-mark" aria-hidden="true">
-        <img src="assets/auditflow-mark.svg" alt="">
-      </div>
-    </section>
+  <section id="dashboard" class="page dashboard-home">
+    <div class="page-intro dashboard-page-intro">
+      <h1>Dashboard</h1>
+      <p class="page-subtitle">Your audits, findings and project activity.</p>
+    </div>
     <p id="credits-message" class="notice dashboard-notice" role="status"></p>
-    <section class="audit-tools-grid" id="audit-tools" aria-label="Audit tools">
-      <div class="audit-tool-panel website-tool-panel">
-        <form class="card audit-card" id="audit-form">
-          <div class="card-head"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3M8 10.8h5.6M10.8 8v5.6"/></svg></span><div><span class="eyebrow">Website audit</span><h2>Analyze URL</h2></div></div>
-          <div class="field"><label for="audit-url">Website address</label><input id="audit-url" type="url" placeholder="https://example.com" required></div>
-          <button class="btn btn-primary btn-block audit-submit" type="submit">Run website audit</button>
-          <p id="audit-message" class="notice" role="status"></p>
-        </form>
-        <div id="audit-result" class="audit-result-panel"></div>
+
+    <a class="card dashboard-quick-action" href="index.html?focus=code#explore">
+      <span class="explore-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></span>
+      <span class="quick-action-copy">
+        <span class="card-label">Quick action</span>
+        <strong>Audit codebase</strong>
+        <span>Upload a project ZIP or a supported source file.</span>
+      </span>
+      <span class="btn btn-primary quick-action-button">Start</span>
+    </a>
+
+    <section class="dashboard-findings" aria-labelledby="dashboard-findings-title">
+      <div class="section-title-row">
+        <div><span class="card-label">Your findings</span><h2 id="dashboard-findings-title">Full report</h2></div>
       </div>
-      <div class="audit-tool-panel codebase-tool-panel" id="codebase-slot" aria-label="Codebase audit and full reports"></div>
+      <div id="findings-slot" class="findings-slot" aria-label="Choose an audit to unlock or delete its full report"></div>
     </section>
 
-    <div class="stats-grid">
+    <div class="stats-grid dashboard-stats">
       <article class="card stat-card"><p class="stat-label">Total Audits Run</p><div class="stat-value" id="total-audits">0</div></article>
       <article class="card stat-card"><p class="stat-label">Average Score</p><div class="stat-value" id="average-score">—</div></article>
     </div>
@@ -135,28 +130,34 @@
     </section>
   </section>
 
-  <section id="explore" class="page" hidden>
-    <div class="page-intro">
-      <h1>Explore</h1>
-      <p class="page-subtitle">Choose an audit or open a report.</p>
+  <section id="explore" class="page explore-page" hidden>
+    <section class="explore-hero" aria-labelledby="explore-hero-title">
+      <p class="hero-brand">AuditFlow AI</p>
+      <h1 id="explore-hero-title">Clarity for every release.</h1>
+      <p class="hero-desc">Find what needs attention. Get a prioritized plan to fix it.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#audit-form">Start an audit</a>
+        <a class="btn btn-secondary" href="#audit-tools">Explore tools</a>
+      </div>
+    </section>
+
+    <div class="page-intro explore-page-intro">
+      <h2>Analyze and audit</h2>
+      <p class="page-subtitle">Choose a website or codebase to review.</p>
     </div>
-    <div class="explore-grid">
-      <a class="card explore-card" href="index.html?focus=website#dashboard">
-        <span class="explore-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3M8 10.8h5.6M10.8 8v5.6"/></svg></span>
-        <span class="explore-card-copy"><strong>Website audit</strong><span>Speed, SEO and accessibility.</span></span>
-        <svg class="explore-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-      </a>
-      <a class="card explore-card" href="index.html?focus=code#dashboard">
-        <span class="explore-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></span>
-        <span class="explore-card-copy"><strong>Codebase audit</strong><span>Upload a ZIP and scan your project.</span></span>
-        <svg class="explore-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-      </a>
-      <a class="card explore-card" href="index.html?focus=report#dashboard">
-        <span class="explore-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6M9 16h6"/></svg></span>
-        <span class="explore-card-copy"><strong>Full reports</strong><span>Open an audit and unlock its fix plan.</span></span>
-        <svg class="explore-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-      </a>
-    </div>
+
+    <section class="audit-tools-grid" id="audit-tools" aria-label="Audit tools">
+      <div class="audit-tool-panel website-tool-panel">
+        <form class="card audit-card" id="audit-form">
+          <div class="card-head"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3M8 10.8h5.6M10.8 8v5.6"/></svg></span><div><span class="card-label">Website audit</span><h2>Analyze URL</h2></div></div>
+          <div class="field"><label for="audit-url">Website address</label><input id="audit-url" type="url" placeholder="https://example.com" required></div>
+          <button class="btn btn-primary btn-block audit-submit" type="submit">Run website audit</button>
+          <p id="audit-message" class="notice" role="status"></p>
+        </form>
+        <div id="audit-result" class="audit-result-panel"></div>
+      </div>
+      <div class="audit-tool-panel codebase-tool-panel" id="codebase-slot" aria-label="Codebase audit"></div>
+    </section>
   </section>
 
   <section id="history" class="page" hidden>
@@ -167,8 +168,8 @@
   <section id="docs" class="page" hidden>
     <div class="page-intro"><h1>Documentation</h1><p class="page-subtitle">Learn how previews, full reports and credits work.</p></div>
     <div class="docs-link-grid">
-      <a class="docs-link-card" href="index.html?focus=website#dashboard"><strong>Website audit</strong><span>Check performance, SEO and user experience.</span></a>
-      <a class="docs-link-card" href="index.html?focus=code#dashboard"><strong>Codebase audit</strong><span>Upload a ZIP and scan source files.</span></a>
+      <a class="docs-link-card" href="index.html?focus=website#explore"><strong>Website audit</strong><span>Check performance, SEO and user experience.</span></a>
+      <a class="docs-link-card" href="index.html?focus=code#explore"><strong>Codebase audit</strong><span>Upload a ZIP and scan source files.</span></a>
       <a class="docs-link-card" href="index.html?focus=report#dashboard"><strong>Full reports</strong><span>Unlock action plans and IDE prompts.</span></a>
       <a class="docs-link-card" href="credits.html"><strong>Credits</strong><span>Buy one-time audit credits.</span></a>
       <a class="docs-link-card" href="pricing.html"><strong>Subscription plans</strong><span>Compare Free, Plus and Pro.</span></a>

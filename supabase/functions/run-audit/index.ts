@@ -1,69 +1,183 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
-// Auth is checked inside the function with getUser().
-const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
-const send = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS'
+};
+const send = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { ...cors, 'Content-Type': 'application/json' }
+});
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return send({ error: 'Use POST.' }, 405);
-  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const token = req.headers.get('Authorization')?.replace('Bearer ', '') ?? '';
-  const { data: { user } } = await db.auth.getUser(token);
-  if (!user) return send({ error: 'Sign in first, under Settings.' }, 401);
 
-  let url: URL;
-  try { url = new URL((await req.json()).url); } catch { return send({ error: 'Enter a full web address.' }, 400); }
-  const host = url.hostname;
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || !host.includes('.') || /^[\d.]+$/.test(host) || host.startsWith('[') || /\.(local|internal|localhost)$/.test(host) || url.href.length > 500)
-    return send({ error: 'Enter a public website address.' }, 400);
-  const key = Deno.env.get('PAGESPEED_API_KEY');
-  if (!key) return send({ error: 'The audit service is not set up yet.' }, 503);
+  let db: any = null;
+  let jobId: string | null = null;
+  let apiKey = '';
+  let stage = 'initialization';
 
-  const since = new Date(Date.now() - 86400000).toISOString();
-  const { data: cached } = await db.from('audit_jobs').select('id, preview').eq('user_id', user.id).eq('url', url.href).eq('status', 'preview_ready').gte('created_at', since).limit(1);
-  if (cached?.[0]) return send({ ...cached[0].preview, job_id: cached[0].id });
-
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown';
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip + Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')));
-  const ipHash = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
-
-  // Insert first, then count, so parallel requests cannot slip past the cap.
-  const { data: job, error } = await db.from('audit_jobs').insert({ user_id: user.id, url: url.href, status: 'running', ip_hash: ipHash }).select('id').single();
-  if (error) return send({ error: 'Could not start the audit.' }, 500);
-  const count = async (col: string, val: string) => (await db.from('audit_jobs').select('id', { count: 'exact', head: true }).eq(col, val).neq('status', 'failed').gte('created_at', since)).count ?? 0;
-  const fail = async (message: string, status: number) => { await db.from('audit_jobs').update({ status: 'failed' }).eq('id', job.id); return send({ error: message }, status); };
-  if (await count('user_id', user.id) > 3) return fail('You have used your 3 free previews for today.', 429);
-  if (await count('ip_hash', ipHash) > 15) return fail('Too many previews from this network today.', 429);
+  const fail = async (message: string, status = 500) => {
+    if (db && jobId) {
+      try {
+        const { error } = await db.from('audit_jobs')
+          .update({ status: 'failed', status_at: new Date().toISOString() })
+          .eq('id', jobId);
+        if (error) console.error('Could not mark website audit failed:', error.message);
+      } catch (updateError) {
+        console.error('Could not mark website audit failed:', String(updateError));
+      }
+    }
+    return send({ error }, status);
+  };
 
   try {
+    stage = 'configuration';
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!supabaseUrl || !serviceKey) {
+      console.error('run-audit is missing Supabase server configuration.');
+      return send({ error: 'The audit service is not configured. Please contact support.' }, 503);
+    }
+    db = createClient(supabaseUrl, serviceKey);
+
+    stage = 'authentication';
+    const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? '';
+    if (!token) return send({ error: 'Sign in before running an audit.' }, 401);
+    const { data: authData, error: authError } = await db.auth.getUser(token);
+    if (authError || !authData?.user) return send({ error: 'Your sign-in has expired. Log in and try again.' }, 401);
+    const user = authData.user;
+
+    stage = 'input validation';
+    const body = await req.json().catch(() => null);
+    const rawUrl = typeof body?.url === 'string' ? body.url.trim() : '';
+    if (!rawUrl) return send({ error: 'Enter a full website address.' }, 400);
+    let url: URL;
+    try { url = new URL(rawUrl); } catch { return send({ error: 'Enter a full website address, including https://.' }, 400); }
+    const host = url.hostname.toLowerCase();
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password ||
+        !host.includes('.') || /^[\d.]+$/.test(host) || host.startsWith('[') ||
+        /\.(local|internal|localhost)$/.test(host) || url.href.length > 500) {
+      return send({ error: 'Enter a public website address.' }, 400);
+    }
+
+    stage = 'PageSpeed configuration';
+    apiKey = (Deno.env.get('PAGESPEED_API_KEY') ?? '').trim().replace(/^["']|["']$/g, '');
+    if (!apiKey) return send({ error: 'The PageSpeed audit service is not configured yet. Please contact support.' }, 503);
+
+    stage = 'cache lookup';
+    const since = new Date(Date.now() - 86400000).toISOString();
+    const { data: cached, error: cacheError } = await db.from('audit_jobs')
+      .select('id,preview').eq('user_id', user.id).eq('url', url.href)
+      .eq('status', 'preview_ready').gte('created_at', since).limit(1);
+    if (cacheError) throw cacheError;
+    if (cached?.[0]) return send({ ...(cached[0].preview ?? {}), job_id: cached[0].id });
+
+    stage = 'request tracking';
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown';
+    const ipHashBytes = await crypto.subtle.digest(
+      'SHA-256', new TextEncoder().encode(ip + serviceKey)
+    );
+    const ipHash = Array.from(new Uint8Array(ipHashBytes), b => b.toString(16).padStart(2, '0')).join('');
+
+    stage = 'create audit job';
+    const { data: job, error: insertError } = await db.from('audit_jobs')
+      .insert({ user_id: user.id, url: url.href, status: 'running', ip_hash: ipHash })
+      .select('id').single();
+    if (insertError || !job?.id) {
+      console.error('run-audit job insert failed:', insertError?.message ?? 'No job ID returned');
+      return send({ error: 'Could not start the audit. Please retry.' }, 500);
+    }
+    jobId = job.id;
+
+    stage = 'daily preview limits';
+    const count = async (column: string, value: string) => {
+      const result = await db.from('audit_jobs').select('id', { count: 'exact', head: true })
+        .eq(column, value).neq('status', 'failed').gte('created_at', since);
+      if (result.error) throw result.error;
+      return result.count ?? 0;
+    };
+    if (await count('user_id', user.id) > 3) return await fail('You have used your 3 free previews for today.', 429);
+    if (await count('ip_hash', ipHash) > 15) return await fail('Too many previews from this network today.', 429);
+
+    stage = 'PageSpeed request';
     const api = new URL('https://www.googleapis.com/pagespeedonline/v5/runPagespeed');
     api.searchParams.set('url', url.href);
-    api.searchParams.set('key', key);
+    api.searchParams.set('key', apiKey);
     api.searchParams.set('strategy', 'mobile');
-    for (const c of ['performance', 'seo', 'accessibility', 'best-practices']) api.searchParams.append('category', c);
-    const res = await fetch(api, { signal: AbortSignal.timeout(100000) });
-    if (!res.ok) return fail('Could not analyse that site. Check the address and try again.', 502);
-    const lh = (await res.json()).lighthouseResult;
+    for (const category of ['performance', 'seo', 'accessibility', 'best-practices']) {
+      api.searchParams.append('category', category);
+    }
+
+    let response: Response | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      response = await fetch(api, { signal: AbortSignal.timeout(85000) });
+      if (response.ok || ![429, 500, 502, 503, 504].includes(response.status) || attempt === 1) break;
+      console.warn('PageSpeed returned a temporary error; retrying once:', response.status);
+      await sleep(900);
+    }
+    if (!response) throw new Error('PageSpeed did not return a response.');
+    const responseText = await response.text();
+    if (!response.ok) {
+      console.error('PageSpeed API error:', response.status, responseText.replaceAll(apiKey, '[redacted]').slice(0, 900));
+      const why = /API_KEY_INVALID|API key not valid/i.test(responseText) ? 'The PageSpeed API key is not valid.'
+        : /SERVICE_DISABLED|has not been used|is disabled/i.test(responseText) ? 'The PageSpeed Insights API is not enabled for the configured Google project.'
+        : /API_KEY_(HTTP_REFERRER|IP_ADDRESS|SERVICE)_BLOCKED|are blocked/i.test(responseText) ? 'The PageSpeed API key restrictions block server requests.'
+        : response.status === 429 ? 'The PageSpeed service is rate-limiting requests. Please try again shortly.'
+        : response.status >= 500 ? 'The PageSpeed service is temporarily unavailable. Please try again shortly.'
+        : 'Google could not analyse that site. Check that its address opens publicly in a browser.';
+      return await fail(why + ' (code ' + response.status + ')', 502);
+    }
+
+    stage = 'parse PageSpeed response';
+    const payload = JSON.parse(responseText);
+    const lighthouse = payload?.lighthouseResult;
+    if (!lighthouse?.categories || !lighthouse?.audits) {
+      console.error('PageSpeed returned no Lighthouse result.');
+      return await fail('The PageSpeed service returned an incomplete audit. Please retry.', 502);
+    }
+
+    stage = 'build audit preview';
     const scores: Record<string, number> = {};
-    for (const c of Object.values<any>(lh.categories)) scores[c.title] = Math.round((c.score ?? 0) * 100);
-    const findings = Object.values<any>(lh.audits)
-      .filter((a) => a.score !== null && a.score < 0.9 && ['binary', 'numeric', 'metricSavings'].includes(a.scoreDisplayMode))
+    for (const category of Object.values<any>(lighthouse.categories)) {
+      scores[category.title] = Math.round((category.score ?? 0) * 100);
+    }
+    const findings = Object.values<any>(lighthouse.audits)
+      .filter(a => a.score !== null && a.score < 0.9 &&
+        ['binary', 'numeric', 'metricSavings'].includes(a.scoreDisplayMode))
       .sort((a, b) => a.score - b.score)
-      .map((a) => ({ title: a.title, value: a.displayValue ?? '', description: a.description, details: a.details ?? null }));
+      .map(a => ({
+        title: a.title,
+        value: a.displayValue ?? '',
+        description: a.description,
+        details: a.details ?? null
+      }));
     const values = Object.values(scores);
+    if (!values.length) return await fail('The website audit did not return category scores. Please retry.', 502);
     const preview = {
       url: url.href,
-      overall: Math.round(values.reduce((s, n) => s + n, 0) / values.length),
+      overall: Math.round(values.reduce((sum, score) => sum + score, 0) / values.length),
       scores,
       total: findings.length,
-      top: findings.slice(0, 3).map((f) => ({ title: f.title, value: f.value }))
+      top: findings.slice(0, 3).map(f => ({ title: f.title, value: f.value }))
     };
-    const raw = await db.from('audit_raw').insert({ job_id: job.id, findings });
-    if (raw.error) return fail('Could not save the audit.', 500);
-    await db.from('audit_jobs').update({ status: 'preview_ready', preview }).eq('id', job.id);
-    return send({ ...preview, job_id: job.id });
-  } catch {
-    return fail('The audit took too long or failed. Please try again.', 502);
+
+    stage = 'save findings';
+    const rawResult = await db.from('audit_raw').insert({ job_id: jobId, findings });
+    if (rawResult.error) throw rawResult.error;
+
+    stage = 'save audit preview';
+    const updateResult = await db.from('audit_jobs')
+      .update({ status: 'preview_ready', preview, status_at: new Date().toISOString() })
+      .eq('id', jobId);
+    if (updateResult.error) throw updateResult.error;
+
+    return send({ ...preview, job_id: jobId });
+  } catch (error) {
+    const message = String(error instanceof Error ? error.message : error).replaceAll(apiKey, '[redacted]');
+    console.error('run-audit failed at "' + stage + '":', message);
+    return await fail('The website audit failed during ' + stage + '. Your audit was not charged. Please try again.', 502);
   }
 });

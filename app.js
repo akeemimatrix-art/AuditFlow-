@@ -1,7 +1,7 @@
 // AuditFlow AI frontend. The Supabase publishable key is safe for browser use.
 // Use the one browser client initialized before app.js.
 const db = window.auditFlowSupabase || null;
-const APP_HOME = new URL("index.html", location.href).href;
+const APP_HOME = new URL("portal.html", location.href).href;
 const $ = (id) => document.getElementById(id);
 
 function setNotice(element, message, type = "info") {

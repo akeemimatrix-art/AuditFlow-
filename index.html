@@ -1,223 +1,98 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="theme-color" content="#080808"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<title>AuditFlow AI — Audit Engine Dashboard</title>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#080808">
+<meta name="description" content="AuditFlow helps you audit websites and codebases, understand what needs attention and turn findings into practical fixes.">
+<title>AuditFlow AI — Find what needs fixing</title>
 <link rel="icon" type="image/svg+xml" href="assets/auditflow-insect.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261227-15">
-</head><body class="app-viewport app-dashboard-viewport">
+<link rel="stylesheet" href="styles.css?v=20261227-16">
+</head>
+<body class="marketing-site">
 <a class="skip-link" href="#main-content">Skip to main content</a>
-<header class="topbar"><div class="topbar-inner">
-  <div class="brand-group">
-    <a class="brand" href="index.html#dashboard" aria-label="AuditFlow AI"><span class="brand-mark"><img src="assets/auditflow-insect.svg" alt=""></span><span class="brand-name">Audit<span class="brand-flow">Flow</span></span></a>
-  </div>
-  <form class="site-search" id="global-search-form" role="search" autocomplete="off">
-  <label class="visually-hidden" for="global-search-input">Find a page or tool</label>
-  <svg class="site-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"></circle><path d="m16.2 16.2 4.3 4.3"></path></svg>
-  <input id="global-search-input" type="search" aria-keyshortcuts="Slash Control+K Meta+K" placeholder="Find a page or tool…" aria-label="Find a page or tool" aria-controls="global-search-results" aria-expanded="false" aria-haspopup="listbox" aria-autocomplete="list" role="combobox" autocomplete="off">
-  <kbd aria-hidden="true">/</kbd>
-  <div class="site-search-results" id="global-search-results" role="listbox" hidden></div>
-</form>
-  
-  <div class="topbar-actions">
-    <span class="pill" id="credits" aria-live="polite">0 Credits</span>
-    <button class="btn btn-primary btn-add" id="add-credits" type="button">+ Add Credits</button>
-    <a class="icon-button account-button" href="settings.html" aria-label="Account and profile settings" title="Account">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
-    </a>
-    <button class="icon-button hamburger" id="menu-toggle" type="button" aria-label="Open navigation menu" aria-controls="site-drawer" aria-expanded="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-    </button>
+<header class="marketing-header"><div class="marketing-header-inner">
+  <a class="brand" href="index.html" aria-label="AuditFlow home"><span class="brand-mark"><img src="assets/auditflow-insect.svg" alt=""></span><span class="brand-name">Audit<span class="brand-flow">Flow</span></span></a>
+  <nav class="marketing-nav" aria-label="Main navigation">
+    <details class="marketing-nav-group"><summary>Audits <span aria-hidden="true">⌄</span></summary><div class="marketing-nav-panel">
+      <a href="portal.html?focus=website#explore"><strong>Website audit</strong><span>Review a live website.</span></a>
+      <a href="portal.html?focus=code#explore"><strong>Codebase audit</strong><span>Upload a ZIP or source file.</span></a>
+    </div></details>
+    <a href="#report-format">Reports</a><a href="pricing.html">Pricing</a><a href="templates.html">Templates Studio</a>
+  </nav>
+  <div class="marketing-header-actions"><a class="marketing-login" href="login.html">Log in</a><a class="marketing-portal-link" href="portal.html#dashboard">Client portal <span aria-hidden="true">↗</span></a>
+    <details class="marketing-mobile-menu"><summary aria-label="Open menu"><span></span><span></span><span></span></summary><div class="marketing-mobile-panel">
+      <a href="portal.html?focus=website#explore">Website audit</a><a href="portal.html?focus=code#explore">Codebase audit</a><a href="#report-format">Reports</a><a href="pricing.html">Pricing</a><a href="templates.html">Templates Studio</a><a href="login.html">Log in</a><a href="portal.html#dashboard">Client portal</a>
+    </div></details>
   </div>
 </div></header>
-<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
-<aside class="nav-drawer" id="site-drawer" role="dialog" aria-label="Main navigation" aria-hidden="true" hidden>
-  <div class="drawer-head"><div class="drawer-title">Menu</div><button class="icon-button drawer-close" id="drawer-close" type="button" aria-label="Close navigation menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-<nav class="drawer-links" aria-label="Main navigation">
-  <section class="nav-group" data-nav-group="dashboard">
-    <button class="nav-group-toggle" type="button" data-nav-group-toggle="dashboard" aria-expanded="true" aria-controls="dashboard-nav-submenu">
-      <span class="nav-group-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v11h13V9M9 21v-6h6v6"/></svg><span>Dashboard</span></span>
-      <svg class="nav-group-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-    </button>
-    <div class="nav-submenu" id="dashboard-nav-submenu">
-      <a href="index.html#dashboard" data-nav="dashboard" data-drawer-link>Overview</a>
-      <a href="index.html#explore" data-nav="explore" data-drawer-link>Explore</a>
-      <a href="index.html?focus=website#explore" data-nav="website" data-drawer-link>Website audit</a>
-      <a href="index.html?focus=code#explore" data-nav="code" data-drawer-link>Codebase audit</a>
-      <a href="index.html?focus=report#dashboard" data-nav="report" data-drawer-link>Full reports</a>
-      <a href="index.html#history" data-nav="history" data-drawer-link>Audit history</a>
-    </div>
-  </section>
-  <section class="nav-group" data-nav-group="templates">
-    <button class="nav-group-toggle" type="button" data-nav-group-toggle="templates" aria-expanded="false" aria-controls="templates-nav-submenu">
-      <span class="nav-group-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Templates</span></span>
-      <svg class="nav-group-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-    </button>
-    <div class="nav-submenu" id="templates-nav-submenu" hidden>
-      <a href="templates.html" data-nav="templates" data-drawer-link>Open Templates Studio</a>
-    </div>
-  </section>
-  <section class="nav-group" data-nav-group="plan">
-    <button class="nav-group-toggle" type="button" data-nav-group-toggle="plan" aria-expanded="false" aria-controls="plan-nav-submenu">
-      <span class="nav-group-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Plan</span></span>
-      <svg class="nav-group-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-    </button>
-    <div class="nav-submenu" id="plan-nav-submenu" hidden>
-      <a href="pricing.html#free-plan" data-nav="plans" data-drawer-link>Free plan</a>
-      <a href="index.html?focus=website&amp;from=plan#explore" data-nav="plan-website" data-drawer-link>Start URL audit</a>
-      <a href="index.html?focus=code&amp;from=plan#explore" data-nav="plan-code" data-drawer-link>Upload ZIP or file · 2 MB</a>
-    </div>
-  </section>
-  <section class="nav-group" data-nav-group="account">
-    <button class="nav-group-toggle" type="button" data-nav-group-toggle="account" aria-expanded="false" aria-controls="account-nav-submenu">
-      <span class="nav-group-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>Account</span></span>
-      <svg class="nav-group-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-    </button>
-    <div class="nav-submenu" id="account-nav-submenu" hidden>
-      <a href="login.html" data-nav="login" data-drawer-link>Log in</a>
-      <a href="signup.html" data-nav="signup" data-drawer-link>Create account</a>
-      <a href="settings.html" data-nav="settings" data-drawer-link>Profile &amp; settings</a>
-      <a href="credits.html" data-nav="credits" data-drawer-link>Buy credits</a>
-    </div>
-  </section>
-  <section class="nav-group" data-nav-group="help">
-    <button class="nav-group-toggle" type="button" data-nav-group-toggle="help" aria-expanded="false" aria-controls="help-nav-submenu">
-      <span class="nav-group-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.3 1.7c-.9.9-1.8 1.1-1.8 2.8M12 17h.01"/></svg><span>Help</span></span>
-      <svg class="nav-group-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-    </button>
-    <div class="nav-submenu" id="help-nav-submenu" hidden>
-      <a href="index.html#docs" data-nav="docs" data-drawer-link>Documentation</a>
-    </div>
-  </section>
-</nav>
-</aside>
-<main class="app-shell dashboard-shell" id="main-content" tabindex="-1">
-  <section id="dashboard" class="page dashboard-home" aria-labelledby="dashboard-title">
-    <div class="page-header dashboard-page-intro">
-      <h1 id="dashboard-title">Dashboard</h1>
-      <p class="subtitle">Your audits, findings and project activity</p>
-    </div>
-
-    <div class="top-row">
-      <div class="credits-card" aria-live="polite">
-        <span class="credits-number" id="dashboard-credits-number">0</span>
-        <span class="credits-label">Credits left</span>
-      </div>
-      <a class="btn btn-primary-sm" href="credits.html">+ Add Credits</a>
-    </div>
-
-    <p id="credits-message" class="notice dashboard-notice" role="status"></p>
-
-    <section class="card action-card" aria-label="Quick action">
-      <div class="action-content">
-        <div class="icon-circle" aria-hidden="true"><span>&lt;/&gt;</span></div>
-        <div class="action-copy">
-          <p class="label">Quick action</p>
-          <h3>Audit codebase</h3>
-          <p class="desc">Upload a project ZIP or source file</p>
-        </div>
-      </div>
-      <a class="btn btn-primary" href="index.html?focus=code#explore">Start</a>
-    </section>
-
-    <section class="dashboard-findings" aria-label="Your findings">
-      <div id="findings-slot" class="findings-slot" aria-label="Choose an audit to unlock or delete its full report"></div>
-    </section>
-
-    <div class="stats stats-grid dashboard-stats">
-      <article class="card stat-card">
-        <p class="stat-label">Total Audits</p>
-        <p class="stat-value" id="total-audits">0</p>
-      </article>
-      <article class="card stat-card">
-        <p class="stat-label">Average Score</p>
-        <p class="stat-value" id="average-score">—</p>
-      </article>
-    </div>
-
-    <section class="recent-section">
-      <div class="section-title-row">
-        <div><span class="eyebrow">Your workspace</span><h2>Recent audits</h2></div>
-        <a class="text-link" href="index.html#history">View all</a>
-      </div>
-      <div class="audit-list" id="recent-audits" aria-busy="true" aria-live="polite" aria-relevant="additions text">
-        <div class="skeleton-list" role="status" aria-label="Loading recent audits">
-          <span class="visually-hidden">Loading recent audits</span>
-          <div class="skeleton-audit-row"><i></i><span><b></b><b></b></span></div>
-          <div class="skeleton-audit-row"><i></i><span><b></b><b></b></span></div>
-          <div class="skeleton-audit-row"><i></i><span><b></b><b></b></span></div>
-        </div>
-      </div>
-    </section>
-  </section>
-
-  <section id="explore" class="page explore-page" hidden>
-    <section class="explore-hero" aria-labelledby="explore-hero-title">
-      <p class="hero-brand">AuditFlow AI</p>
-      <h1 id="explore-hero-title">Clarity for every release.</h1>
-      <p class="hero-desc">Find what needs attention. Get a prioritized plan to fix it.</p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#audit-form">Start an audit</a>
-        <a class="btn btn-secondary" href="#audit-tools">Explore tools</a>
-      </div>
-    </section>
-
-    <div class="page-intro explore-page-intro">
-      <h2>Analyze and audit</h2>
-      <p class="page-subtitle">Choose a website or codebase to review.</p>
-    </div>
-
-    <section class="audit-tools-grid" id="audit-tools" aria-label="Audit tools">
-      <div class="audit-tool-panel website-tool-panel">
-        <form class="card audit-card" id="audit-form">
-          <div class="card-head"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3M8 10.8h5.6M10.8 8v5.6"/></svg></span><div><span class="card-label">Website audit</span><h2>Analyze URL</h2></div></div>
-          <div class="field"><label for="audit-url">Website address</label><input id="audit-url" type="url" placeholder="https://example.com" required></div>
-          <button class="btn btn-primary btn-block audit-submit" type="submit">Run website audit</button>
-          <p id="audit-message" class="notice" role="status"></p>
-        </form>
-        <div id="audit-result" class="audit-result-panel" aria-live="polite" aria-atomic="false"></div>
-      </div>
-      <div class="audit-tool-panel codebase-tool-panel" id="codebase-slot" aria-label="Codebase audit"></div>
-    </section>
-  </section>
-
-  <section id="history" class="page" hidden>
-    <div class="page-intro"><h1>Audit History</h1><p class="page-subtitle">Browse your completed website and codebase audits.</p></div>
-    <div class="audit-list" id="history-audits" aria-busy="true" aria-live="polite" aria-relevant="additions text">
-      <div class="skeleton-list" role="status" aria-label="Loading audit history">
-        <span class="visually-hidden">Loading audit history</span>
-        <div class="skeleton-audit-row"><i></i><span><b></b><b></b></span></div>
-        <div class="skeleton-audit-row"><i></i><span><b></b><b></b></span></div>
-        <div class="skeleton-audit-row"><i></i><span><b></b><b></b></span></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="docs" class="page" hidden>
-    <div class="page-intro"><h1>Documentation</h1><p class="page-subtitle">Learn how previews, full reports and credits work.</p></div>
-    <div class="docs-link-grid">
-      <a class="docs-link-card" href="index.html?focus=website#explore"><strong>Website audit</strong><span>Check performance, SEO and user experience.</span></a>
-      <a class="docs-link-card" href="index.html?focus=code#explore"><strong>Codebase audit</strong><span>Upload a ZIP and scan source files.</span></a>
-      <a class="docs-link-card" href="index.html?focus=report#dashboard"><strong>Full reports</strong><span>Unlock action plans and IDE prompts.</span></a>
-      <a class="docs-link-card" href="credits.html"><strong>Credits</strong><span>Buy one-time audit credits.</span></a>
-      <a class="docs-link-card" href="pricing.html"><strong>Subscription plans</strong><span>Compare Free, Plus and Pro.</span></a>
-      <a class="docs-link-card" href="settings.html"><strong>Account settings</strong><span>Manage your profile and preferences.</span></a>
-    </div>
-  </section>
+<main id="main-content">
+<section class="marketing-hero"><div class="marketing-hero-inner">
+  <div class="marketing-hero-copy"><p class="marketing-eyebrow">WEBSITE AND CODEBASE AUDITS</p>
+    <h1>Find what needs fixing.<br><span>Know what to do next.</span></h1>
+    <p class="marketing-hero-text">Audit websites and codebases, understand the issues that matter, and get practical guidance for fixing them.</p>
+    <div class="marketing-hero-actions"><a class="marketing-button-yellow" href="portal.html?focus=website#explore">Audit a website <span aria-hidden="true">→</span></a><a class="marketing-button-outline" href="portal.html?focus=code#explore">Audit a codebase</a></div>
+    <p class="marketing-hero-footnote">Website · Codebase · Full reports · Templates Studio</p>
+  </div>
+  <aside class="marketing-report-preview" aria-label="Illustrative audit report layout">
+    <div class="marketing-preview-top"><div><span class="marketing-preview-kicker">AUDITFLOW REPORT</span><h2>Findings at a glance</h2></div><span class="marketing-preview-status"><i></i> Report preview</span></div>
+    <div class="marketing-preview-summary"><span class="marketing-preview-symbol" aria-hidden="true">⌁</span><div><strong>From audit to action</strong><p>Clear findings, locations and recommended next steps.</p></div></div>
+    <div class="marketing-preview-list">
+      <div><span class="preview-index">01</span><span><strong>Overview</strong><small>Scores and category breakdown</small></span><b>↗</b></div>
+      <div><span class="preview-index">02</span><span><strong>Findings</strong><small>What needs attention and why</small></span><b>↗</b></div>
+      <div><span class="preview-index">03</span><span><strong>Priorities</strong><small>What to address first</small></span><b>↗</b></div>
+      <div><span class="preview-index">04</span><span><strong>Fix guidance</strong><small>Practical implementation steps</small></span><b>↗</b></div>
+    </div><p class="marketing-preview-caption">Illustrative report structure — not a live audit result.</p>
+  </aside>
+</div></section>
+<section class="marketing-proof-strip" aria-label="AuditFlow capabilities"><div><b>01</b><span>Audit a live website</span></div><div><b>02</b><span>Scan a codebase</span></div><div><b>03</b><span>Review full reports</span></div><div><b>04</b><span>Restyle project ZIPs</span></div></section>
+<section class="marketing-section" id="audits"><div class="marketing-section-heading"><p class="marketing-eyebrow">START WITH WHAT YOU HAVE</p><h2>Two ways to run an audit.</h2><p>Choose the input that matches the work in front of you. Your audit tools and reports live in one workspace.</p></div>
+  <div class="marketing-audit-grid">
+    <article class="marketing-audit-card"><div class="marketing-card-topline"><span class="marketing-card-number">01</span><span class="marketing-card-icon">↗</span></div><p class="marketing-card-kicker">A PUBLIC URL</p><h3>Website audit</h3><p>Enter a website address and review key quality signals, identify findings and understand where improvements are needed.</p><a href="portal.html?focus=website#explore">Start a website audit <span aria-hidden="true">→</span></a></article>
+    <article class="marketing-audit-card"><div class="marketing-card-topline"><span class="marketing-card-number">02</span><span class="marketing-card-icon">{ }</span></div><p class="marketing-card-kicker">A ZIP OR SOURCE FILE</p><h3>Codebase audit</h3><p>Upload a project ZIP or supported source file to inspect code patterns and surface issues that need attention.</p><a href="portal.html?focus=code#explore">Start a codebase audit <span aria-hidden="true">→</span></a></article>
+  </div>
+</section>
+<section class="marketing-section marketing-report-section" id="report-format"><div class="marketing-section-heading"><p class="marketing-eyebrow">THE REPORT</p><h2>Not just a score.<br><span>A practical way forward.</span></h2><p>AuditFlow organizes findings so you can understand the issue, see what deserves attention first and move towards a fix.</p></div>
+  <div class="marketing-report-grid">
+    <article><span>01 / OVERVIEW</span><h3>See the state of the project</h3><p>Review the overall result and the category-level picture before diving into individual findings.</p></article>
+    <article><span>02 / FINDINGS</span><h3>Understand what was found</h3><p>Read the issue details and why each finding matters, rather than relying on an unexplained score.</p></article>
+    <article><span>03 / PRIORITIES</span><h3>Know what to tackle first</h3><p>Use the prioritized roadmap to focus attention on the most important improvements.</p></article>
+    <article><span>04 / FIX GUIDANCE</span><h3>Move from insight to action</h3><p>Use implementation guidance and available IDE prompts to help work through the recommended fixes.</p></article>
+  </div>
+</section>
+<section class="marketing-process-section" id="how-it-works"><div class="marketing-process-inner">
+  <div class="marketing-section-heading"><p class="marketing-eyebrow">HOW IT WORKS</p><h2>From first scan<br>to the next step.</h2><p>Start with a URL or code file, then use the report to decide what to do next.</p><a class="marketing-text-link" href="portal.html#dashboard">Open the client portal →</a></div>
+  <ol class="marketing-steps">
+    <li><b>01</b><div><h3>Choose your audit</h3><p>Start with a website URL or a codebase upload.</p></div></li>
+    <li><b>02</b><div><h3>Run the analysis</h3><p>AuditFlow scans the selected input and prepares findings.</p></div></li>
+    <li><b>03</b><div><h3>Review your preview</h3><p>Check the initial result before unlocking the full report.</p></div></li>
+    <li><b>04</b><div><h3>Unlock the full report</h3><p>Use an audit credit to access the expanded findings and fix plan.</p></div></li>
+    <li><b>05</b><div><h3>Work through the fixes</h3><p>Use the recommendations in your workflow and keep your audits in the portal.</p></div></li>
+  </ol>
+</div></section>
+<section class="marketing-section marketing-template-section"><div class="marketing-template-panel"><div><p class="marketing-eyebrow">TEMPLATES STUDIO</p><h2>Give a project a fresh look.</h2><p>Upload a project ZIP, preview a visual style and download a separately generated restyled copy. Your original archive is not overwritten.</p><a class="marketing-button-yellow" href="templates.html">Explore Templates Studio →</a></div>
+  <div class="marketing-template-art" aria-hidden="true"><div class="template-art-window"><div class="template-art-top"><i></i><i></i><i></i></div><div class="template-art-line short"></div><div class="template-art-line"></div><div class="template-art-block"></div><div class="template-art-button"></div></div></div>
+</div></section>
+<section class="marketing-pricing-section" id="pricing"><div class="marketing-pricing-inner">
+  <div class="marketing-section-heading"><p class="marketing-eyebrow">PLANS AND CREDITS</p><h2>Start with a preview.<br><span>Unlock the full picture.</span></h2><p>Try the preview experience, then use credits when you are ready to open a full audit report. Available plan limits are shown in your account.</p></div>
+  <div class="marketing-pricing-card"><div><span>GET STARTED</span><h3>Free previews</h3><p>Explore audit results before deciding to unlock a full report.</p></div><hr><div><span>WHEN YOU NEED MORE</span><h3>One-time credit packs</h3><p>One credit unlocks one full audit report. Purchased credits do not expire.</p></div><a class="marketing-button-yellow" href="pricing.html">View plans and credit options →</a><p class="marketing-pricing-note">Subscription plan details and currently available purchase options are shown on the pricing page.</p></div>
+</div></section>
+<section class="marketing-faq-section" id="questions"><div class="marketing-section-heading"><p class="marketing-eyebrow">QUESTIONS</p><h2>Before you start.</h2></div>
+  <div class="marketing-faq-list">
+    <details><summary>What can I audit with AuditFlow?</summary><p>You can run a website audit using a URL or a codebase audit using a supported ZIP or source-file upload.</p></details>
+    <details><summary>What happens after I run an audit?</summary><p>You can review the available preview in your workspace. Unlocking the full report makes the expanded findings and fix guidance available.</p></details>
+    <details><summary>How do audit credits work?</summary><p>One credit unlocks one full audit report. One-time credit packs are separate from subscription plan information.</p></details>
+    <details><summary>Will Templates Studio overwrite my original ZIP?</summary><p>No. Templates Studio generates a separate restyled archive. Your original upload is kept unchanged.</p></details>
+    <details><summary>Where can I find previous audits?</summary><p>Sign in to the Client portal to review saved audit activity and open reports associated with your account.</p></details>
+  </div>
+</section>
+<section class="marketing-final-cta"><p class="marketing-eyebrow">AUDITFLOW AI</p><h2>Find what needs fixing.<br><span>Take the next step.</span></h2><div><a class="marketing-button-yellow" href="portal.html?focus=website#explore">Run an audit →</a><a class="marketing-button-outline" href="portal.html#dashboard">Open client portal</a></div></section>
 </main>
-<nav class="bottom-nav" aria-label="Main navigation">
-  <a href="index.html#dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v12h13V9M9 21v-6h6v6"/></svg><span>Home</span></a>
-  <a href="index.html#explore" data-nav="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.5 5-5 2.5 2.5-5z"/></svg><span>Explore</span></a>
-  <a href="index.html#history" data-nav="history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Activity</span></a>
-  <a href="settings.html" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>Profile</span></a>
-</nav><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.121.0'"></script>
-<script src="supabase-client.js?v=20261227-1"></script>
-<script src="app.js?v=20261227-8"></script>
-<script src="ui-behavior.js"></script>
-<script src="site-search.js?v=20261227-8"></script>
-<script src="code-audit.js?v=20261227-11"></script>
-<script>navCurrent("dashboard");</script>
+<footer class="marketing-footer"><div class="marketing-footer-main">
+  <div class="marketing-footer-brand"><a class="brand" href="index.html"><span class="brand-mark"><img src="assets/auditflow-insect.svg" alt=""></span><span class="brand-name">Audit<span class="brand-flow">Flow</span></span></a><p>Website and codebase audits with practical findings and clear next steps.</p></div>
+  <div><h3>Audits</h3><a href="portal.html?focus=website#explore">Website audit</a><a href="portal.html?focus=code#explore">Codebase audit</a><a href="#report-format">Reports</a></div>
+  <div><h3>Explore</h3><a href="templates.html">Templates Studio</a><a href="pricing.html">Plans and credits</a><a href="portal.html#history">Audit history</a></div>
+  <div><h3>Account</h3><a href="login.html">Log in</a><a href="signup.html">Create account</a><a href="portal.html#dashboard">Client portal</a></div>
+</div><div class="marketing-footer-bottom"><span>© 2026 AuditFlow AI</span><a href="settings.html">Account settings</a></div></footer>
 </body></html>

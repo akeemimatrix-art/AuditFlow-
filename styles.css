@@ -2622,3 +2622,115 @@ input, select, textarea {
     color: #C4B5FD;
   }
 }
+
+
+/* Fixed app frame: header and tab bar stay put; the main region owns scrolling. */
+html { height: 100%; }
+body.app-viewport {
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+}
+body.app-viewport > .topbar {
+  position: relative;
+  top: auto;
+  z-index: 40;
+  flex: 0 0 auto;
+  width: 100%;
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+body.app-viewport > .topbar .topbar-inner {
+  padding-top: max(10px, env(safe-area-inset-top));
+}
+body.app-viewport > .app-shell,
+body.app-viewport > .checkout-shell,
+body.app-viewport > .templates-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+body.app-viewport > .app-shell {
+  padding-bottom: max(22px, env(safe-area-inset-bottom)) !important;
+}
+body.app-viewport > .checkout-shell {
+  padding-bottom: max(22px, env(safe-area-inset-bottom));
+}
+body.app-viewport > .templates-shell {
+  padding-bottom: max(22px, env(safe-area-inset-bottom));
+}
+body.app-viewport > .bottom-nav {
+  position: relative;
+  inset: auto;
+  z-index: 20;
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: calc(58px + env(safe-area-inset-bottom));
+  padding-top: 5px;
+  padding-bottom: max(5px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: rgba(255,255,255,.94);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+body.app-viewport > .bottom-nav a {
+  min-height: 46px;
+  padding: 4px 8px;
+}
+body.app-viewport > .bottom-nav svg {
+  width: 18px;
+  height: 18px;
+}
+body.app-viewport .app-shell.dashboard-shell { padding-top: 20px; }
+body.app-viewport .checkout-shell { padding-top: 22px; }
+body.app-viewport .templates-shell { width: min(1120px,100%); }
+body.app-viewport * { -webkit-tap-highlight-color: transparent; }
+
+/* A focused field scrolls inside the center pane, never the document. */
+body.app-viewport input,
+body.app-viewport select,
+body.app-viewport textarea,
+body.app-viewport [contenteditable="true"] {
+  scroll-margin-top: 18px;
+  scroll-margin-bottom: 24px;
+}
+@media (max-width: 720px) {
+  body.app-viewport > .topbar .topbar-inner {
+    padding-bottom: 9px;
+    row-gap: 7px;
+  }
+  body.app-viewport > .app-shell,
+  body.app-viewport > .checkout-shell,
+  body.app-viewport > .templates-shell {
+    scrollbar-width: none;
+  }
+  body.app-viewport > .app-shell::-webkit-scrollbar,
+  body.app-viewport > .checkout-shell::-webkit-scrollbar,
+  body.app-viewport > .templates-shell::-webkit-scrollbar {
+    display: none;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  body.app-viewport > .bottom-nav {
+    border-top-color: #3F3F46;
+    background: rgba(28,28,30,.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.app-viewport > .app-shell,
+  body.app-viewport > .checkout-shell,
+  body.app-viewport > .templates-shell {
+    scroll-behavior: auto !important;
+  }
+}

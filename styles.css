@@ -2210,8 +2210,8 @@ input:focus, select:focus, textarea:focus {
   background: #f5f3ff;
 }
 .preview-label { color: #8b5cf6; }
-.preview-heading { margin: 0; color: #111827; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
-.preview-body { margin: 0; color: #6b7280; font-size: 14px; line-height: 1.45; }
+.preview-heading { margin: 0; color: inherit; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.preview-body { margin: 0; color: inherit; opacity: .78; font-size: 14px; line-height: 1.45; }
 .preview-button {
   display: inline-flex;
   min-height: 30px;
@@ -2301,7 +2301,7 @@ input:focus, select:focus, textarea:focus {
     border-color: #52525b; background: #303036; color: #f3f4f6;
   }
   .look-panel .preview-card { border-color: var(--line); }
-  .preview-heading { color: #111827; }
-  .preview-body { color: #52525b; }
+  .preview-heading { color: inherit; }
+  .preview-body { color: inherit; opacity: .78; }
   .drawer-footer a, .templates-footer a { color: #a1a1aa; }
 }

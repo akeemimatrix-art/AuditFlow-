@@ -347,10 +347,58 @@
       });
     }
     add(out, "p", `${Number(data.total) || 0} finding types detected. Unlock the full report to see evidence and remediation.`, "code-preview-footnote");
+    if (data.job_id) {
+      const unlockButton = add(out, "button", "Unlock full report · 1 credit", "btn btn-primary btn-block code-preview-unlock");
+      unlockButton.type = "button";
+      unlockButton.addEventListener("click", async () => {
+        if (!await signedIn()) {
+          updateMessage("code-message", "Log in before unlocking this report.", "error");
+          return;
+        }
+        unlockButton.disabled = true;
+        unlockButton.textContent = "Generating full report…";
+        updateMessage("code-message", "Unlocking the saved codebase audit. One credit is reserved and returned automatically if saving fails.");
+        try {
+          const { data: report, error } = await client.functions.invoke("unlock-audit", { body: { job_id: data.job_id } });
+          if (error) {
+            updateMessage("code-message", await errorMessage(error, "Could not generate this report. Please retry."), "error");
+            return;
+          }
+          if (!report || typeof report.summary !== "string" || !Array.isArray(report.roadmap)) {
+            updateMessage("code-message", report?.error || "The report response was incomplete. Please retry.", "error");
+            return;
+          }
+          renderFullReport(report, out);
+          downloads(out, report, data.url || "Codebase audit");
+          updateMessage("code-message",
+            report.report_mode === "evidence-based"
+              ? "Full report ready. It was built from the saved audit evidence."
+              : "Full report generated successfully.",
+            "success"
+          );
+          const { data: userResult } = await client.auth.getUser();
+          if (userResult?.user) {
+            const { data: profile } = await client.from("profiles").select("credits").eq("id", userResult.user.id).maybeSingle();
+            if (profile) window.updateAuditFlowCredits?.(profile.credits);
+          }
+          await list(true);
+        } catch (error) {
+          console.error("Direct codebase report unlock failed", error);
+          updateMessage("code-message", error?.message || "Could not generate this report. Please retry.", "error");
+        } finally {
+          if (unlockButton.isConnected) {
+            unlockButton.disabled = false;
+            unlockButton.textContent = "Unlock full report · 1 credit";
+          }
+        }
+      });
+    } else {
+      add(out, "p", "The scan did not return a saved report ID. Please run the audit again.", "notice notice-error");
+    }
   };
 
-  const renderFullReport = data => {
-    const out = $("report-result");
+  const renderFullReport = (data, target = $("report-result")) => {
+    const out = target;
     out.replaceChildren();
     const summary = add(out, "section", "", "full-report-summary");
     add(summary, "h3", "Executive summary", "report-section-heading");

@@ -3887,3 +3887,53 @@ td { border-color: #303030 !important; color: #D4D4D4 !important; }
   outline: 3px solid #FFC72C;
   outline-offset: 3px;
 }
+
+ 
+/* Native label-based project picker. Keep the actual file input focusable and label-associated. */
+.code-audit-card .zip-upload-dropzone {
+  display: flex;
+  position: relative;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.code-audit-card .zip-drop-input {
+  position: absolute !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0,0,0,0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  pointer-events: auto !important;
+}
+.code-audit-card .zip-upload-dropzone:focus-within {
+  outline: 3px solid #FFC72C !important;
+  outline-offset: 3px !important;
+  border-color: #FFC72C !important;
+}
+.code-audit-card .zip-choose-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 5px;
+  padding: 0 16px;
+  border: 1px solid #FFC72C;
+  border-radius: 8px;
+  background: #FFC72C;
+  color: #111111;
+  font: 650 13px/1 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+.code-audit-card .zip-upload-dropzone:hover .zip-choose-button {
+  background: #FFD85D;
+  border-color: #FFD85D;
+}

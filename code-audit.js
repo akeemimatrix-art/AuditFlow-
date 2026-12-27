@@ -18,18 +18,17 @@
       </div>
       <p class="card-desc">Project ZIP or one source file · Free plan: 2 MB</p>
       <div class="field code-upload-field">
-        <div class="zip-upload-dropzone" id="code-upload-dropzone" role="group" aria-label="Project file upload">
+        <label class="zip-upload-dropzone" id="code-upload-dropzone" for="code-zip">
           <span class="zip-upload-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13A1.5 1.5 0 0 0 20 18.5v-2"/></svg>
           </span>
           <strong id="code-upload-title">Choose a project file</strong>
           <span class="zip-upload-hint" id="code-upload-hint">Tap to browse or drag a file here</span>
-          <button class="zip-choose-button" id="code-browse" type="button">Browse files</button>
+          <span class="zip-choose-button" aria-hidden="true">Browse files</span>
           <span class="zip-file-name" id="code-upload-filename">No file selected</span>
           <span class="zip-upload-plan" id="code-upload-plan">Free plan · Up to 2 MB</span>
-          <label class="visually-hidden" for="code-zip">Choose one project ZIP or source file</label>
-          <input id="code-zip" class="code-zip-input zip-drop-input" type="file" accept=".zip,application/zip,application/x-zip-compressed,.js,.jsx,.ts,.tsx,.mjs,.cjs,.py,.php,.rb,.go,.java,.kt,.swift,.dart,.cs,.rs,.sql,.html,.css,.scss,.vue,.svelte,.json,.yaml,.yml,.toml,.txt,text/plain" aria-label="Choose one project ZIP or source file" aria-describedby="code-upload-hint code-upload-plan code-upload-filename" tabindex="-1">
-        </div>
+          <input id="code-zip" class="code-zip-input zip-drop-input" type="file" accept=".zip,application/zip,application/x-zip-compressed,.js,.jsx,.ts,.tsx,.mjs,.cjs,.py,.php,.rb,.go,.java,.kt,.swift,.dart,.cs,.rs,.sql,.html,.css,.scss,.vue,.svelte,.json,.yaml,.yml,.toml,.txt,text/plain" aria-label="Choose one project ZIP or source file" aria-describedby="code-upload-hint code-upload-plan code-upload-filename" required>
+        </label>
       </div>
       <button class="btn btn-primary btn-block" id="code-submit" type="submit">Audit codebase</button>
       <p id="code-message" class="notice" role="status" aria-live="polite"></p>
@@ -157,19 +156,10 @@
   client.auth.onAuthStateChange(() => { refreshUploadPlan(); });
 
   const uploadZone = $("code-upload-dropzone");
-  const browseButton = $("code-browse");
   $("repair").disabled = true;
   updateUploadDisplay();
-
-  // Open the native file chooser from a direct user click (works on desktop and mobile).
-  browseButton?.addEventListener("click", event => {
-    event.preventDefault();
-    zipInput.click();
-  });
-  uploadZone?.addEventListener("click", event => {
-    if (event.target?.closest?.("#code-browse")) return;
-    zipInput.click();
-  });
+  // The entire upload panel is a native label for the file input.
+  // The browser opens its file picker directly from the user's tap or click.
 
   zipInput.addEventListener("change", () => {
     const file = zipInput.files?.[0];

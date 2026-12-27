@@ -232,6 +232,7 @@ async function deleteSavedAudit(jobId, button) {
 function renderHistoryAudits(audits) {
   const target = $("history-audits");
   if (!target) return;
+  target.setAttribute("aria-busy", "false");
   if (!audits.length) {
     target.innerHTML = '<div class="card empty-state">No saved audits yet. Run an audit from the Dashboard to see it here.</div>';
     return;
@@ -248,6 +249,7 @@ function renderHistoryAudits(audits) {
 function renderRecentAudits(audits) {
   const target = $("recent-audits");
   if (!target) return;
+  target.setAttribute("aria-busy", "false");
   if (audits.length) {
     target.innerHTML = audits.map((audit) => {
       const score = Number.isFinite(Number(audit.preview?.overall)) ? Number(audit.preview.overall) : null;

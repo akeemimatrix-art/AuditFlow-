@@ -224,20 +224,26 @@ Deno.serve(async (req) => {
     if (!apiKey) return send({ error: 'Payments are not set up yet.' }, 503);
     const [creditResult, planResult] = await Promise.all([
       db.from('payment_orders').select('*').eq('user_id', user.id).eq('status', 'pending')
-        .order('created_at', { ascending: false }).limit(50),
+        .order('created_at', { ascending: false }).limit(20),
       db.from('plan_orders').select('*').eq('user_id', user.id).eq('status', 'pending')
-        .order('created_at', { ascending: false }).limit(50)
+        .order('created_at', { ascending: false }).limit(20)
     ]);
     if (creditResult.error || planResult.error) return send({ error: 'Could not check your pending payments. Please retry.' }, 500);
-    let added = 0;
-    const activated: string[] = [];
-    for (const order of creditResult.data ?? []) {
-      if (await settleOrder(db, order, 'credit', apiKey)) added += Number(order.credits);
-    }
-    for (const order of planResult.data ?? []) {
-      if (await settleOrder(db, order, 'plan', apiKey)) activated.push(String(order.plan).toUpperCase());
-    }
-    return send({ added, activated, checked: (creditResult.data?.length ?? 0) + (planResult.data?.length ?? 0) });
+
+    // Reconcile pending orders concurrently so a customer's earlier payments are not
+    // blocked behind a slow status lookup for another reference.
+    const creditOrders = creditResult.data ?? [];
+    const planOrders = planResult.data ?? [];
+    const [creditResults, planResults] = await Promise.all([
+      Promise.all(creditOrders.map(order => settleOrder(db, order, 'credit', apiKey))),
+      Promise.all(planOrders.map(order => settleOrder(db, order, 'plan', apiKey)))
+    ]);
+    const added = creditOrders.reduce((sum, order, index) =>
+      sum + (creditResults[index] ? Number(order.credits) : 0), 0);
+    const activated = planOrders
+      .filter((order, index) => planResults[index])
+      .map(order => String(order.plan).toUpperCase());
+    return send({ added, activated, checked: creditOrders.length + planOrders.length });
   }
 
   const plan = String(body.plan ?? '').toLowerCase();

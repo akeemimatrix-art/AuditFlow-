@@ -4,7 +4,8 @@ const API = 'https://obpay.online/api/public/v1';
 const FX_API = 'https://v6.exchangerate-api.com/v6/latest/USD';
 const SITE = 'https://auditflow-ntx3.onrender.com/credits.html?payment=return';
 const CREDIT_USD = Number(Deno.env.get('CREDIT_PRICE_USD') ?? '9');
-const API_ACCESS_USD: Record<number, number> = { 30: 9, 90: 24, 365: 79 }; // Initial USD prices; adjust before launch if desired.\nconst PLAN_USD: Record<string, Record<string, number>> = {
+const API_ACCESS_USD: Record<number, number> = { 30: 9, 90: 24, 365: 79 }; // Initial USD prices; adjust before launch if desired.
+const PLAN_USD: Record<string, Record<string, number>> = {
   plus: { monthly: 19, yearly: 205.20 },
   pro: { monthly: 49, yearly: 529.20 }
 };

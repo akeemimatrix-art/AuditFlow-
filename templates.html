@@ -63,31 +63,79 @@
 
     <section class="workflow-panel" id="workflow-step-2" aria-labelledby="workflow-step-2-title" hidden>
       <div class="workflow-panel-heading">
-        <span class="workflow-eyebrow">STEP 2</span>
-        <h2 id="workflow-step-2-title">Choose your design</h2>
-        <p>Describe the visual direction, choose a style or reference image, and list the screens the AI should create. This becomes the project design brief.</p>
+        <span class="workflow-eyebrow">STEP 2 · DESIGN</span>
+        <h2 id="workflow-step-2-title">Build your design direction</h2>
+        <p>Complete one small section at a time. Your answers are combined into the final coding prompt.</p>
       </div>
-      <div id="design-step-slot"></div>
-      <section class="card design-brief-card" aria-labelledby="design-brief-title">
-        <div class="card-head">
-          <span class="icon-box" aria-hidden="true">✦</span>
-          <div class="card-heading-copy"><span class="card-label">Your design system</span><h3 id="design-brief-title">Describe the look and feel</h3></div>
+
+      <div class="design-mini-stepper" aria-label="Design sections">
+        <button class="design-mini-chip is-current" type="button" data-design-mini-go="1" aria-current="step"><span>1</span><b>Describe</b></button>
+        <button class="design-mini-chip" type="button" data-design-mini-go="2" disabled><span>2</span><b>Colors &amp; type</b></button>
+        <button class="design-mini-chip" type="button" data-design-mini-go="3" disabled><span>3</span><b>Layout &amp; screens</b></button>
+        <button class="design-mini-chip" type="button" data-design-mini-go="4" disabled><span>4</span><b>References</b></button>
+      </div>
+      <div class="design-mini-progress-meta">
+        <p id="design-mini-status" aria-live="polite">Design section 1 of 4 · Description</p>
+        <span id="design-mini-percent">25%</span>
+      </div>
+      <div class="design-mini-progress-track" role="progressbar" aria-label="Design section progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25" id="design-mini-progress">
+        <span id="design-mini-progress-fill"></span>
+      </div>
+
+      <section class="design-mini-panel is-current" id="design-mini-step-1" aria-labelledby="design-mini-step-1-title">
+        <div class="design-mini-heading">
+          <span class="workflow-eyebrow">DESIGN 1 OF 4</span>
+          <h3 id="design-mini-step-1-title">Describe the look and feel</h3>
+          <p>Start with the overall mood, visual identity and experience you want. Be specific about the kind of product you are creating.</p>
         </div>
-        <p class="card-desc">Add a short design brief, or choose a reference image below. More detail gives the coding assistant a clearer target.</p>
-        <div class="field">
-          <label for="design-description">Design description</label>
-          <textarea id="design-description" rows="4" maxlength="2200" placeholder="Example: Dark theme, near-black background (#0A0A0A), warm yellow accent (#F5C518), rounded cards, clear spacing and a mobile-first layout."></textarea>
-          <div class="design-field-meta"><span>At least 30 characters, or choose a style/reference image to continue.</span><span id="design-description-count">0 / 30</span></div>
+        <section class="card design-brief-card">
+          <div class="field">
+            <label for="design-description">Design description</label>
+            <textarea id="design-description" rows="5" maxlength="2200" placeholder="Example: A modern dark dashboard with a near-black background (#0A0A0A), warm yellow accents (#F5C518), rounded cards, generous spacing and a mobile-first layout."></textarea>
+            <div class="design-field-meta">
+              <span>Write at least 30 characters to continue.</span>
+              <span id="design-description-count">0 / 30</span>
+            </div>
+          </div>
+        </section>
+        <div class="design-mini-actions">
+          <button class="btn btn-secondary" type="button" data-workflow-back="1">Back to project</button>
+          <button class="btn btn-primary" type="button" id="design-mini-next-1" disabled>Continue to colors <span aria-hidden="true">→</span></button>
         </div>
-        <div class="design-brief-grid">
+        <p class="workflow-step-message" id="design-mini-message-1" role="status">Your design description unlocks the next section.</p>
+      </section>
+
+      <section class="design-mini-panel" id="design-mini-step-2" aria-labelledby="design-mini-step-2-title" hidden>
+        <div class="design-mini-heading">
+          <span class="workflow-eyebrow">DESIGN 2 OF 4</span>
+          <h3 id="design-mini-step-2-title">Color palette &amp; typography</h3>
+          <p>Choose the colors and typography that should carry through the whole project. Add at least one of these to continue.</p>
+        </div>
+        <section class="card design-brief-card">
           <div class="field">
             <label for="design-colors">Color palette</label>
-            <input id="design-colors" maxlength="240" placeholder="e.g. #0A0A0A, #F5C518, #FFFFFF">
+            <input id="design-colors" maxlength="240" placeholder="e.g. #0A0A0A background, #F5C518 accent, #FFFFFF text">
+            <p class="design-mini-hint">Include hex codes or describe the colors in plain language.</p>
           </div>
           <div class="field">
             <label for="design-typography">Typography</label>
-            <input id="design-typography" maxlength="180" placeholder="e.g. Inter headings, readable sans-serif body">
+            <input id="design-typography" maxlength="180" placeholder="e.g. Inter for headings, clean readable sans-serif for body">
           </div>
+        </section>
+        <div class="design-mini-actions">
+          <button class="btn btn-secondary" type="button" data-design-mini-back="1">Back</button>
+          <button class="btn btn-primary" type="button" id="design-mini-next-2" disabled>Continue to layout <span aria-hidden="true">→</span></button>
+        </div>
+        <p class="workflow-step-message" id="design-mini-message-2" role="status">Add a color palette, typography direction or both.</p>
+      </section>
+
+      <section class="design-mini-panel" id="design-mini-step-3" aria-labelledby="design-mini-step-3-title" hidden>
+        <div class="design-mini-heading">
+          <span class="workflow-eyebrow">DESIGN 3 OF 4</span>
+          <h3 id="design-mini-step-3-title">Layout &amp; main screens</h3>
+          <p>Describe how people move through the product. Add a layout approach or list the main pages to continue.</p>
+        </div>
+        <section class="card design-brief-card">
           <div class="field">
             <label for="design-layout">Layout approach</label>
             <select id="design-layout">
@@ -98,51 +146,66 @@
               <option>Split-screen workspace</option>
               <option>Commerce storefront</option>
               <option>Data-dense admin panel</option>
+              <option>Sidebar navigation</option>
             </select>
           </div>
           <div class="field">
             <label for="design-screens">Main screens or pages</label>
             <input id="design-screens" maxlength="500" placeholder="e.g. Home, Dashboard, Reports, Settings">
+            <p class="design-mini-hint">Separate pages with commas. Mention the most important screen first.</p>
           </div>
-        </div>
-        <p class="design-brief-note">You can leave the optional fields blank. The assistant will use the project and design details you provide.</p>
-      </section>
-      <section class="card template-library-card" id="template-library" aria-labelledby="template-library-title">
-        <div class="card-head">
-          <span class="icon-box" aria-hidden="true">▧</span>
-          <div class="card-heading-copy"><span class="card-label">Visual references</span><h3 id="template-library-title">Template image library</h3></div>
-        </div>
-        <p class="card-desc">Choose an image to guide the design instructions in your generated prompt.</p>
-        <div id="template-image-gallery" class="template-image-gallery" aria-live="polite">
-          <p class="key-note">Loading template images…</p>
-        </div>
-      </section>
-      <details class="template-admin-details" id="template-admin-details" hidden>
-        <summary>Manage shared template images</summary>
-        <section class="card admin-template-card" id="admin-template-manager" aria-labelledby="admin-template-title" hidden>
-          <div class="card-head">
-            <span class="icon-box" aria-hidden="true">＋</span>
-            <div class="card-heading-copy"><span class="card-label">Administrator tools</span><h3 id="admin-template-title">Upload a template image</h3></div>
-          </div>
-          <p class="card-desc">Add a shared image and instructions that appear in the template library.</p>
-          <form id="admin-template-form">
-            <div class="template-admin-fields">
-              <div class="field"><label for="template-upload-name">Template name</label><input id="template-upload-name" maxlength="100" required placeholder="e.g. Minimal SaaS dashboard"></div>
-              <div class="field"><label for="template-upload-category">Category</label><input id="template-upload-category" maxlength="60" value="Dashboard" required></div>
-              <div class="field template-admin-wide"><label for="template-upload-description">Description</label><textarea id="template-upload-description" rows="2" maxlength="500" placeholder="Describe the layout and intended use."></textarea></div>
-              <div class="field template-admin-wide"><label for="template-upload-instructions">Prompt instructions</label><textarea id="template-upload-instructions" rows="4" maxlength="12000" placeholder="Explain the structure, visual hierarchy, responsive behaviour, colours and components."></textarea></div>
-              <div class="field template-admin-wide"><label for="template-upload-image">Reference image (PNG, JPG or WebP · up to 8 MB)</label><input id="template-upload-image" type="file" accept="image/png,image/jpeg,image/webp" required></div>
-            </div>
-            <button class="btn btn-primary" id="template-upload-submit" type="submit">Upload template</button>
-            <p id="template-upload-message" class="notice" role="status"></p>
-          </form>
         </section>
-      </details>
-      <div class="workflow-actions">
-        <button class="btn btn-secondary" type="button" data-workflow-back="1">Back</button>
-        <button class="btn btn-primary" id="workflow-use-design" type="button" disabled>Continue to prompt <span aria-hidden="true">→</span></button>
-      </div>
-      <p class="workflow-step-message" id="workflow-step-2-message" role="status">Choose a built-in style or a reference image.</p>
+        <div class="design-mini-actions">
+          <button class="btn btn-secondary" type="button" data-design-mini-back="2">Back</button>
+          <button class="btn btn-primary" type="button" id="design-mini-next-3" disabled>Continue to references <span aria-hidden="true">→</span></button>
+        </div>
+        <p class="workflow-step-message" id="design-mini-message-3" role="status">Add a layout approach or one or more main screens.</p>
+      </section>
+
+      <section class="design-mini-panel" id="design-mini-step-4" aria-labelledby="design-mini-step-4-title" hidden>
+        <div class="design-mini-heading">
+          <span class="workflow-eyebrow">DESIGN 4 OF 4 · OPTIONAL</span>
+          <h3 id="design-mini-step-4-title">Visual references</h3>
+          <p>Choose a built-in style or a reference image for extra visual guidance. You can skip this section and continue to your prompt.</p>
+        </div>
+        <div id="design-step-slot"></div>
+        <section class="card template-library-card" id="template-library" aria-labelledby="template-library-title">
+          <div class="card-head">
+            <span class="icon-box" aria-hidden="true">▧</span>
+            <div class="card-heading-copy"><span class="card-label">Visual references</span><h3 id="template-library-title">Template image library</h3></div>
+          </div>
+          <p class="card-desc">Select an image to guide the visual details in your generated prompt.</p>
+          <div id="template-image-gallery" class="template-image-gallery" aria-live="polite">
+            <p class="key-note">Loading template images…</p>
+          </div>
+        </section>
+        <details class="template-admin-details" id="template-admin-details" hidden>
+          <summary>Manage shared template images</summary>
+          <section class="card admin-template-card" id="admin-template-manager" aria-labelledby="admin-template-title" hidden>
+            <div class="card-head">
+              <span class="icon-box" aria-hidden="true">＋</span>
+              <div class="card-heading-copy"><span class="card-label">Administrator tools</span><h3 id="admin-template-title">Upload a template image</h3></div>
+            </div>
+            <p class="card-desc">Add a shared image and instructions that appear in the template library.</p>
+            <form id="admin-template-form">
+              <div class="template-admin-fields">
+                <div class="field"><label for="template-upload-name">Template name</label><input id="template-upload-name" maxlength="100" required placeholder="e.g. Minimal SaaS dashboard"></div>
+                <div class="field"><label for="template-upload-category">Category</label><input id="template-upload-category" maxlength="60" value="Dashboard" required></div>
+                <div class="field template-admin-wide"><label for="template-upload-description">Description</label><textarea id="template-upload-description" rows="2" maxlength="500" placeholder="Describe the layout and intended use."></textarea></div>
+                <div class="field template-admin-wide"><label for="template-upload-instructions">Prompt instructions</label><textarea id="template-upload-instructions" rows="4" maxlength="12000" placeholder="Explain the structure, visual hierarchy, responsive behaviour, colours and components."></textarea></div>
+                <div class="field template-admin-wide"><label for="template-upload-image">Reference image (PNG, JPG or WebP · up to 8 MB)</label><input id="template-upload-image" type="file" accept="image/png,image/jpeg,image/webp" required></div>
+              </div>
+              <button class="btn btn-primary" id="template-upload-submit" type="submit">Upload template</button>
+              <p id="template-upload-message" class="notice" role="status"></p>
+            </form>
+          </section>
+        </details>
+        <div class="design-mini-actions">
+          <button class="btn btn-secondary" type="button" data-design-mini-back="3">Back</button>
+          <button class="btn btn-primary" id="workflow-use-design" type="button">Skip references · Continue to prompt <span aria-hidden="true">→</span></button>
+        </div>
+        <p class="workflow-step-message" id="workflow-step-2-message" role="status">References are optional. Continue when your design direction is ready.</p>
+      </section>
     </section>
 
     <section class="workflow-panel" id="workflow-step-3" aria-labelledby="workflow-step-3-title" hidden>

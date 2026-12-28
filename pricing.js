@@ -13,8 +13,12 @@
     $("pro-price").textContent = prices.pro;
     ["free", "plus", "pro"].forEach(name => $(name + "-period").textContent = prices.period);
     $("free-note").textContent = "Free forever";
-    $("plus-note").textContent = yearly ? "$17.10/month equivalent · save 10%" : "Billed monthly";
-    $("pro-note").textContent = yearly ? "$44.10/month equivalent · save 10%" : "Billed monthly";
+    $("plus-note").textContent = yearly
+      ? "Planned · $17.10/month equivalent · save 10% · checkout not active"
+      : "Planned · checkout not active";
+    $("pro-note").textContent = yearly
+      ? "Planned · $44.10/month equivalent · save 10% · checkout not active"
+      : "Planned · checkout not active";
   };
   document.querySelectorAll("[data-cycle]").forEach(button =>
     button.addEventListener("click", () => setCycle(button.dataset.cycle)));

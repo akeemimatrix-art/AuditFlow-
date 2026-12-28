@@ -4374,3 +4374,379 @@ body.app-viewport > .bottom-nav a span {
     text-align: center;
   }
 }
+
+
+/* Templates Studio: sequential, account-aware workflow */
+.templates-studio-page .templates-shell.templates-wizard-shell {
+  width:min(960px,100%);
+  margin:0 auto;
+  padding:28px clamp(14px,3vw,28px) 56px;
+  box-sizing:border-box;
+}
+.templates-wizard-intro {
+  margin:0 auto 22px;
+  text-align:center;
+  max-width:760px;
+}
+.templates-wizard-intro .templates-kicker {
+  color:#F4C84B;
+  letter-spacing:.14em;
+}
+.templates-wizard-intro h1 {
+  margin:0 auto;
+  max-width:720px;
+  color:#F7F7F7;
+  font-size:clamp(27px,4.4vw,38px);
+  line-height:1.13;
+  letter-spacing:-.035em;
+  white-space:normal;
+}
+.templates-wizard-intro p {
+  max-width:620px;
+  margin:12px auto 0;
+  color:#A3A3A3;
+  font-size:14px;
+  line-height:1.6;
+}
+.templates-account-actions { gap:10px; }
+.templates-studio-page .templates-account-link {
+  display:inline-flex;
+  min-height:40px;
+  max-width:min(260px,42vw);
+  align-items:center;
+  gap:9px;
+  padding:0 13px;
+  border:1px solid #3A3A3A;
+  border-radius:9px;
+  color:#F4F4F5 !important;
+  font-size:12px;
+  font-weight:650;
+  text-decoration:none;
+  overflow:hidden;
+}
+.templates-account-link:hover {
+  border-color:#FFC72C;
+  color:#FFC72C !important;
+}
+.templates-account-dot {
+  width:8px;
+  height:8px;
+  flex:0 0 8px;
+  border-radius:50%;
+  background:#4ADE80;
+  box-shadow:0 0 0 3px rgba(74,222,128,.12);
+}
+#templates-user-label {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.workflow-stepper {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:8px;
+  width:min(760px,100%);
+  margin:0 auto 10px;
+}
+.workflow-step-chip {
+  display:flex;
+  min-width:0;
+  min-height:48px;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:7px 10px;
+  border:1px solid #303030;
+  border-radius:11px;
+  background:#111;
+  color:#858585;
+  font:600 12px/1.2 inherit;
+}
+.workflow-step-chip span {
+  display:grid;
+  width:25px;
+  height:25px;
+  flex:0 0 25px;
+  place-items:center;
+  border-radius:50%;
+  background:#242424;
+  color:#A3A3A3;
+  font-size:11px;
+}
+.workflow-step-chip:disabled {
+  opacity:.48;
+  cursor:not-allowed;
+}
+.workflow-step-chip.is-current {
+  border-color:#E5B82E;
+  background:#241F11;
+  color:#FFE08A;
+}
+.workflow-step-chip.is-current span,
+.workflow-step-chip.is-complete span {
+  background:#FFC72C;
+  color:#111;
+}
+.workflow-step-chip.is-complete {
+  border-color:#66521C;
+  color:#E4C76F;
+}
+.workflow-progress-status {
+  margin:0 auto 16px;
+  text-align:center;
+  color:#A3A3A3;
+  font-size:12px;
+}
+.workflow-panel {
+  width:100%;
+  min-width:0;
+  padding:clamp(15px,2.5vw,24px);
+  border:1px solid #2C2C2C;
+  border-radius:17px;
+  background:#101010;
+  box-sizing:border-box;
+  box-shadow:0 12px 32px rgba(0,0,0,.18);
+}
+.workflow-panel[hidden] { display:none !important; }
+.workflow-panel-heading {
+  max-width:700px;
+  margin:0 auto 19px;
+  text-align:center;
+}
+.workflow-eyebrow {
+  display:inline-block;
+  margin-bottom:7px;
+  color:#F4C84B;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.14em;
+}
+.workflow-panel-heading h2 {
+  margin:0;
+  color:#F4F4F5;
+  font-size:clamp(21px,3vw,27px);
+  letter-spacing:-.025em;
+}
+.workflow-panel-heading p {
+  max-width:620px;
+  margin:8px auto 0;
+  color:#A3A3A3;
+  font-size:13px;
+  line-height:1.6;
+}
+.templates-studio-page .templates-workspace {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+  min-width:0;
+}
+.templates-studio-page #codebase-slot > .code-audit-card {
+  width:100%;
+  max-width:100%;
+  box-sizing:border-box;
+}
+.workflow-actions {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-top:18px;
+}
+.workflow-actions .btn {
+  min-width:150px;
+}
+#workflow-continue-1:disabled {
+  opacity:.45;
+  cursor:not-allowed;
+}
+.workflow-step-message {
+  margin:10px 0 0;
+  color:#A3A3A3;
+  text-align:center;
+  font-size:12px;
+  line-height:1.5;
+}
+.workflow-history-details,
+.template-admin-details {
+  margin-top:16px;
+  border-top:1px solid #303030;
+  padding-top:12px;
+}
+.workflow-history-details summary,
+.template-admin-details summary {
+  cursor:pointer;
+  color:#E7C45F;
+  font-size:13px;
+  font-weight:650;
+  text-align:center;
+  list-style-position:inside;
+}
+#workflow-history-slot { margin-top:13px; }
+#design-step-slot > .repair-zip-card {
+  width:100%;
+  max-width:100%;
+  margin:0 !important;
+  box-sizing:border-box;
+}
+.templates-studio-page .template-library-card,
+.templates-studio-page .admin-template-card,
+.templates-studio-page .prompt-studio-card,
+.templates-studio-page .prompt-result-panel {
+  margin:16px 0 0;
+  border:1px solid #303030;
+  border-radius:13px;
+  background:#171717;
+  color:#F4F4F5;
+  box-shadow:none;
+}
+.templates-studio-page .template-library-card,
+.templates-studio-page .prompt-studio-card,
+.templates-studio-page .prompt-result-panel {
+  padding:clamp(14px,2vw,20px);
+}
+.templates-studio-page .template-library-card h3,
+.templates-studio-page .admin-template-card h3,
+.templates-studio-page .prompt-result-panel h3 {
+  color:#F4F4F5;
+}
+.templates-studio-page .template-library-card .card-desc,
+.templates-studio-page .admin-template-card .card-desc {
+  color:#A3A3A3;
+}
+.templates-studio-page .template-image-card {
+  border-color:#383838;
+  background:#111;
+}
+.templates-studio-page .template-image-card.is-selected {
+  border-color:#FFC72C;
+  box-shadow:0 0 0 1px rgba(255,199,44,.24);
+}
+.templates-studio-page .template-image-card-body h3 {
+  color:#F4F4F5;
+}
+.templates-studio-page .template-image-card-body p {
+  color:#A3A3A3;
+}
+.templates-studio-page .template-category {
+  color:#F4C84B;
+}
+.templates-studio-page .prompt-layout {
+  display:block;
+  margin:0;
+}
+.templates-studio-page .prompt-inputs {
+  width:min(680px,100%);
+  margin:0 auto;
+}
+.templates-studio-page .prompt-inputs label,
+.templates-studio-page .template-admin-fields label {
+  color:#E5E5E5;
+}
+.templates-studio-page .prompt-inputs input,
+.templates-studio-page .prompt-inputs select,
+.templates-studio-page .prompt-inputs textarea,
+.templates-studio-page .template-admin-fields input,
+.templates-studio-page .template-admin-fields textarea {
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  border-color:#414141;
+  background:#1A1A1A;
+  color:#F4F4F5;
+}
+.templates-studio-page .prompt-inputs .btn-block {
+  width:100%;
+  margin-top:8px;
+}
+.templates-studio-page .prompt-result-panel {
+  display:grid;
+  gap:13px;
+}
+.templates-studio-page .prompt-result-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.templates-studio-page #prompt-output {
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  min-height:360px;
+  box-sizing:border-box;
+  border:1px solid #3A3A3A;
+  background:#0A0A0A;
+  color:#E5E5E5;
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:12px;
+  line-height:1.6;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.templates-studio-page .workflow-panel .card,
+.templates-studio-page .workflow-panel .audit-card {
+  min-width:0;
+}
+@media(max-width:720px) {
+  .templates-studio-page .templates-shell.templates-wizard-shell {
+    padding:20px 13px 34px;
+  }
+  .templates-studio-page .templates-wizard-intro {
+    margin-bottom:17px;
+  }
+  .workflow-stepper {
+    gap:5px;
+  }
+  .workflow-step-chip {
+    min-height:44px;
+    flex-direction:column;
+    gap:3px;
+    padding:5px 3px;
+    font-size:10px;
+  }
+  .workflow-step-chip span {
+    width:22px;
+    height:22px;
+    flex-basis:22px;
+  }
+  .workflow-panel {
+    padding:14px;
+    border-radius:13px;
+  }
+  .workflow-actions {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+  }
+  .workflow-actions .btn {
+    width:100%;
+    min-width:0;
+    padding-inline:8px;
+    font-size:12px;
+  }
+  .templates-studio-page .marketing-nav {
+    display:none;
+  }
+  .templates-studio-page .templates-account-link {
+    max-width:45vw;
+    min-height:38px;
+    padding:0 9px;
+    font-size:11px;
+  }
+}
+@media(max-width:420px) {
+  .templates-studio-page .templates-wizard-intro h1 {
+    font-size:27px;
+  }
+  .workflow-actions {
+    grid-template-columns:1fr;
+  }
+  .templates-studio-page .prompt-result-heading {
+    align-items:flex-start;
+    flex-direction:column;
+  }
+  .templates-studio-page #prompt-output {
+    min-height:320px;
+  }
+}

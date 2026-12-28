@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="theme-color" content="#080808">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>Buy Credits — AuditFlow AI</title>
+<title>Checkout — AuditFlow AI</title>
 <link rel="icon" type="image/svg+xml" href="assets/auditflow-insect.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,16 +34,16 @@
   <main class="checkout-shell" id="main-content" tabindex="-1">
     <a class="checkout-back" href="portal.html#dashboard">← Back to dashboard</a>
     <div class="checkout-heading">
-      <h1>Buy Audit Credits</h1>
-      <p class="page-subtitle">Choose a one-time pack. One credit unlocks one report. Credits never expire.</p>
+      <h1 id="checkout-title">Buy Audit Credits</h1>
+      <p class="page-subtitle" id="checkout-subtitle">Choose a one-time pack. One credit unlocks one report. Credits never expire.</p>
     </div>
 
     <section class="card checkout-section" aria-labelledby="credit-title">
       <div>
-        <h2 id="credit-title">Choose your credit pack</h2>
-        <p class="checkout-note">Select one of the black pack buttons below.</p>
+        <h2 id="purchase-title">Choose your credit pack</h2>
+        <p class="checkout-note" id="purchase-description">Select one of the black pack buttons below.</p>
       </div>
-      <div class="pack-options" role="group" aria-label="Choose a credit pack">
+      <div class="pack-options" id="pack-options" role="group" aria-label="Choose a credit pack">
         <button class="pack-option" type="button" data-credits="1" aria-pressed="true">1 Credit<span>Single audit</span></button>
         <button class="pack-option" type="button" data-credits="5" aria-pressed="false">5 Credits<span>Starter pack</span></button>
         <button class="pack-option" type="button" data-credits="10" aria-pressed="false">10 Credits<span>Bulk pack</span></button>
@@ -75,12 +75,12 @@
             <input id="checkout-phone" type="tel" inputmode="tel" placeholder="0750 000000">
           </div>
         </div>
-        <div class="checkout-total"><span>Price per credit</span><strong id="checkout-unit-price">Checking price…</strong></div>
-        <div class="checkout-total"><span>Total for selected pack</span><strong id="checkout-total">—</strong></div>
+        <div class="checkout-total"><span id="checkout-price-label">Price per credit</span><strong id="checkout-unit-price">Checking price…</strong></div>
+        <div class="checkout-total"><span id="checkout-total-label">Total for selected pack</span><strong id="checkout-total">—</strong></div>
         <button class="btn btn-primary btn-block checkout-submit" id="checkout-submit" type="submit">Continue securely</button>
         <p id="checkout-message" class="checkout-message" role="status" aria-live="polite"></p>
       </form>
-      <p class="checkout-note">Local-currency prices are calculated from the USD credit price using the latest available exchange rate and rounded for local payment. Mobile-money collection remains subject to ObPay availability in your country.</p>
+      <p class="checkout-note" id="checkout-type-note">Local-currency prices use the latest available exchange rate and are rounded for local payment. Mobile-money collection is subject to ObPay availability in your country.</p>
       <p class="checkout-note"><a href="pricing.html">View monthly and yearly subscription plans</a></p>
     </section>
   </main>
@@ -94,8 +94,9 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.121.0'"></script>
   <script src="supabase-client.js?v=20261227-1"></script>
+  <script src="require-auth.js?v=20261228-1"></script>
   <script src="site-search.js?v=20261227-8"></script>
   <script src="ui-behavior.js"></script>
-  <script src="credits.js?v=20261228-1"></script>
+  <script src="credits.js?v=20261228-2"></script>
 </body>
 </html>

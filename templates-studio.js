@@ -135,6 +135,9 @@
       fileName.classList.add("is-file-ready");
     } else if (fileName) {
       fileName.classList.remove("is-file-ready");
+      fileName.textContent = startingFromScratch
+        ? "New project selected · No upload needed"
+        : "No project selected yet";
     }
     if (hasFile) {
       stepMessage("workflow-step-1-message", "Project ready. Run the code audit or continue straight to Design.");

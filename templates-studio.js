@@ -145,7 +145,7 @@
     }
   };
   uploadInput?.addEventListener("change", () => {
-    startingFromScratch = false;
+    if (uploadInput.files?.[0]) startingFromScratch = false;
     refreshProjectStep();
   });
   $("workflow-start-from-scratch")?.addEventListener("click", () => {

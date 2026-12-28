@@ -6,15 +6,33 @@
   let templates = [];
   let selectedTemplate = null;
   let currentUser = null;
+  let activeStep = 1;
+  let highestUnlockedStep = 1;
+  let startingFromScratch = false;
+
+  const steps = [1, 2, 3, 4];
+  const stepNames = {
+    1: "Start with your project.",
+    2: "Choose a design.",
+    3: "Describe what you want to build.",
+    4: "Your prompt is ready."
+  };
+
   const promptMessage = (text, type = "info") => {
     const node = $("prompt-message");
+    if (!node) return;
     node.textContent = text || "";
     node.className = text ? "notice notice-" + type : "notice";
   };
   const uploadMessage = (text, type = "info") => {
     const node = $("template-upload-message");
+    if (!node) return;
     node.textContent = text || "";
     node.className = text ? "notice notice-" + type : "notice";
+  };
+  const stepMessage = (id, text) => {
+    const node = $(id);
+    if (node) node.textContent = text || "";
   };
   const addText = (parent, tag, value, className) => {
     const node = document.createElement(tag);
@@ -23,21 +41,126 @@
     parent.append(node);
     return node;
   };
+
+  const showStep = step => {
+    if (!steps.includes(step) || step > highestUnlockedStep) return;
+    activeStep = step;
+    steps.forEach(number => {
+      const panel = $("workflow-step-" + number);
+      if (panel) panel.hidden = number !== step;
+    });
+    document.querySelectorAll("[data-workflow-go]").forEach(button => {
+      const number = Number(button.dataset.workflowGo);
+      const unlocked = number <= highestUnlockedStep;
+      button.disabled = !unlocked;
+      button.classList.toggle("is-current", number === step);
+      button.classList.toggle("is-complete", number < step);
+      if (number === step) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    });
+    const status = $("workflow-progress-status");
+    if (status) status.textContent = "Step " + step + " of 4 · " + stepNames[step];
+    const shell = $("main-content");
+    if (shell) shell.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
+  const unlockAndShow = step => {
+    highestUnlockedStep = Math.max(highestUnlockedStep, step);
+    showStep(step);
+  };
+
+  document.querySelectorAll("[data-workflow-go]").forEach(button => {
+    button.addEventListener("click", () => showStep(Number(button.dataset.workflowGo)));
+  });
+  document.querySelectorAll("[data-workflow-back]").forEach(button => {
+    button.addEventListener("click", () => showStep(Number(button.dataset.workflowBack)));
+  });
+
+  // code-audit.js inserts these cards before this file runs. Move them into
+  // their relevant steps, keeping all existing audit/restyle behaviour intact.
+  const uploadSlot = $("codebase-slot");
+  const designSlot = $("design-step-slot");
+  const repairCard = uploadSlot?.querySelector("#template-section");
+  if (repairCard && designSlot) designSlot.append(repairCard);
+  const reportCard = uploadSlot?.querySelector(".report-picker-card");
+  const historySlot = $("workflow-history-slot");
+  if (reportCard && historySlot) historySlot.append(reportCard);
+
+  // Keep the upload step simple: selecting a file unlocks Design. Running the
+  // scan remains optional, and starting from scratch is also supported.
+  const uploadInput = $("code-zip");
+  const continueProject = $("workflow-continue-1");
+  const refreshProjectStep = () => {
+    const hasFile = Boolean(uploadInput?.files?.[0]);
+    const canContinue = hasFile || startingFromScratch;
+    if (continueProject) continueProject.disabled = !canContinue;
+    if (hasFile) {
+      stepMessage("workflow-step-1-message", uploadInput.files[0].name + " selected. You can run the code scan above, or continue to Design.");
+    } else if (startingFromScratch) {
+      stepMessage("workflow-step-1-message", "New project selected. Continue to choose a design.");
+    } else {
+      stepMessage("workflow-step-1-message", "Choose a project file or start a new project to continue.");
+    }
+  };
+  uploadInput?.addEventListener("change", () => {
+    startingFromScratch = false;
+    refreshProjectStep();
+  });
+  $("workflow-start-from-scratch")?.addEventListener("click", () => {
+    startingFromScratch = true;
+    refreshProjectStep();
+  });
+  continueProject?.addEventListener("click", () => {
+    if (!uploadInput?.files?.[0] && !startingFromScratch) return;
+    if (startingFromScratch && $("prompt-project") && !$("prompt-project").value.trim()) {
+      $("prompt-project").value = "New project";
+    }
+    unlockAndShow(2);
+  });
+
+  const designStatus = text => stepMessage("workflow-step-2-message", text);
   const selectTemplate = id => {
     selectedTemplate = templates.find(item => item.id === id) || null;
-    $("prompt-template").value = selectedTemplate?.id || "";
+    const promptSelect = $("prompt-template");
+    if (promptSelect) promptSelect.value = selectedTemplate?.id || "";
     document.querySelectorAll(".template-image-card").forEach(card => {
       card.classList.toggle("is-selected", card.dataset.templateId === id);
     });
-    promptMessage(selectedTemplate ? "Selected template: " + selectedTemplate.name : "Template selection cleared.");
+    if (selectedTemplate) {
+      designStatus("Selected image: " + selectedTemplate.name + ". Continue when you're ready.");
+    } else {
+      const look = $("look");
+      designStatus("Selected built-in style: " + (look?.selectedOptions?.[0]?.textContent || "Default style") + ".");
+    }
   };
+
+  $("look")?.addEventListener("change", () => {
+    if (selectedTemplate) selectTemplate("");
+    else {
+      const look = $("look");
+      designStatus("Selected built-in style: " + (look?.selectedOptions?.[0]?.textContent || "Default style") + ".");
+    }
+  });
+  $("workflow-use-design")?.addEventListener("click", () => {
+    const look = $("look");
+    if (selectedTemplate) {
+      if ($("prompt-project") && !$("prompt-project").value.trim() && startingFromScratch) {
+        $("prompt-project").value = "New project";
+      }
+      unlockAndShow(3);
+    } else {
+      designStatus("Using built-in style: " + (look?.selectedOptions?.[0]?.textContent || "Default style") + ".");
+      unlockAndShow(3);
+    }
+  });
+
   const renderTemplates = () => {
     const gallery = $("template-image-gallery");
     const select = $("prompt-template");
+    if (!gallery || !select) return;
     gallery.replaceChildren();
     select.replaceChildren(new Option("No template selected", ""));
     if (!templates.length) {
-      addText(gallery, "p", "No custom template images have been uploaded yet. The Prompt Studio is ready to use without a template.", "key-note");
+      addText(gallery, "p", "No reference images have been uploaded yet. You can still choose one of the built-in styles above.", "key-note");
       return;
     }
     const grid = addText(gallery, "div", "", "template-image-grid");
@@ -60,7 +183,7 @@
       const choose = document.createElement("button");
       choose.type = "button";
       choose.className = "btn btn-secondary";
-      choose.textContent = "Use this template";
+      choose.textContent = "Select this image";
       choose.addEventListener("click", () => selectTemplate(item.id));
       actions.append(choose);
       if (currentUser?.app_metadata?.role === "admin") {
@@ -97,11 +220,12 @@
   };
 
   const loadTemplates = async () => {
+    const gallery = $("template-image-gallery");
     const { data, error } = await client.from("design_templates")
       .select("id,name,description,category,image_path,prompt_instructions")
       .eq("is_published", true).order("created_at", { ascending: false });
     if (error) {
-      $("template-image-gallery").textContent = "Could not load templates. Refresh the page to retry.";
+      if (gallery) gallery.textContent = "Could not load templates. Refresh the page to retry.";
       console.error("Template gallery load failed:", error.message);
       return;
     }
@@ -119,6 +243,7 @@
 
   const generate = () => {
     const assistant = $("prompt-assistant").value;
+    const assistantName = $("prompt-assistant").selectedOptions[0]?.textContent || assistant;
     const project = $("prompt-project").value.trim() || "My project";
     const type = $("prompt-type").value.trim() || "A software project";
     const stack = $("prompt-stack").value.trim() || "Inspect the repository to identify the stack.";
@@ -127,29 +252,36 @@
     const requirements = $("prompt-requirements").value.trim() || "Use sensible defaults and follow existing project conventions.";
     const constraints = $("prompt-constraints").value.trim() || "Preserve existing working features, authentication, data and visual identity. Avoid unrelated refactors.";
     const template = selectedTemplate;
+    const selectedLook = $("look")?.selectedOptions?.[0]?.textContent || "Default style";
     const templateImageUrl = template
       ? client.storage.from("templates").getPublicUrl(template.image_path).data.publicUrl
       : "";
+    const designBrief = template
+      ? "REFERENCE IMAGE DESIGN\nName: " + template.name + "\nCategory: " + template.category + "\nDescription: " + (template.description || "Use the uploaded visual reference.") + "\nReference image URL: " + templateImageUrl + "\nAttach this image to your assistant conversation so it can inspect the visual details.\nImplementation instructions:\n" + (template.prompt_instructions || "Study the reference image and reproduce its layout, hierarchy, spacing, responsive behaviour and visual style.")
+      : "SELECTED BUILT-IN DESIGN\n" + selectedLook + "\nUse this style consistently across responsive pages and components.";
     const prompt = [
       "You are working on: " + project,
+      "TARGET AI ASSISTANT\n" + assistantName,
       "PROJECT TYPE\n" + type,
       "TECHNOLOGY STACK\n" + stack,
       "CURRENT STATE / PROBLEM\n" + current,
       "OBJECTIVE\n" + (goal || "Review the project and propose the highest-value next implementation step. Ask only if a required detail cannot be inferred safely."),
       "REQUIREMENTS AND ACCEPTANCE CRITERIA\n" + requirements,
       "CONSTRAINTS\n" + constraints,
-      template ? "VISUAL TEMPLATE REFERENCE\nName: " + template.name + "\nCategory: " + template.category + "\nDescription: " + (template.description || "See the uploaded reference image.") + "\nReference image URL: " + templateImageUrl + "\nAttach this image to your assistant conversation so it can inspect the visual details.\nImplementation instructions:\n" + (template.prompt_instructions || "Study the reference image and reproduce its layout, hierarchy, spacing, responsive behaviour and visual style without copying unrelated content.") : "",
+      designBrief,
       "WORKING RULES\n" + assistantInstructions[assistant],
       "Before finishing, verify the result with the available tests or checks. Do not claim checks passed unless you actually ran them. List the changed files, key decisions, test results and known follow-up work."
-    ].filter(Boolean).join("\n\n");
+    ].join("\n\n");
     $("prompt-output").value = prompt;
     $("copy-prompt").disabled = false;
-    promptMessage("Generated a prompt for " + $("prompt-assistant").selectedOptions[0].text + ".", "success");
+    highestUnlockedStep = 4;
+    promptMessage("Your " + assistantName + " prompt is ready. Copy it and paste it into your AI assistant.", "success");
+    unlockAndShow(4);
   };
 
   $("generate-prompt").addEventListener("click", generate);
-  $("prompt-template").addEventListener("change", () => selectTemplate($("prompt-template").value));
-  $("copy-prompt").addEventListener("click", async () => {
+  $("prompt-template")?.addEventListener("change", () => selectTemplate($("prompt-template").value));
+  $("copy-prompt")?.addEventListener("click", async () => {
     const value = $("prompt-output").value;
     if (!value) return;
     try {
@@ -161,21 +293,51 @@
       promptMessage("Select and copy the generated prompt.", "info");
     }
   });
+  $("workflow-start-over")?.addEventListener("click", () => {
+    selectedTemplate = null;
+    startingFromScratch = false;
+    if (uploadInput) uploadInput.value = "";
+    if ($("prompt-output")) $("prompt-output").value = "";
+    if ($("copy-prompt")) $("copy-prompt").disabled = true;
+    ["prompt-project","prompt-type","prompt-stack","prompt-current","prompt-goal","prompt-requirements","prompt-constraints"].forEach(id => {
+      if ($(id)) $(id).value = "";
+    });
+    if ($("prompt-template")) $("prompt-template").value = "";
+    refreshProjectStep();
+    highestUnlockedStep = 1;
+    showStep(1);
+  });
 
-  const initializeAdmin = async () => {
+  const initializeAccount = async () => {
     try {
-      const { data: sessionData } = await client.auth.getSession();
-      if (sessionData?.session) await client.auth.refreshSession();
-      const { data } = await client.auth.getUser();
+      const { data, error } = await client.auth.getUser();
+      if (error) throw error;
       currentUser = data?.user || null;
-      if (currentUser?.app_metadata?.role === "admin") $("admin-template-manager").hidden = false;
+      const accountLink = $("templates-account-link");
+      const label = $("templates-user-label");
+      if (currentUser && label) {
+        const name = currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || "My account";
+        label.textContent = name.length > 22 ? name.slice(0, 20) + "…" : name;
+        if (accountLink) {
+          accountLink.title = currentUser.email || "Open your account";
+          accountLink.setAttribute("aria-label", "Signed in as " + (currentUser.email || name));
+        }
+      } else if (label) {
+        label.textContent = "Sign-in required";
+      }
+      if (currentUser?.app_metadata?.role === "admin") {
+        $("template-admin-details").hidden = false;
+        $("admin-template-manager").hidden = false;
+      }
     } catch (error) {
-      console.warn("Could not load template administrator status:", error);
+      console.warn("Could not load Templates account identity:", error);
+      const label = $("templates-user-label");
+      if (label) label.textContent = "Account";
     }
     await loadTemplates();
   };
 
-  $("admin-template-form").addEventListener("submit", async event => {
+  $("admin-template-form")?.addEventListener("submit", async event => {
     event.preventDefault();
     if (currentUser?.app_metadata?.role !== "admin") {
       uploadMessage("Your account does not have template administrator permissions.", "error");
@@ -223,5 +385,7 @@
     }
   });
 
-  initializeAdmin();
+  refreshProjectStep();
+  showStep(1);
+  initializeAccount();
 })();

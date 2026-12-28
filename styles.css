@@ -4752,10 +4752,7 @@ body.app-viewport > .bottom-nav a span {
 }
 
 
-/* Homepage authentication state and paid Templates Studio access gate */
-.marketing-auth-pending .auth-aware {
-  visibility:hidden !important;
-}
+/* Paid Templates Studio access gate */
 .templates-studio-page .template-image-unavailable {
   min-height:150px;
   background:#171717;

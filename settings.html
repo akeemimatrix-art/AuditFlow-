@@ -101,14 +101,34 @@
       <button class="btn btn-primary" id="save-profile" type="submit">Save Changes</button>
     </section>
 
-    <section class="card settings-card">
-      <div class="card-title"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg></span><h2>API Keys</h2></div>
-      <div class="field"><label for="api-key">Secret API Key</label>
-        <div class="inline-control"><input id="api-key" type="password" value="No demo key generated" readonly><button class="btn btn-secondary" id="copy-key" type="button">Copy</button></div>
+    <section class="card settings-card developer-api-card">
+      <div class="card-title"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg></span><h2>Developer API</h2></div>
+      <p class="key-note">Use AuditFlow from your own applications. Active Plus and Pro plans include Developer API access for the plan period. You can also buy a one-time access pass.</p>
+      <div class="developer-api-status" id="api-access-status" aria-live="polite">Checking Developer API access…</div>
+      <div class="field">
+        <label for="developer-api-key-name">Key name</label>
+        <input id="developer-api-key-name" type="text" maxlength="80" value="My application" placeholder="e.g. Production app">
       </div>
-      <button class="btn btn-secondary" id="generate-key" type="button">Generate New Key</button>
-      <p class="key-note">Demo interface only. Generated keys are temporary and are not yet connected to API authentication.</p>
-      <p id="key-message" class="notice" role="status"></p>
+      <button class="btn btn-primary" id="create-developer-api-key" type="button">Generate Developer API Key</button>
+      <div class="developer-api-reveal" id="developer-api-reveal" hidden>
+        <label for="developer-api-key-value">Your new key — copy it now; it will not be shown again</label>
+        <div class="inline-control"><input id="developer-api-key-value" type="password" readonly autocomplete="off"><button class="btn btn-secondary" id="copy-developer-api-key" type="button">Copy</button></div>
+      </div>
+      <p id="developer-api-message" class="notice" role="status"></p>
+      <div class="developer-api-key-list" id="developer-api-key-list"></div>
+      <div class="developer-api-docs">
+        <h3>API endpoints</h3>
+        <p><code>GET /functions/v1/developer-api/v1/me</code> — account and access status.</p>
+        <p><code>POST /functions/v1/developer-api/v1/audits</code> — submit a website audit with JSON: <code>{"url":"https://example.com"}</code>.</p>
+        <p><code>POST /functions/v1/developer-api/v1/audits/codebase</code> — submit multipart form data with a <code>file</code> field.</p>
+        <p><code>GET /functions/v1/developer-api/v1/audits</code> — list audits. <code>GET /functions/v1/developer-api/v1/audits/{job_id}</code> — get an audit and unlocked report.</p>
+        <p class="key-note">Send your key in the header <code>Authorization: Bearer YOUR_KEY</code>. Limit: 120 requests per key per day.</p>
+      </div>
+      <div class="developer-api-purchase-links">
+        <a href="credits.html?purchase=api&amp;days=30">Buy 30 days · $9</a>
+        <a href="credits.html?purchase=api&amp;days=90">Buy 90 days · $24</a>
+        <a href="credits.html?purchase=api&amp;days=365">Buy 1 year · $79</a>
+      </div>
     </section>
 
       </div>
@@ -137,7 +157,8 @@
 </nav><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.121.0'"></script>
 <script src="supabase-client.js?v=20261227-1"></script>
   <script src="require-auth.js?v=20261228-1"></script>
-<script src="app.js?v=20261228-1"></script>
+<script src="app.js?v=20261228-2"></script>
+<script src="api-keys.js?v=20261228-1"></script>
 <script src="ui-behavior.js"></script>
 <script src="site-search.js?v=20261227-8"></script>
 <script>navCurrent("settings");</script>

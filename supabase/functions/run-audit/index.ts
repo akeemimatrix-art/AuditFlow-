@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
     db = createClient(supabaseUrl, serviceKey);
 
     stage = 'authentication';
-    const token = req.headers.get('Authorization')?.replace(/^Bearer\\s+/i, '') ?? '';
+    const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? '';
     if (!token) return send({ error: 'Sign in or provide an active AuditFlow developer API key.' }, 401);
     let user: any = null;
     if (token.startsWith('af_live_')) {

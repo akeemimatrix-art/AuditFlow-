@@ -576,6 +576,63 @@
   $("look")?.addEventListener("change", paintLook);
   paintLook();
 
+
+  // AI repair: adds cautious, AI-written alt text to eligible HTML images.
+  // The model cannot see the images; customers must review the generated changelog.
+  if (templatesStudioPage && $("repair") && !$("ai-repair")) {
+    $("repair").insertAdjacentHTML("afterend",
+      '<div class="ai-repair-panel" style="margin-top:18px">' +
+        '<h3>AI repair: image descriptions</h3>' +
+        '<p>Adds missing alt text to HTML images using filenames and nearby page content. The AI cannot see the images, so review each change in the changelog.</p>' +
+        '<button class="btn btn-primary btn-block" id="ai-repair" type="button">Run AI repair · 1 credit</button>' +
+        '<p id="ai-repair-message" class="notice" role="status" aria-live="polite"></p>' +
+      '</div>');
+    $("ai-repair")?.addEventListener("click", async () => {
+      const button = $("ai-repair");
+      const file = zipInput.files?.[0];
+      const say = (message, kind = "info") => updateMessage("ai-repair-message", message, kind);
+      if (!await signedIn()) return say("Log in first.", "error");
+      if (!file || !isZipFile(file)) return say("Choose your project ZIP above first.", "error");
+      if (file.size > 10 * 1024 * 1024) {
+        return say("AI image-description repair currently supports ZIP uploads up to 10 MB.", "error");
+      }
+      const validation = validateFile(file);
+      if (!validation.ok) return say(validation.message, "error");
+      if (!window.confirm("Use 1 credit to add AI-written image descriptions? The AI cannot see your images. Review the changelog before using the result.")) return;
+
+      const body = new FormData();
+      body.append("file", file, file.name);
+      button.disabled = true;
+      say("Preparing image descriptions… this may take a minute.");
+      try {
+        const { data, error } = await client.functions.invoke("ai-repair", { body });
+        if (error) return say(await errorMessage(error, "AI repair failed. Your credit was not charged."), "error");
+        if (!(data instanceof Blob)) return say("The repair service returned an unexpected file response. Your credit was not charged.", "error");
+
+        const downloadUrl = URL.createObjectURL(data);
+        const link = document.createElement("a");
+        link.href = downloadUrl;
+        link.download = "auditflow-ai-repaired.zip";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 30000);
+        say("AI repair ZIP downloaded. Review AUDIT_CHANGELOG.md (or AUDIT_CHANGELOG_AI.md) and check every image description.", "success");
+
+        const { data: userResult } = await client.auth.getUser();
+        if (userResult?.user) {
+          const { data: profile } = await client.from("profiles").select("credits").eq("id", userResult.user.id).maybeSingle();
+          if (profile) window.updateAuditFlowCredits?.(profile.credits);
+        }
+      } catch (error) {
+        console.error("AI image-description repair failed:", error);
+        say(error?.message || "Could not connect to the AI repair service. Please try again.", "error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
   $("repair")?.addEventListener("click", async () => {
     const file = zipInput.files?.[0];
     const message = $("repair-message");

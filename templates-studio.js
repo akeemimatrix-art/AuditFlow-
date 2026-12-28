@@ -247,7 +247,13 @@
     const project = $("prompt-project").value.trim() || "My project";
     const type = $("prompt-type").value.trim() || "A software project";
     const stack = $("prompt-stack").value.trim() || "Inspect the repository to identify the stack.";
-    const current = $("prompt-current").value.trim() || "Inspect the current codebase and describe the current implementation before changing it.";
+    const uploadedFile = uploadInput?.files?.[0]?.name || "";
+    const defaultContext = uploadedFile
+      ? "I uploaded " + uploadedFile + ". Inspect the project files and identify the current structure before making changes."
+      : startingFromScratch
+        ? "This is a new project. Propose a suitable structure and implementation approach before building it."
+        : "Inspect the current codebase and describe the current implementation before changing it.";
+    const current = $("prompt-current").value.trim() || defaultContext;
     const goal = $("prompt-goal").value.trim();
     const requirements = $("prompt-requirements").value.trim() || "Use sensible defaults and follow existing project conventions.";
     const constraints = $("prompt-constraints").value.trim() || "Preserve existing working features, authentication, data and visual identity. Avoid unrelated refactors.";
@@ -316,11 +322,11 @@
       const accountLink = $("templates-account-link");
       const label = $("templates-user-label");
       if (currentUser && label) {
-        const name = currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || "My account";
-        label.textContent = name.length > 22 ? name.slice(0, 20) + "…" : name;
+        const accountName = currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || currentUser.email || "My account";
+        label.textContent = "Signed in";
         if (accountLink) {
-          accountLink.title = currentUser.email || "Open your account";
-          accountLink.setAttribute("aria-label", "Signed in as " + (currentUser.email || name));
+          accountLink.title = currentUser.email || accountName;
+          accountLink.setAttribute("aria-label", "Signed in as " + (currentUser.email || accountName));
         }
       } else if (label) {
         label.textContent = "Sign-in required";

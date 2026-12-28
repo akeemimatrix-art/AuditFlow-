@@ -4218,3 +4218,159 @@ td { border-color: #303030 !important; color: #D4D4D4 !important; }
 .template-admin-wide{grid-column:1/-1}
 .admin-template-card input[type=file]{width:100%;padding:12px;border:1px dashed var(--border-color,rgba(255,255,255,.18));border-radius:10px;background:rgba(255,255,255,.025)}
 @media(max-width:760px){.prompt-layout{grid-template-columns:1fr}#prompt-output{min-height:360px}.api-pass-options{grid-template-columns:1fr}.template-admin-fields{grid-template-columns:1fr}.template-admin-wide{grid-column:auto}.developer-api-key-row{align-items:flex-start;flex-direction:column}.prompt-result-heading{align-items:flex-start;flex-direction:column}}
+
+
+/* Profile alignment and mobile-safe Developer API documentation */
+body.app-settings-viewport > .app-shell {
+  width: min(100%, 980px);
+  margin-inline: auto;
+  padding-inline: clamp(14px, 3vw, 28px);
+  box-sizing: border-box;
+}
+body.app-settings-viewport #settings-page .page-intro {
+  text-align: center;
+}
+body.app-settings-viewport #settings-page .page-intro > p {
+  margin-inline: auto;
+}
+body.app-settings-viewport #profile-summary {
+  width: min(100%, 820px);
+  margin: 0 auto 20px;
+  justify-content: center;
+  text-align: center;
+}
+body.app-settings-viewport .settings-grid {
+  width: 100%;
+  max-width: 960px;
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+body.app-settings-viewport .settings-cluster,
+body.app-settings-viewport .settings-cluster-grid,
+body.app-settings-viewport .settings-cluster-grid > *,
+body.app-settings-viewport .settings-grid > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+body.app-settings-viewport .settings-cluster-heading {
+  text-align: center;
+}
+body.app-settings-viewport .settings-cluster-grid .settings-card {
+  width: 100%;
+  min-width: 0;
+}
+body.app-settings-viewport .settings-preferences,
+body.app-settings-viewport .settings-grid > .danger-card {
+  grid-column: 1 / -1;
+  width: min(100%, 820px);
+  justify-self: center;
+}
+body.app-settings-viewport .settings-card .card-title {
+  justify-content: center;
+}
+body.app-settings-viewport .developer-api-status {
+  width: min(100%, 640px);
+  margin-inline: auto;
+  text-align: center;
+}
+body.app-settings-viewport .developer-api-card {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+body.app-settings-viewport .developer-api-card > .key-note,
+body.app-settings-viewport .developer-api-docs h3,
+body.app-settings-viewport .developer-api-docs p {
+  text-align: center;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+body.app-settings-viewport .developer-api-card > .field {
+  width: min(100%, 520px);
+  margin-inline: auto;
+}
+body.app-settings-viewport #create-developer-api-key {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 14px auto;
+}
+body.app-settings-viewport .developer-api-reveal {
+  width: min(100%, 640px);
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+body.app-settings-viewport .developer-api-docs,
+body.app-settings-viewport .developer-api-docs p,
+body.app-settings-viewport .developer-api-docs code {
+  min-width: 0;
+  max-width: 100%;
+}
+body.app-settings-viewport .developer-api-docs code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+body.app-settings-viewport .developer-api-docs pre {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 12px 0;
+  padding: 12px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  text-align: left;
+  border-radius: 10px;
+}
+body.app-settings-viewport .developer-api-docs pre code {
+  white-space: inherit;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+body.app-settings-viewport .developer-api-purchase-links {
+  justify-content: center;
+}
+body.app-settings-viewport .developer-api-purchase-links a {
+  flex: 1 1 145px;
+  max-width: 220px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+body.app-settings-viewport .developer-api-key-list,
+body.app-settings-viewport .developer-api-key-row,
+body.app-settings-viewport .developer-api-key-row > div {
+  min-width: 0;
+  max-width: 100%;
+}
+body.app-viewport > .bottom-nav {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+}
+body.app-viewport > .bottom-nav a {
+  min-width: 0;
+  justify-content: center;
+}
+body.app-viewport > .bottom-nav a span {
+  white-space: nowrap;
+  font-size: 10.5px;
+}
+@media (max-width: 720px) {
+  body.app-settings-viewport #settings-page {
+    width: 100%;
+  }
+  body.app-settings-viewport .settings-cluster-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.app-settings-viewport .settings-grid > .settings-preferences,
+  body.app-settings-viewport .settings-grid > .danger-card {
+    width: 100%;
+  }
+  body.app-settings-viewport .developer-api-key-row {
+    align-items: center;
+    text-align: center;
+  }
+}

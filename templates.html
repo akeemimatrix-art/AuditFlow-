@@ -59,7 +59,71 @@
       <p>Choose a project ZIP to run a code audit. Then select a style and build a separate fixed ZIP.</p>
     </section>
 
-    <div id="codebase-slot" class="templates-workspace" aria-label="Project upload and templates"></div>
+        <div id="codebase-slot" class="templates-workspace" aria-label="Project upload and templates"></div>
+
+    <section class="card prompt-studio-card" id="prompt-studio" aria-labelledby="prompt-studio-title">
+      <div class="card-head">
+        <span class="icon-box" aria-hidden="true">✦</span>
+        <div class="card-heading-copy"><span class="card-label">AI Prompt Studio</span><h2 id="prompt-studio-title">Generate a coding prompt</h2></div>
+      </div>
+      <p class="card-desc">Describe your project once. AuditFlow builds a tool-specific prompt for Claude, Cursor, GitHub Copilot or ChatGPT.</p>
+      <div class="prompt-layout">
+        <div class="prompt-inputs">
+          <div class="field">
+            <label for="prompt-assistant">Choose your AI assistant</label>
+            <select id="prompt-assistant">
+              <option value="claude">Claude</option><option value="cursor">Cursor</option>
+              <option value="copilot">GitHub Copilot</option><option value="chatgpt">ChatGPT</option>
+            </select>
+          </div>
+          <div class="field"><label for="prompt-project">Project name</label><input id="prompt-project" maxlength="100" placeholder="e.g. AuditFlow"></div>
+          <div class="field"><label for="prompt-type">What are you building?</label><input id="prompt-type" maxlength="200" placeholder="e.g. SaaS dashboard, ecommerce site, mobile app"></div>
+          <div class="field"><label for="prompt-stack">Technology stack</label><input id="prompt-stack" maxlength="300" placeholder="e.g. Next.js, TypeScript, Supabase, Tailwind"></div>
+          <div class="field"><label for="prompt-current">Current state or problem</label><textarea id="prompt-current" rows="3" maxlength="2500" placeholder="Describe the current code, errors or existing behaviour."></textarea></div>
+          <div class="field"><label for="prompt-goal">What should the AI achieve?</label><textarea id="prompt-goal" rows="3" maxlength="2500" placeholder="Describe the feature, fix or redesign you want."></textarea></div>
+          <div class="field"><label for="prompt-requirements">Requirements and acceptance criteria</label><textarea id="prompt-requirements" rows="3" maxlength="3000" placeholder="List important functionality and what a successful result looks like."></textarea></div>
+          <div class="field"><label for="prompt-constraints">Constraints and things to preserve</label><textarea id="prompt-constraints" rows="2" maxlength="2000" placeholder="e.g. Keep existing authentication, don't change the pricing model."></textarea></div>
+          <div class="field"><label for="prompt-template">Reference template</label><select id="prompt-template"><option value="">No template selected</option></select></div>
+          <button class="btn btn-primary btn-block" id="generate-prompt" type="button">Generate prompt</button>
+        </div>
+        <div class="prompt-result-panel">
+          <div class="prompt-result-heading"><h3>Your generated prompt</h3><button class="btn btn-secondary" id="copy-prompt" type="button" disabled>Copy prompt</button></div>
+          <textarea id="prompt-output" rows="22" readonly placeholder="Your tailored prompt will appear here. Add project details and select Generate prompt."></textarea>
+          <p id="prompt-message" class="notice" role="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card template-library-card" id="template-library" aria-labelledby="template-library-title">
+      <div class="card-head">
+        <span class="icon-box" aria-hidden="true">▧</span>
+        <div class="card-heading-copy"><span class="card-label">Visual references</span><h2 id="template-library-title">Template image library</h2></div>
+      </div>
+      <p class="card-desc">Browse uploaded design references and use their instructions as context in your generated coding prompts.</p>
+      <div id="template-image-gallery" class="template-image-gallery" aria-live="polite">
+        <p class="key-note">Loading template images…</p>
+      </div>
+    </section>
+
+    <section class="card admin-template-card" id="admin-template-manager" aria-labelledby="admin-template-title" hidden>
+      <div class="card-head">
+        <span class="icon-box" aria-hidden="true">＋</span>
+        <div class="card-heading-copy"><span class="card-label">Admin only</span><h2 id="admin-template-title">Upload a template image</h2></div>
+      </div>
+      <p class="card-desc">Add an image to the shared template gallery, describe it and include the instructions Prompt Studio should use.</p>
+      <form id="admin-template-form">
+        <div class="template-admin-fields">
+          <div class="field"><label for="template-upload-name">Template name</label><input id="template-upload-name" maxlength="100" required placeholder="e.g. Minimal SaaS dashboard"></div>
+          <div class="field"><label for="template-upload-category">Category</label><input id="template-upload-category" maxlength="60" value="Dashboard" required></div>
+          <div class="field template-admin-wide"><label for="template-upload-description">Description</label><textarea id="template-upload-description" rows="2" maxlength="500" placeholder="Describe the layout and intended use."></textarea></div>
+          <div class="field template-admin-wide"><label for="template-upload-instructions">Prompt instructions</label><textarea id="template-upload-instructions" rows="4" maxlength="12000" placeholder="Explain the structure, visual hierarchy, responsive behaviour, colours and components the AI should reproduce."></textarea></div>
+          <div class="field template-admin-wide"><label for="template-upload-image">Reference image (PNG, JPG or WebP · up to 8 MB)</label><input id="template-upload-image" type="file" accept="image/png,image/jpeg,image/webp" required></div>
+        </div>
+        <button class="btn btn-primary" id="template-upload-submit" type="submit">Upload template</button>
+        <p id="template-upload-message" class="notice" role="status"></p>
+      </form>
+      <p class="key-note">Admin controls are granted through the account's protected app_metadata role. The first registered account was marked as administrator because this project currently has one registered account; sign out and back in to refresh that permission.</p>
+    </section>
   </main>
 
 <nav class="bottom-nav" aria-label="Main navigation">
@@ -74,5 +138,6 @@
   <script src="require-auth.js?v=20261228-1"></script>
   <script src="site-search.js?v=20261227-8"></script>
   <script src="code-audit.js?v=20261228-1"></script>
+  <script src="templates-studio.js?v=20261228-1"></script>
 </body>
 </html>

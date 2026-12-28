@@ -4750,3 +4750,80 @@ body.app-viewport > .bottom-nav a span {
     min-height:320px;
   }
 }
+
+
+/* Homepage authentication state and paid Templates Studio access gate */
+.marketing-auth-pending .auth-aware {
+  visibility:hidden !important;
+}
+.templates-studio-page .template-image-unavailable {
+  min-height:150px;
+  background:#171717;
+  object-fit:contain;
+}
+.template-access-gate {
+  min-height:100vh;
+  display:grid;
+  place-items:center;
+  padding:28px 16px;
+  background:#080808;
+  color:#F5F5F5;
+}
+.template-access-card {
+  width:min(620px,100%);
+  padding:clamp(24px,5vw,42px);
+  border:1px solid #343434;
+  border-radius:18px;
+  background:#111;
+  box-shadow:0 22px 70px #0008;
+  text-align:center;
+}
+.template-access-card h1 {
+  margin:14px 0 10px;
+  color:#F5F5F5;
+  font-size:clamp(28px,5vw,40px);
+  line-height:1.1;
+}
+.template-access-card>p {
+  margin:0 auto 14px;
+  max-width:500px;
+  color:#C8C8C8;
+  line-height:1.65;
+}
+.template-access-card .template-access-rule {
+  margin:18px auto 24px;
+  padding:13px 15px;
+  border:1px solid #3b3320;
+  border-radius:10px;
+  background:#19160f;
+  color:#F6D77A;
+  font-size:13px;
+}
+.template-access-actions {
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:10px;
+}
+.template-access-actions .btn {
+  min-width:160px;
+}
+.template-access-home {
+  display:inline-block;
+  margin-top:24px;
+  color:#FFC72C;
+  font-size:13px;
+  text-decoration:none;
+}
+.template-access-home:hover {
+  color:#FFDA70;
+}
+@media(max-width:480px) {
+  .template-access-actions {
+    display:grid;
+    grid-template-columns:1fr;
+  }
+  .template-access-actions .btn {
+    width:100%;
+  }
+}

@@ -4148,3 +4148,30 @@ td { border-color: #303030 !important; color: #D4D4D4 !important; }
   background:#211D12 !important;
   color:#FFE18A !important;
 }
+
+
+/* Audit reports: use readable green text throughout generated report content. */
+.full-report-result,
+.full-report-summary,
+.report-roadmap,
+.report-roadmap-item,
+.report-roadmap-card,
+.report-finding-card,
+.report-findings-list {
+  color: #4ADE80 !important;
+}
+.full-report-result :is(h1,h2,h3,h4,h5,h6,p,li,span,strong,em,small,label,summary),
+.full-report-summary :is(h1,h2,h3,h4,h5,h6,p,li,span,strong,em,small),
+.report-roadmap :is(h1,h2,h3,h4,h5,h6,p,li,span,strong,em,small),
+.report-roadmap-item :is(h1,h2,h3,h4,h5,h6,p,li,span,strong,em,small),
+.report-roadmap-card :is(h1,h2,h3,h4,h5,h6,p,li,span,strong,em,small),
+.report-finding-card :is(h1,h2,h3,h4,h5,h6,p,li,span,strong,em,small),
+.report-findings-list :is(h1,h2,h3,h4,h5,h6,p,li,span,strong,em,small) {
+  color: #4ADE80 !important;
+}
+.full-report-result :is(pre,code),
+.report-roadmap :is(pre,code),
+.report-roadmap-card :is(pre,code),
+.report-finding-card :is(pre,code) {
+  color: #86EFAC !important;
+}

@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return send({ error: 'Use POST.' }, 405);
   try {
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const token = req.headers.get('Authorization')?.replace(/^Bearer\\s+/i, '') ?? '';
+  const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? '';
   if (!token) return send({ error: 'Log in or provide an active AuditFlow developer API key.' }, 401);
   let user: any = null;
   if (token.startsWith('af_live_')) {

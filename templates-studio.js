@@ -98,6 +98,14 @@
   // scan remains optional, and starting from scratch is also supported.
   const uploadInput = $("code-zip");
   const continueProject = $("workflow-continue-1");
+  const uploadZone = $("code-upload-dropzone");
+  if (uploadZone && !document.getElementById("template-supported-formats")) {
+    const formats = document.createElement("p");
+    formats.id = "template-supported-formats";
+    formats.className = "template-supported-formats";
+    formats.innerHTML = '<strong>Supported files</strong><span>.zip</span><span>.js / .jsx</span><span>.ts / .tsx</span><span>.py</span><span>.php</span><span>.go</span><span>.java</span><span>.html / .css</span><span>.json / .yaml</span>';
+    uploadZone.parentElement?.append(formats);
+  }
   const refreshProjectStep = () => {
     const file = uploadInput?.files?.[0] || null;
     const hasFile = Boolean(file);
@@ -157,6 +165,23 @@
   });
 
   const designStatus = text => stepMessage("workflow-step-2-message", text);
+  const designDescription = $("design-description");
+  const designDescriptionCount = $("design-description-count");
+  const designContinue = $("workflow-use-design");
+  const hasDesignInput = () => Boolean(
+    (designDescription?.value.trim().length || 0) >= 30 || selectedTemplate || styleChosen
+  );
+  const refreshDesignStep = () => {
+    const count = designDescription?.value.trim().length || 0;
+    if (designDescriptionCount) designDescriptionCount.textContent = count + " / 30";
+    if (designContinue) designContinue.disabled = !hasDesignInput();
+    if (count >= 30) designDescription?.classList.add("is-complete");
+    else designDescription?.classList.remove("is-complete");
+  };
+  ["design-description", "design-colors", "design-typography", "design-layout", "design-screens"].forEach(id => {
+    $(id)?.addEventListener("input", refreshDesignStep);
+    $(id)?.addEventListener("change", refreshDesignStep);
+  });
   const selectTemplate = id => {
     selectedTemplate = templates.find(item => item.id === id) || null;
     const promptSelect = $("prompt-template");
@@ -165,31 +190,32 @@
       card.classList.toggle("is-selected", card.dataset.templateId === id);
     });
     if (selectedTemplate) {
-      designStatus("Selected image: " + selectedTemplate.name + ". Continue when you're ready.");
+      designStatus("Selected image: " + selectedTemplate.name + ". Add a design description or continue with this reference.");
     } else {
       const look = $("look");
-      designStatus("Selected built-in style: " + (look?.selectedOptions?.[0]?.textContent || "Default style") + ".");
+      designStatus(styleChosen ? "Selected built-in style: " + (look?.selectedOptions?.[0]?.textContent || "Default style") + "." : "Describe your design or choose a built-in style/reference image.");
     }
+    refreshDesignStep();
   };
 
   $("look")?.addEventListener("change", () => {
+    styleChosen = true;
     if (selectedTemplate) selectTemplate("");
     else {
       const look = $("look");
       designStatus("Selected built-in style: " + (look?.selectedOptions?.[0]?.textContent || "Default style") + ".");
+      refreshDesignStep();
     }
   });
   $("workflow-use-design")?.addEventListener("click", () => {
-    const look = $("look");
-    if (selectedTemplate) {
-      if ($("prompt-project") && !$("prompt-project").value.trim() && startingFromScratch) {
-        $("prompt-project").value = "New project";
-      }
-      unlockAndShow(3);
-    } else {
-      designStatus("Using built-in style: " + (look?.selectedOptions?.[0]?.textContent || "Default style") + ".");
-      unlockAndShow(3);
+    if (!hasDesignInput()) {
+      designStatus("Add at least 30 characters to your design brief, choose a built-in style or select a reference image.");
+      return;
     }
+    if ($("prompt-project") && !$("prompt-project").value.trim() && startingFromScratch) {
+      $("prompt-project").value = "New project";
+    }
+    unlockAndShow(3);
   });
 
   const renderTemplates = () => {
@@ -342,6 +368,7 @@
     unlockAndShow(4);
   };
 
+  refreshDesignStep();
   $("generate-prompt").addEventListener("click", () => {
     generate().catch(error => {
       console.error("Prompt generation failed:", error);

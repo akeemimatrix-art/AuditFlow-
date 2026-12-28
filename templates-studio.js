@@ -335,7 +335,13 @@
     const requirements = $("prompt-requirements").value.trim() || "Use sensible defaults and follow existing project conventions.";
     const constraints = $("prompt-constraints").value.trim() || "Preserve existing working features, authentication, data and visual identity. Avoid unrelated refactors.";
     const template = selectedTemplate;
-    const selectedLook = $("look")?.selectedOptions?.[0]?.textContent || "Default style";
+    const selectedLook = styleChosen ? ($("look")?.selectedOptions?.[0]?.textContent || "Default style") : "No preset selected";
+    const detailLevel = $("prompt-detail")?.value || "detailed";
+    const designDescriptionText = $("design-description")?.value.trim() || "";
+    const designColors = $("design-colors")?.value.trim() || "";
+    const designTypography = $("design-typography")?.value.trim() || "";
+    const designLayout = $("design-layout")?.value.trim() || "";
+    const designScreens = $("design-screens")?.value.trim() || "";
     let templateImageUrl = "";
     if (template) {
       const { data: signed, error: signedError } = await client.storage.from("templates").createSignedUrl(template.image_path, 3600);
@@ -345,43 +351,75 @@
       }
       templateImageUrl = signed.signedUrl;
     }
-    const designBrief = template
-      ? "REFERENCE IMAGE DESIGN\nName: " + template.name + "\nCategory: " + template.category + "\nDescription: " + (template.description || "Use the uploaded visual reference.") + "\nTemporary reference image URL (valid for up to 60 minutes): " + templateImageUrl + "\nAttach this image to your assistant conversation so it can inspect the visual details.\nImplementation instructions:\n" + (template.prompt_instructions || "Study the reference image and reproduce its layout, hierarchy, spacing, responsive behaviour and visual style.")
-      : "SELECTED BUILT-IN DESIGN\n" + selectedLook + "\nUse this style consistently across responsive pages and components.";
+    const designBrief = [
+      template
+        ? "REFERENCE IMAGE DESIGN\nName: " + template.name + "\nCategory: " + template.category + "\nDescription: " + (template.description || "Use the uploaded visual reference.") + "\nTemporary reference image URL (valid for up to 60 minutes): " + templateImageUrl + "\nAttach this image to your assistant conversation so it can inspect the visual details.\nImplementation instructions:\n" + (template.prompt_instructions || "Study the reference image and reproduce its layout, hierarchy, spacing, responsive behaviour and visual style.")
+        : "SELECTED STYLE PRESET\n" + selectedLook + "\nUse the chosen visual direction consistently across responsive pages and components.",
+      designDescriptionText ? "DESIGN DIRECTION\n" + designDescriptionText : "",
+      designColors ? "COLOR PALETTE\n" + designColors : "",
+      designTypography ? "TYPOGRAPHY\n" + designTypography : "",
+      designLayout ? "LAYOUT APPROACH\n" + designLayout : "",
+      designScreens ? "KEY SCREENS / PAGES\n" + designScreens : ""
+    ].filter(Boolean).join("\n\n");
+    const detailGuidance = {
+      concise: "Keep the implementation focused. Include only the essential architecture, steps and acceptance checks; avoid unnecessary explanation.",
+      detailed: "Explain the implementation plan, component responsibilities, data flow, edge cases, responsive behaviour and practical verification.",
+      full: "Provide a complete implementation brief: inspect architecture, identify affected files, explain data models and API contracts, accessibility, responsive states, errors, security, migration needs, testing and deployment considerations. Implement all requested requirements without unrelated rewrites."
+    };
     const prompt = [
-      "You are working on: " + project,
-      "TARGET AI ASSISTANT\n" + assistantName,
-      "PROJECT TYPE\n" + type,
+      "PROJECT OVERVIEW\nProject: " + project + "\nType: " + type,
+      "TARGET AI ASSISTANT\n" + assistantName + " — prepare the response and work style for this assistant.",
       "TECHNOLOGY STACK\n" + stack,
       "CURRENT STATE / PROBLEM\n" + current,
       "OBJECTIVE\n" + (goal || "Review the project and propose the highest-value next implementation step. Ask only if a required detail cannot be inferred safely."),
       "REQUIREMENTS AND ACCEPTANCE CRITERIA\n" + requirements,
-      "CONSTRAINTS\n" + constraints,
-      designBrief,
+      "DESIGN SYSTEM AND VISUAL FOUNDATION\n" + designBrief,
+      "CONSTRAINTS AND PRESERVATION RULES\n" + constraints,
+      "INTERACTIONS AND USER EXPERIENCE\nBuild the requested screens and ensure navigation, forms, loading states, empty states, validation, errors and success feedback work consistently. Make layouts responsive and accessible.",
+      "LEVEL OF DETAIL\n" + detailGuidance[detailLevel],
       "WORKING RULES\n" + assistantInstructions[assistant],
-      "Before finishing, verify the result with the available tests or checks. Do not claim checks passed unless you actually ran them. List the changed files, key decisions, test results and known follow-up work."
+      "Before finishing, verify the result with available tests or checks. Do not claim checks passed unless you actually ran them. List files changed, decisions made, test results and known limitations."
     ].join("\n\n");
     $("prompt-output").value = prompt;
-    $("copy-prompt").disabled = false;
+    if ($("copy-prompt")) $("copy-prompt").disabled = false;
+    const summary = $("prompt-included-summary");
+    if (summary) {
+      const summaryParts = [
+        assistantName,
+        type,
+        project,
+        stack,
+        template ? "Reference: " + template.name : selectedLook,
+        designScreens ? "Screens: " + designScreens : ""
+      ].filter(Boolean);
+      summary.textContent = "Included: " + summaryParts.join(" · ");
+    }
+    if ($("regenerate-prompt")) $("regenerate-prompt").disabled = false;
     highestUnlockedStep = 4;
-    promptMessage("Your " + assistantName + " prompt is ready. Copy it and paste it into your AI assistant.", "success");
+    promptMessage("Prompt generated. Review or edit it, then copy it into " + assistantName + ".", "success");
     unlockAndShow(4);
   };
 
   refreshDesignStep();
-  $("generate-prompt").addEventListener("click", () => {
-    generate().catch(error => {
-      console.error("Prompt generation failed:", error);
-      promptMessage("Could not generate the prompt. Please try again.", "error");
-    });
+  const runPromptGeneration = () => generate().catch(error => {
+    console.error("Prompt generation failed:", error);
+    promptMessage("Could not generate the prompt. Please try again.", "error");
   });
+  $("generate-prompt").addEventListener("click", runPromptGeneration);
+  $("regenerate-prompt")?.addEventListener("click", runPromptGeneration);
   $("prompt-template")?.addEventListener("change", () => selectTemplate($("prompt-template").value));
   $("copy-prompt")?.addEventListener("click", async () => {
     const value = $("prompt-output").value;
     if (!value) return;
     try {
       await navigator.clipboard.writeText(value);
-      promptMessage("Prompt copied to clipboard.", "success");
+      const copyButton = $("copy-prompt");
+      if (copyButton) {
+        const originalLabel = "Copy prompt";
+        copyButton.textContent = "Copied!";
+        window.setTimeout(() => { if (copyButton.isConnected) copyButton.textContent = originalLabel; }, 1800);
+      }
+      promptMessage("Copied! Your prompt is ready to paste into your AI assistant.", "success");
     } catch (_) {
       $("prompt-output").focus();
       $("prompt-output").select();
@@ -394,11 +432,24 @@
     if (uploadInput) uploadInput.value = "";
     if ($("prompt-output")) $("prompt-output").value = "";
     if ($("copy-prompt")) $("copy-prompt").disabled = true;
-    ["prompt-project","prompt-type","prompt-stack","prompt-current","prompt-goal","prompt-requirements","prompt-constraints"].forEach(id => {
+    ["prompt-project","prompt-type","prompt-stack","prompt-current","prompt-goal","prompt-requirements","prompt-constraints",
+      "design-description","design-colors","design-typography","design-screens"].forEach(id => {
       if ($(id)) $(id).value = "";
     });
+    if ($("design-layout")) $("design-layout").value = "";
+    if (designDescriptionCount) designDescriptionCount.textContent = "0 / 30";
+    styleChosen = false;
+    const look = $("look");
+    if (look) look.value = "ember";
     if ($("prompt-template")) $("prompt-template").value = "";
+    if ($("prompt-detail")) $("prompt-detail").value = "detailed";
+    if ($("prompt-output")) $("prompt-output").value = "";
+    if ($("prompt-included-summary")) $("prompt-included-summary").textContent = "Your project and design details will appear here.";
+    if ($("copy-prompt")) $("copy-prompt").disabled = true;
+    if ($("regenerate-prompt")) $("regenerate-prompt").disabled = true;
+    if (startingFromScratch && $("workflow-start-from-scratch")) $("workflow-start-from-scratch").click();
     refreshProjectStep();
+    refreshDesignStep();
     highestUnlockedStep = 1;
     showStep(1);
   });

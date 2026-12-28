@@ -168,23 +168,128 @@
   });
 
   const designStatus = text => stepMessage("workflow-step-2-message", text);
+  const designMiniStepNames = {
+    1: "Description",
+    2: "Colors & typography",
+    3: "Layout & screens",
+    4: "Visual references"
+  };
+  let activeDesignMiniStep = 1;
+  let highestDesignMiniStep = 1;
+
   const designDescription = $("design-description");
   const designDescriptionCount = $("design-description-count");
-  const designContinue = $("workflow-use-design");
-  const hasDesignInput = () => Boolean(
-    (designDescription?.value.trim().length || 0) >= 30 || selectedTemplate || styleChosen
-  );
-  const refreshDesignStep = () => {
-    const count = designDescription?.value.trim().length || 0;
-    if (designDescriptionCount) designDescriptionCount.textContent = count + " / 30";
-    if (designContinue) designContinue.disabled = !hasDesignInput();
-    if (count >= 30) designDescription?.classList.add("is-complete");
-    else designDescription?.classList.remove("is-complete");
+
+  const canContinueDesignMiniStep = step => {
+    if (step === 1) return (designDescription?.value.trim().length || 0) >= 30;
+    if (step === 2) return Boolean(
+      $("design-colors")?.value.trim() || $("design-typography")?.value.trim()
+    );
+    if (step === 3) return Boolean(
+      $("design-layout")?.value.trim() || $("design-screens")?.value.trim()
+    );
+    return step === 4;
   };
-  ["design-description", "design-colors", "design-typography", "design-layout", "design-screens"].forEach(id => {
-    $(id)?.addEventListener("input", refreshDesignStep);
-    $(id)?.addEventListener("change", refreshDesignStep);
+
+  const refreshDesignMiniStep = () => {
+    const descriptionLength = designDescription?.value.trim().length || 0;
+    if (designDescriptionCount) {
+      designDescriptionCount.textContent = descriptionLength + " / 30";
+    }
+    if (designDescription) {
+      designDescription.classList.toggle("is-complete", descriptionLength >= 30);
+    }
+
+    const rules = {
+      1: canContinueDesignMiniStep(1),
+      2: canContinueDesignMiniStep(2),
+      3: canContinueDesignMiniStep(3)
+    };
+    Object.entries(rules).forEach(([step, ready]) => {
+      const button = $("design-mini-next-" + step);
+      if (button) button.disabled = !ready;
+      const message = $("design-mini-message-" + step);
+      if (!message) return;
+      if (Number(step) === 1) {
+        message.textContent = ready
+          ? "Description complete. Continue to choose colors and typography."
+          : "Add at least 30 characters to unlock the next section.";
+      } else if (Number(step) === 2) {
+        message.textContent = ready
+          ? "Design system details saved. Continue to layout and screens."
+          : "Add a color palette, typography direction or both to continue.";
+      } else {
+        message.textContent = ready
+          ? "Your structure is defined. Visual references are optional."
+          : "Choose a layout approach or list at least one main screen.";
+      }
+    });
+
+    document.querySelectorAll("[data-design-mini-go]").forEach(button => {
+      const step = Number(button.dataset.designMiniGo);
+      const unlocked = step <= highestDesignMiniStep;
+      button.disabled = !unlocked;
+      button.classList.toggle("is-current", step === activeDesignMiniStep);
+      button.classList.toggle("is-complete", step < activeDesignMiniStep);
+      if (step === activeDesignMiniStep) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    });
+  };
+
+  const showDesignMiniStep = step => {
+    if (step < 1 || step > 4 || step > highestDesignMiniStep) return;
+    activeDesignMiniStep = step;
+    [1,2,3,4].forEach(number => {
+      const panel = $("design-mini-step-" + number);
+      if (panel) panel.hidden = number !== step;
+      if (panel) panel.classList.toggle("is-current", number === step);
+    });
+    const status = $("design-mini-status");
+    if (status) status.textContent = "Design section " + step + " of 4 · " + designMiniStepNames[step];
+    const percent = step * 25;
+    const percentLabel = $("design-mini-percent");
+    const progress = $("design-mini-progress");
+    const fill = $("design-mini-progress-fill");
+    if (percentLabel) percentLabel.textContent = percent + "%";
+    if (progress) progress.setAttribute("aria-valuenow", String(percent));
+    if (fill) fill.style.width = percent + "%";
+    refreshDesignMiniStep();
+    const panel = $("design-mini-step-" + step);
+    panel?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
+
+  ["design-description","design-colors","design-typography","design-layout","design-screens"].forEach(id => {
+    $(id)?.addEventListener("input", refreshDesignMiniStep);
+    $(id)?.addEventListener("change", refreshDesignMiniStep);
   });
+
+  document.querySelectorAll("[data-design-mini-go]").forEach(button => {
+    button.addEventListener("click", () => showDesignMiniStep(Number(button.dataset.designMiniGo)));
+  });
+  document.querySelectorAll("[data-design-mini-back]").forEach(button => {
+    button.addEventListener("click", () => showDesignMiniStep(Number(button.dataset.designMiniBack)));
+  });
+
+  $("design-mini-next-1")?.addEventListener("click", () => {
+    if (!canContinueDesignMiniStep(1)) return;
+    highestDesignMiniStep = Math.max(highestDesignMiniStep, 2);
+    showDesignMiniStep(2);
+  });
+  $("design-mini-next-2")?.addEventListener("click", () => {
+    if (!canContinueDesignMiniStep(2)) return;
+    highestDesignMiniStep = Math.max(highestDesignMiniStep, 3);
+    showDesignMiniStep(3);
+  });
+  $("design-mini-next-3")?.addEventListener("click", () => {
+    if (!canContinueDesignMiniStep(3)) return;
+    highestDesignMiniStep = Math.max(highestDesignMiniStep, 4);
+    showDesignMiniStep(4);
+  });
+
+  document.querySelectorAll("[data-design-mini-back]").forEach(button => {
+    button.addEventListener("click", () => showDesignMiniStep(Number(button.dataset.designMiniBack)));
+  });
+
   const selectTemplate = id => {
     selectedTemplate = templates.find(item => item.id === id) || null;
     const promptSelect = $("prompt-template");
@@ -193,12 +298,14 @@
       card.classList.toggle("is-selected", card.dataset.templateId === id);
     });
     if (selectedTemplate) {
-      designStatus("Selected image: " + selectedTemplate.name + ". Add a design description or continue with this reference.");
-    } else {
+      designStatus("Selected reference: " + selectedTemplate.name + ". You can continue when ready.");
+    } else if (styleChosen) {
       const look = $("look");
-      designStatus(styleChosen ? "Selected built-in style: " + (look?.selectedOptions?.[0]?.textContent || "Default style") + "." : "Describe your design or choose a built-in style/reference image.");
+      designStatus("Selected built-in style: " + (look?.selectedOptions?.[0]?.textContent || "Default style") + ".");
+    } else {
+      designStatus("References are optional. Continue when your design direction is ready.");
     }
-    refreshDesignStep();
+    refreshDesignMiniStep();
   };
 
   $("look")?.addEventListener("change", () => {
@@ -208,8 +315,8 @@
     else {
       designStatus(styleChosen
         ? "Selected built-in style: " + (look?.selectedOptions?.[0]?.textContent || "Default style") + "."
-        : "Describe your design or choose a built-in style/reference image.");
-      refreshDesignStep();
+        : "You can skip references or choose a built-in style.");
+      refreshDesignMiniStep();
     }
   });
   const lookSelect = $("look");
@@ -218,9 +325,10 @@
     lookSelect.value = "";
     lookSelect.dispatchEvent(new Event("change", { bubbles: true }));
   }
+
   $("workflow-use-design")?.addEventListener("click", () => {
-    if (!hasDesignInput()) {
-      designStatus("Add at least 30 characters to your design brief, choose a built-in style or select a reference image.");
+    if (!canContinueDesignMiniStep(1) || !canContinueDesignMiniStep(2) || !canContinueDesignMiniStep(3)) {
+      designStatus("Complete the description, colors/typography and layout/screens sections before continuing.");
       return;
     }
     if ($("prompt-project") && !$("prompt-project").value.trim() && startingFromScratch) {

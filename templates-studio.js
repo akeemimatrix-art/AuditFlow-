@@ -316,6 +316,9 @@
 
   const initializeAccount = async () => {
     try {
+      const { data: sessionData } = await client.auth.getSession();
+      // Refresh once so updated administrator claims are available after sign-in.
+      if (sessionData?.session) await client.auth.refreshSession();
       const { data, error } = await client.auth.getUser();
       if (error) throw error;
       currentUser = data?.user || null;

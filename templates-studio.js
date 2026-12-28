@@ -4,6 +4,7 @@
   if (!client || !$("template-image-gallery")) return;
 
   let templates = [];
+  let templateImageUrls = new Map();
   let selectedTemplate = null;
   let currentUser = null;
   let activeStep = 1;
@@ -168,10 +169,11 @@
       const card = document.createElement("article");
       card.className = "template-image-card";
       card.dataset.templateId = item.id;
-      const url = client.storage.from("templates").getPublicUrl(item.image_path).data.publicUrl;
+      const url = templateImageUrls.get(item.id) || "";
       const image = document.createElement("img");
-      image.src = url;
-      image.alt = item.name + " reference";
+      if (url) image.src = url;
+      else image.classList.add("template-image-unavailable");
+      image.alt = item.name + (url ? " reference" : " preview unavailable");
       image.loading = "lazy";
       const body = document.createElement("div");
       body.className = "template-image-card-body";
@@ -230,6 +232,17 @@
       return;
     }
     templates = data || [];
+    const signedEntries = await Promise.all(templates.map(async item => {
+      try {
+        const { data: signed, error: signedError } = await client.storage.from("templates").createSignedUrl(item.image_path, 3600);
+        if (signedError || !signed?.signedUrl) return null;
+        return [item.id, signed.signedUrl];
+      } catch (signError) {
+        console.warn("Could not sign template image:", signError);
+        return null;
+      }
+    }));
+    templateImageUrls = new Map(signedEntries.filter(Boolean));
     if (selectedTemplate && !templates.some(item => item.id === selectedTemplate.id)) selectedTemplate = null;
     renderTemplates();
   };
@@ -241,7 +254,7 @@
     chatgpt: "Act as a senior software engineer and implementation partner. Review the project context before proposing code. Break the work into practical steps, identify assumptions, implement complete solutions rather than placeholders, and preserve existing functionality. Include error handling, security considerations and tests. Finish with a concise change summary and honest verification results."
   };
 
-  const generate = () => {
+  const generate = async () => {
     const assistant = $("prompt-assistant").value;
     const assistantName = $("prompt-assistant").selectedOptions[0]?.textContent || assistant;
     const project = $("prompt-project").value.trim() || "My project";
@@ -259,11 +272,17 @@
     const constraints = $("prompt-constraints").value.trim() || "Preserve existing working features, authentication, data and visual identity. Avoid unrelated refactors.";
     const template = selectedTemplate;
     const selectedLook = $("look")?.selectedOptions?.[0]?.textContent || "Default style";
-    const templateImageUrl = template
-      ? client.storage.from("templates").getPublicUrl(template.image_path).data.publicUrl
-      : "";
+    let templateImageUrl = "";
+    if (template) {
+      const { data: signed, error: signedError } = await client.storage.from("templates").createSignedUrl(template.image_path, 3600);
+      if (signedError || !signed?.signedUrl) {
+        promptMessage("Could not create a secure link to the selected reference image. Please reselect it and try again.", "error");
+        return;
+      }
+      templateImageUrl = signed.signedUrl;
+    }
     const designBrief = template
-      ? "REFERENCE IMAGE DESIGN\nName: " + template.name + "\nCategory: " + template.category + "\nDescription: " + (template.description || "Use the uploaded visual reference.") + "\nReference image URL: " + templateImageUrl + "\nAttach this image to your assistant conversation so it can inspect the visual details.\nImplementation instructions:\n" + (template.prompt_instructions || "Study the reference image and reproduce its layout, hierarchy, spacing, responsive behaviour and visual style.")
+      ? "REFERENCE IMAGE DESIGN\nName: " + template.name + "\nCategory: " + template.category + "\nDescription: " + (template.description || "Use the uploaded visual reference.") + "\nTemporary reference image URL (valid for up to 60 minutes): " + templateImageUrl + "\nAttach this image to your assistant conversation so it can inspect the visual details.\nImplementation instructions:\n" + (template.prompt_instructions || "Study the reference image and reproduce its layout, hierarchy, spacing, responsive behaviour and visual style.")
       : "SELECTED BUILT-IN DESIGN\n" + selectedLook + "\nUse this style consistently across responsive pages and components.";
     const prompt = [
       "You are working on: " + project,
@@ -285,7 +304,12 @@
     unlockAndShow(4);
   };
 
-  $("generate-prompt").addEventListener("click", generate);
+  $("generate-prompt").addEventListener("click", () => {
+    generate().catch(error => {
+      console.error("Prompt generation failed:", error);
+      promptMessage("Could not generate the prompt. Please try again.", "error");
+    });
+  });
   $("prompt-template")?.addEventListener("change", () => selectTemplate($("prompt-template").value));
   $("copy-prompt")?.addEventListener("click", async () => {
     const value = $("prompt-output").value;

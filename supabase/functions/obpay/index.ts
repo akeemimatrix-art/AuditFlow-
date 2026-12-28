@@ -256,10 +256,11 @@ Deno.serve(async (req) => {
     if (quote) return send(quoteData);
     if (!apiKey) return send({ error: 'Payments are not set up yet.' }, 503);
 
+    let planPhoneNumber = '';
     if (method === 'momo') {
       const market = markets[country];
-      const number = String(phone ?? '').replace(/\\D/g, '').replace(/^0/, market[1]);
-      if (!number.startsWith(market[1]) || number.length < 10 || number.length > 14) {
+      planPhoneNumber = String(phone ?? '').replace(/\\D/g, '').replace(/^0/, market[1]);
+      if (!planPhoneNumber.startsWith(market[1]) || planPhoneNumber.length < 10 || planPhoneNumber.length > 14) {
         return send({ error: 'Enter a mobile money number for that country.' }, 400);
       }
     }
@@ -292,7 +293,7 @@ Deno.serve(async (req) => {
       method: 'POST', headers: authHeaders, signal: AbortSignal.timeout(25000),
       body: JSON.stringify(card
         ? { ...common, description: `AuditFlow ${plan.toUpperCase()} ${cycle} plan`, redirect_url: SITE }
-        : { ...common, phone_number: number })
+        : { ...common, phone_number: planPhoneNumber })
     }).catch(() => null);
     const result: any = await paymentResponse?.json().catch(() => null);
     if (!paymentResponse?.ok || !result?.success) {

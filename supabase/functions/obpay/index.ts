@@ -213,7 +213,7 @@ Deno.serve(async (req) => {
       : send({ error: 'Payment is not confirmed yet.' }, 409);
   }
 
-  const token = req.headers.get('Authorization')?.replace(/^Bearer\\s+/i, '') ?? '';
+  const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? '';
   const { data: authData, error: authError } = await db.auth.getUser(token);
   if (authError || !authData?.user) return send({ error: 'Create an account or log in before purchasing.' }, 401);
   const user = authData.user;
@@ -265,7 +265,7 @@ Deno.serve(async (req) => {
     let planPhoneNumber = '';
     if (method === 'momo') {
       const market = markets[country];
-      planPhoneNumber = String(phone ?? '').replace(/\\D/g, '').replace(/^0/, market[1]);
+      planPhoneNumber = String(phone ?? '').replace(/\D/g, '').replace(/^0/, market[1]);
       if (!planPhoneNumber.startsWith(market[1]) || planPhoneNumber.length < 10 || planPhoneNumber.length > 14) {
         return send({ error: 'Enter a mobile money number for that country.' }, 400);
       }
@@ -327,7 +327,7 @@ Deno.serve(async (req) => {
   const market = markets[country];
   let number = '';
   if (!card) {
-    number = String(phone ?? '').replace(/\\D/g, '').replace(/^0/, market[1]);
+    number = String(phone ?? '').replace(/\D/g, '').replace(/^0/, market[1]);
     if (!number.startsWith(market[1]) || number.length < 10 || number.length > 14) {
       return send({ error: 'Enter a mobile money number for that country.' }, 400);
     }

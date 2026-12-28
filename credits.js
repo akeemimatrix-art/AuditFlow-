@@ -2,11 +2,20 @@
   const $ = id => document.getElementById(id);
   const client = window.auditFlowSupabase || null;
   if (!client) {
-    $("checkout-message").textContent = "Payment service could not be loaded. Refresh and try again.";
+    $("checkout-message").textContent = "Secure account service could not be loaded. Refresh and try again.";
     return;
   }
 
-  const state = { credits: 1, price: null, currency: null };
+  const params = new URLSearchParams(location.search);
+  const requestedPlan = String(params.get("plan") || "").toLowerCase();
+  const requestedCycle = String(params.get("cycle") || "monthly").toLowerCase();
+  const planMode = params.get("purchase") === "plan"
+    && ["plus","pro"].includes(requestedPlan)
+    && ["monthly","yearly"].includes(requestedCycle);
+  const purchase = planMode
+    ? { kind: "plan", plan: requestedPlan, cycle: requestedCycle }
+    : { kind: "credits" };
+  const state = { credits: 1, price: null, currency: null, pollTimer: null, pollCount: 0 };
   const markets = ["UG","KE","TZ","BI","RW","NG","GH","SN","ZM","SL","CD","CM"];
   const countryCurrencies = {
     UG:"UGX", KE:"KES", TZ:"TZS", BI:"BIF", RW:"RWF", NG:"NGN",
@@ -24,10 +33,26 @@
     }
   };
   const renderTotal = () => {
-    $("checkout-total").textContent = state.price === null
-      ? "Unavailable"
-      : formatMoney(state.price * state.credits, state.currency);
+    const total = state.price === null ? null : state.price * (planMode ? 1 : state.credits);
+    $("checkout-total").textContent = total === null ? "Unavailable" : formatMoney(total, state.currency);
   };
+
+  if (planMode) {
+    const title = requestedPlan === "plus" ? "Plus" : "Pro";
+    const term = requestedCycle === "yearly" ? "1 year" : "1 month";
+    document.title = "Activate " + title + " — AuditFlow AI";
+    $("checkout-title").textContent = "Choose your " + title + " plan";
+    $("checkout-subtitle").textContent = "Pay once to activate " + term + " of " + title + " access.";
+    $("purchase-title").textContent = title + " plan checkout";
+    $("purchase-description").textContent = title + " · " + term + " prepaid access · no automatic renewal.";
+    $("pack-options").hidden = true;
+    $("checkout-price-label").textContent = "Price for " + term + " access";
+    $("checkout-total-label").textContent = "Total to activate plan";
+    $("checkout-submit").textContent = "Pay and activate " + title;
+    $("checkout-type-note").textContent =
+      "This is a one-time payment for " + term + " of access. It will not automatically renew. " +
+      "Your access is extended from any active plan expiry; a plan change takes effect when payment is confirmed.";
+  }
 
   document.querySelectorAll("[data-credits]").forEach(button => {
     button.addEventListener("click", () => {
@@ -39,16 +64,24 @@
   });
 
   const setMethodOptions = () => {
-    const supported = markets.includes($("checkout-country").value);
+    const country = $("checkout-country").value;
+    const supported = markets.includes(country);
     const momo = $("checkout-method").querySelector('option[value="momo"]');
     momo.disabled = !supported;
     momo.textContent = supported
-      ? `Mobile money (${countryCurrencies[$("checkout-country").value]})`
+      ? `Mobile money (${countryCurrencies[country]})`
       : "Mobile money (not available in this country)";
     if (!supported && $("checkout-method").value === "momo") $("checkout-method").value = "card";
     const mobile = $("checkout-method").value === "momo";
     $("checkout-phone-field").hidden = !mobile;
     $("checkout-phone").required = mobile;
+  };
+
+  const quoteBody = () => {
+    const common = { method: $("checkout-method").value, country: $("checkout-country").value, quote: true };
+    return planMode
+      ? { ...common, plan: purchase.plan, billing_cycle: purchase.cycle }
+      : common;
   };
 
   const refreshQuote = async () => {
@@ -57,21 +90,18 @@
     $("checkout-unit-price").textContent = "Checking price…";
     renderTotal();
     const country = $("checkout-country").value;
-    const method = $("checkout-method").value;
     if (!country) {
       $("checkout-unit-price").textContent = "Choose country";
       return;
     }
     const { data: sessionData } = await client.auth.getSession();
     if (!sessionData?.session) {
-      $("checkout-unit-price").textContent = "Log in to view price";
-      $("checkout-message").textContent = "Log in before purchasing credits.";
+      $("checkout-unit-price").textContent = "Create account or log in to view price";
+      $("checkout-message").textContent = "An account is required before checkout.";
       return;
     }
     try {
-      const { data, error } = await client.functions.invoke("obpay", {
-        body: { method, country, quote: true }
-      });
+      const { data, error } = await client.functions.invoke("obpay", { body: quoteBody() });
       if (error) {
         $("checkout-unit-price").textContent = "Unavailable";
         $("checkout-message").textContent = await errorText(error, "Could not retrieve the current price.");
@@ -85,12 +115,27 @@
       state.price = Number(data.price);
       state.currency = data.currency;
       $("checkout-unit-price").textContent = formatMoney(state.price, state.currency);
-      $("checkout-message").textContent = "";
       renderTotal();
     } catch (error) {
       console.error("ObPay quote failed", error);
       $("checkout-unit-price").textContent = "Unavailable";
       $("checkout-message").textContent = "Could not retrieve the current price. Try again.";
+    }
+  };
+
+  const refreshAccountStatus = async () => {
+    const { data: authData } = await client.auth.getUser();
+    if (!authData?.user) return;
+    const { data: profile } = await client.from("profiles")
+      .select("credits,plan,plan_started,plan_until").eq("id", authData.user.id).maybeSingle();
+    if (!profile) return;
+    const until = profile.plan_until ? new Date(profile.plan_until) : null;
+    const isActive = ["plus","pro"].includes(String(profile.plan || "").toLowerCase())
+      && until && until.getTime() > Date.now();
+    if (params.get("payment") === "return") {
+      $("checkout-message").textContent = isActive
+        ? String(profile.plan).toUpperCase() + " is active until " + until.toLocaleDateString() + "."
+        : "Your account currently has " + profile.credits + " available credit(s). Payment confirmation is checked automatically.";
     }
   };
 
@@ -104,18 +149,53 @@
   });
   setMethodOptions();
 
-  const checkPendingPayments = async () => {
+  const stopPolling = () => {
+    if (state.pollTimer) clearInterval(state.pollTimer);
+    state.pollTimer = null;
+  };
+  const checkPendingPayments = async (quiet = false) => {
     const { data: sessionData } = await client.auth.getSession();
-    if (!sessionData?.session) return;
+    if (!sessionData?.session) return null;
     try {
       const { data, error } = await client.functions.invoke("obpay", { body: { check: true } });
-      if (!error && data?.added) {
-        $("checkout-message").textContent = data.added + " credit(s) added and verified.";
-        refreshQuote();
+      if (error) {
+        if (!quiet) $("checkout-message").textContent = await errorText(error, "Payment verification is still pending.");
+        return null;
       }
+      const activated = Array.isArray(data?.activated) ? data.activated : [];
+      if ((data?.added || 0) > 0 || activated.length > 0) {
+        const parts = [];
+        if (data.added) parts.push(data.added + " credit(s) added");
+        if (activated.length) parts.push(activated.join(", ") + " plan activated");
+        $("checkout-message").textContent = parts.join(" · ") + ". Payment verified successfully.";
+        await refreshAccountStatus();
+        await refreshQuote();
+        stopPolling();
+      } else if (!quiet && data?.checked > 0) {
+        $("checkout-message").textContent = "Payment request found. Waiting for provider confirmation; do not pay again.";
+      }
+      return data;
     } catch (error) {
       console.error("Payment verification check failed", error);
+      if (!quiet) $("checkout-message").textContent = "Could not check payment status. Keep this page open and retry.";
+      return null;
     }
+  };
+  const startPolling = () => {
+    stopPolling();
+    state.pollCount = 0;
+    state.pollTimer = setInterval(async () => {
+      state.pollCount++;
+      const result = await checkPendingPayments(true);
+      const fulfilled = (result?.added || 0) > 0 || (result?.activated || []).length > 0;
+      if (fulfilled || state.pollCount >= 36) {
+        stopPolling();
+        if (state.pollCount >= 36 && !fulfilled) {
+          $("checkout-message").textContent =
+            "Still waiting for payment confirmation. AuditFlow will credit or activate your account when ObPay confirms it. Do not pay again.";
+        }
+      }
+    }, 8000);
   };
 
   $("checkout-form").addEventListener("submit", async event => {
@@ -129,14 +209,21 @@
     if (method === "momo" && !phone) { message.textContent = "Enter your mobile money number."; return; }
     const { data: sessionData } = await client.auth.getSession();
     if (!sessionData?.session) {
-      location.href = "login.html?next=credits.html";
+      location.href = "signup.html?next=" + encodeURIComponent("credits.html" + location.search);
       return;
     }
     button.disabled = true;
     try {
-      const { data: quote, error: quoteError } = await client.functions.invoke("obpay", {
-        body: { method, country, quote: true }
-      });
+      const orderBody = {
+        method, country, phone,
+        ...(planMode
+          ? { plan: purchase.plan, billing_cycle: purchase.cycle }
+          : { credits: state.credits })
+      };
+      const quoteRequest = planMode
+        ? { ...orderBody, quote: true }
+        : { method, country, quote: true };
+      const { data: quote, error: quoteError } = await client.functions.invoke("obpay", { body: quoteRequest });
       if (quoteError) {
         message.textContent = await errorText(quoteError, "Could not confirm the price.");
         return;
@@ -146,19 +233,25 @@
         message.textContent = quote?.error || "Price is not configured for this payment method.";
         return;
       }
-      const total = price * state.credits;
-      if (!confirm("Pay " + quote.currency + " " + total.toLocaleString() +
-          " for " + state.credits + " credit(s)?")) return;
+      const total = price * (planMode ? 1 : state.credits);
+      const description = planMode
+        ? purchase.plan.toUpperCase() + " " + purchase.cycle + " prepaid access"
+        : state.credits + " audit credit(s)";
+      const renewalNote = planMode ? " This is a one-time payment and does not auto-renew." : "";
+      if (!confirm("Pay " + quote.currency + " " + total.toLocaleString() + " for " + description + "?" + renewalNote)) return;
       message.textContent = "Starting secure payment…";
-      const { data, error } = await client.functions.invoke("obpay", {
-        body: { method, country, credits: state.credits, phone }
-      });
+      const { data, error } = await client.functions.invoke("obpay", { body: orderBody });
       if (error) {
         message.textContent = await errorText(error, "Payment could not start.");
         return;
       }
-      if (data?.checkout_url) { location.assign(data.checkout_url); return; }
-      message.textContent = data?.message || "Payment request sent. Follow the payment prompt to complete it.";
+      if (data?.checkout_url) {
+        message.textContent = "Opening secure checkout…";
+        location.assign(data.checkout_url);
+        return;
+      }
+      message.textContent = data?.message || "Approve the payment request on your phone. Do not pay again.";
+      startPolling();
     } catch (error) {
       console.error("ObPay checkout failed", error);
       message.textContent = "Payment could not start. Check your connection and try again.";
@@ -169,8 +262,12 @@
 
   client.auth.onAuthStateChange(() => {
     refreshQuote();
-    checkPendingPayments();
+    checkPendingPayments(true);
   });
+
   refreshQuote();
-  checkPendingPayments();
+  refreshAccountStatus();
+  checkPendingPayments(true).then(data => {
+    if (data?.checked > 0 || params.get("payment") === "return") startPolling();
+  });
 })();

@@ -54,12 +54,12 @@
             <label for="checkout-country">Your country</label>
             <select id="checkout-country" required>
               <option value="">Choose your country</option>
-              <option value="UG" selected>Uganda</option><option value="KE">Kenya</option>
-              <option value="TZ">Tanzania</option><option value="BI">Burundi</option>
-              <option value="RW">Rwanda</option><option value="NG">Nigeria</option>
-              <option value="GH">Ghana</option><option value="SN">Senegal</option>
-              <option value="ZM">Zambia</option><option value="SL">Sierra Leone</option>
-              <option value="CD">DR Congo</option><option value="CM">Cameroon</option>
+              <option value="UG" selected>Uganda (UGX)</option><option value="KE">Kenya (KES)</option>
+              <option value="TZ">Tanzania (TZS)</option><option value="BI">Burundi (BIF)</option>
+              <option value="RW">Rwanda (RWF)</option><option value="NG">Nigeria (NGN)</option>
+              <option value="GH">Ghana (GHS)</option><option value="SN">Senegal (XOF)</option>
+              <option value="ZM">Zambia (ZMW)</option><option value="SL">Sierra Leone (SLE)</option>
+              <option value="CD">DR Congo (CDF)</option><option value="CM">Cameroon (XAF)</option>
               <option value="OTHER">Other country</option>
             </select>
           </div>
@@ -80,7 +80,7 @@
         <button class="btn btn-primary btn-block checkout-submit" id="checkout-submit" type="submit">Continue securely</button>
         <p id="checkout-message" class="checkout-message" role="status" aria-live="polite"></p>
       </form>
-      <p class="checkout-note">Mobile-money pricing must be configured for the selected country. When it is unavailable, select card payment instead.</p>
+      <p class="checkout-note">Local-currency prices are calculated from the USD credit price using the latest available exchange rate and rounded for local payment. Mobile-money collection remains subject to ObPay availability in your country.</p>
       <p class="checkout-note"><a href="pricing.html">View monthly and yearly subscription plans</a></p>
     </section>
   </main>
@@ -95,6 +95,6 @@
   <script src="supabase-client.js?v=20261227-1"></script>
   <script src="site-search.js?v=20261227-8"></script>
   <script src="ui-behavior.js"></script>
-  <script src="credits.js?v=20261226-3"></script>
+  <script src="credits.js?v=20261228-1"></script>
 </body>
 </html>

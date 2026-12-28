@@ -8,14 +8,25 @@
 
   const state = { credits: 1, price: null, currency: null };
   const markets = ["UG","KE","TZ","BI","RW","NG","GH","SN","ZM","SL","CD","CM"];
+  const countryCurrencies = {
+    UG:"UGX", KE:"KES", TZ:"TZS", BI:"BIF", RW:"RWF", NG:"NGN",
+    GH:"GHS", SN:"XOF", ZM:"ZMW", SL:"SLE", CD:"CDF", CM:"XAF"
+  };
   const errorText = async (error, fallback) => {
     try { return (await error?.context?.json?.())?.error || fallback; }
     catch { return fallback; }
   };
+  const formatMoney = (amount, currency) => {
+    try {
+      return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(amount);
+    } catch {
+      return currency + " " + Number(amount).toLocaleString();
+    }
+  };
   const renderTotal = () => {
     $("checkout-total").textContent = state.price === null
       ? "Unavailable"
-      : state.currency + " " + (state.price * state.credits).toLocaleString();
+      : formatMoney(state.price * state.credits, state.currency);
   };
 
   document.querySelectorAll("[data-credits]").forEach(button => {
@@ -31,6 +42,9 @@
     const supported = markets.includes($("checkout-country").value);
     const momo = $("checkout-method").querySelector('option[value="momo"]');
     momo.disabled = !supported;
+    momo.textContent = supported
+      ? `Mobile money (${countryCurrencies[$("checkout-country").value]})`
+      : "Mobile money (not available in this country)";
     if (!supported && $("checkout-method").value === "momo") $("checkout-method").value = "card";
     const mobile = $("checkout-method").value === "momo";
     $("checkout-phone-field").hidden = !mobile;
@@ -70,7 +84,7 @@
       }
       state.price = Number(data.price);
       state.currency = data.currency;
-      $("checkout-unit-price").textContent = state.currency + " " + state.price.toLocaleString();
+      $("checkout-unit-price").textContent = formatMoney(state.price, state.currency);
       $("checkout-message").textContent = "";
       renderTotal();
     } catch (error) {

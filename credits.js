@@ -12,8 +12,11 @@
   const planMode = params.get("purchase") === "plan"
     && ["plus","pro"].includes(requestedPlan)
     && ["monthly","yearly"].includes(requestedCycle);
+  const requestedDays = Number(params.get("days") || 0);
+  const apiMode = params.get("purchase") === "api" && [30, 90, 365].includes(requestedDays);
   const purchase = planMode
     ? { kind: "plan", plan: requestedPlan, cycle: requestedCycle }
+    : apiMode ? { kind: "api", days: requestedDays }
     : { kind: "credits" };
   const state = { credits: 1, price: null, currency: null, pollTimer: null, pollCount: 0 };
   const markets = ["UG","KE","TZ","BI","RW","NG","GH","SN","ZM","SL","CD","CM"];
@@ -33,11 +36,23 @@
     }
   };
   const renderTotal = () => {
-    const total = state.price === null ? null : state.price * (planMode ? 1 : state.credits);
+    const total = state.price === null ? null : state.price * (planMode || apiMode ? 1 : state.credits);
     $("checkout-total").textContent = total === null ? "Unavailable" : formatMoney(total, state.currency);
   };
 
-  if (planMode) {
+  if (apiMode) {
+    const term = requestedDays + " days";
+    document.title = "Developer API Access — AuditFlow AI";
+    $("checkout-title").textContent = "Developer API access";
+    $("checkout-subtitle").textContent = "One-time access for " + term + ". No automatic renewal.";
+    $("purchase-title").textContent = "Developer API pass";
+    $("purchase-description").textContent = term + " of API access · includes one secure key with API usage controls.";
+    $("pack-options").hidden = true;
+    $("checkout-price-label").textContent = "Price for " + term + " access";
+    $("checkout-total-label").textContent = "Total to activate Developer API";
+    $("checkout-submit").textContent = "Pay and activate API access";
+    $("checkout-type-note").textContent = "One-time prepaid Developer API access for " + term + ". It extends any existing API pass expiry and never automatically renews. Active Plus or Pro subscribers already receive Developer API access.";
+  } else if (planMode) {
     const title = requestedPlan === "plus" ? "Plus" : "Pro";
     const term = requestedCycle === "yearly" ? "1 year" : "1 month";
     document.title = "Activate " + title + " — AuditFlow AI";
@@ -81,6 +96,7 @@
     const common = { method: $("checkout-method").value, country: $("checkout-country").value, quote: true };
     return planMode
       ? { ...common, plan: purchase.plan, billing_cycle: purchase.cycle }
+      : apiMode ? { ...common, developer_api_days: purchase.days }
       : common;
   };
 
@@ -133,8 +149,12 @@
     const isActive = ["plus","pro"].includes(String(profile.plan || "").toLowerCase())
       && until && until.getTime() > Date.now();
     if (params.get("payment") === "return") {
+      const { data: passes } = await client.from("developer_api_passes").select("expires_at")
+        .eq("user_id", authData.user.id).gt("expires_at", new Date().toISOString()).order("expires_at", { ascending: false }).limit(1);
+      const apiUntil = passes?.[0]?.expires_at ? new Date(passes[0].expires_at) : null;
       $("checkout-message").textContent = isActive
         ? String(profile.plan).toUpperCase() + " is active until " + until.toLocaleDateString() + "."
+        : apiUntil ? "Developer API access is active until " + apiUntil.toLocaleDateString() + "."
         : "Your account currently has " + profile.credits + " available credit(s). Payment confirmation is checked automatically.";
     }
   };
@@ -163,10 +183,12 @@
         return null;
       }
       const activated = Array.isArray(data?.activated) ? data.activated : [];
-      if ((data?.added || 0) > 0 || activated.length > 0) {
+      const apiAccessActivated = Array.isArray(data?.apiAccessActivated) ? data.apiAccessActivated : [];
+      if ((data?.added || 0) > 0 || activated.length > 0 || apiAccessActivated.length > 0) {
         const parts = [];
         if (data.added) parts.push(data.added + " credit(s) added");
         if (activated.length) parts.push(activated.join(", ") + " plan activated");
+        if (apiAccessActivated.length) parts.push("Developer API access activated for " + apiAccessActivated.join(", ") + " days");
         $("checkout-message").textContent = parts.join(" · ") + ". Payment verified successfully.";
         await refreshAccountStatus();
         await refreshQuote();
@@ -187,7 +209,7 @@
     state.pollTimer = setInterval(async () => {
       state.pollCount++;
       const result = await checkPendingPayments(true);
-      const fulfilled = (result?.added || 0) > 0 || (result?.activated || []).length > 0;
+      const fulfilled = (result?.added || 0) > 0 || (result?.activated || []).length > 0 || (result?.apiAccessActivated || []).length > 0;
       if (fulfilled || state.pollCount >= 36) {
         stopPolling();
         if (state.pollCount >= 36 && !fulfilled) {
@@ -218,9 +240,10 @@
         method, country, phone,
         ...(planMode
           ? { plan: purchase.plan, billing_cycle: purchase.cycle }
+          : apiMode ? { developer_api_days: purchase.days }
           : { credits: state.credits })
       };
-      const quoteRequest = planMode
+      const quoteRequest = planMode || apiMode
         ? { ...orderBody, quote: true }
         : { method, country, quote: true };
       const { data: quote, error: quoteError } = await client.functions.invoke("obpay", { body: quoteRequest });
@@ -233,11 +256,12 @@
         message.textContent = quote?.error || "Price is not configured for this payment method.";
         return;
       }
-      const total = price * (planMode ? 1 : state.credits);
+      const total = price * (planMode || apiMode ? 1 : state.credits);
       const description = planMode
         ? purchase.plan.toUpperCase() + " " + purchase.cycle + " prepaid access"
+        : apiMode ? "Developer API access for " + purchase.days + " days"
         : state.credits + " audit credit(s)";
-      const renewalNote = planMode ? " This is a one-time payment and does not auto-renew." : "";
+      const renewalNote = planMode || apiMode ? " This is a one-time payment and does not auto-renew." : "";
       if (!confirm("Pay " + quote.currency + " " + total.toLocaleString() + " for " + description + "?" + renewalNote)) return;
       message.textContent = "Starting secure payment…";
       const { data, error } = await client.functions.invoke("obpay", { body: orderBody });

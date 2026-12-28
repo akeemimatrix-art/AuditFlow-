@@ -10,6 +10,7 @@
   let activeStep = 1;
   let highestUnlockedStep = 1;
   let startingFromScratch = false;
+  let styleChosen = false;
 
   const steps = [1, 2, 3, 4];
   const stepNames = {
@@ -61,6 +62,13 @@
     });
     const status = $("workflow-progress-status");
     if (status) status.textContent = "Step " + step + " of 4 · " + stepNames[step];
+    const percent = Math.round((step / steps.length) * 100);
+    const percentLabel = $("workflow-progress-percent");
+    const progressTrack = $("workflow-progress-track");
+    const progressFill = $("workflow-progress-fill");
+    if (percentLabel) percentLabel.textContent = percent + "%";
+    if (progressTrack) progressTrack.setAttribute("aria-valuenow", String(percent));
+    if (progressFill) progressFill.style.width = percent + "%";
     const shell = $("main-content");
     if (shell) shell.scrollIntoView({ block: "start", behavior: "smooth" });
   };
@@ -91,11 +99,37 @@
   const uploadInput = $("code-zip");
   const continueProject = $("workflow-continue-1");
   const refreshProjectStep = () => {
-    const hasFile = Boolean(uploadInput?.files?.[0]);
+    const file = uploadInput?.files?.[0] || null;
+    const hasFile = Boolean(file);
     const canContinue = hasFile || startingFromScratch;
-    if (continueProject) continueProject.disabled = !canContinue;
+    const auditButton = $("code-submit");
+    const uploadZone = $("code-upload-dropzone");
+    const startBlank = $("workflow-start-from-scratch");
+    if (continueProject) {
+      continueProject.disabled = !canContinue;
+      continueProject.classList.toggle("btn-primary", startingFromScratch);
+      continueProject.classList.toggle("btn-secondary", !startingFromScratch);
+    }
+    if (auditButton) {
+      auditButton.disabled = !hasFile;
+      auditButton.textContent = hasFile ? "Audit this codebase" : "Select a file to audit";
+      auditButton.classList.toggle("is-ready", hasFile);
+    }
+    if (uploadZone) uploadZone.classList.toggle("has-file", hasFile);
+    if (startBlank) {
+      startBlank.classList.toggle("is-selected", startingFromScratch);
+      startBlank.textContent = startingFromScratch ? "✓ New project selected" : "Start a new project from scratch";
+    }
+    const fileName = $("code-upload-filename");
+    if (fileName && hasFile) {
+      const bytes = file.size < 1024 * 1024 ? (file.size / 1024).toFixed(0) + " KB" : (file.size / 1048576).toFixed(2) + " MB";
+      fileName.textContent = "✓ " + file.name + " · " + bytes;
+      fileName.classList.add("is-file-ready");
+    } else if (fileName) {
+      fileName.classList.remove("is-file-ready");
+    }
     if (hasFile) {
-      stepMessage("workflow-step-1-message", uploadInput.files[0].name + " selected. You can run the code scan above, or continue to Design.");
+      stepMessage("workflow-step-1-message", "Project ready. Run the code audit or continue straight to Design.");
     } else if (startingFromScratch) {
       stepMessage("workflow-step-1-message", "New project selected. Continue to choose a design.");
     } else {
@@ -108,6 +142,10 @@
   });
   $("workflow-start-from-scratch")?.addEventListener("click", () => {
     startingFromScratch = true;
+    if (uploadInput) {
+      uploadInput.value = "";
+      uploadInput.dispatchEvent(new Event("change", { bubbles: true }));
+    }
     refreshProjectStep();
   });
   continueProject?.addEventListener("click", () => {

@@ -30,7 +30,7 @@
     <section class="templates-wizard-intro">
       <span class="templates-kicker">AUDITFLOW AI · TEMPLATES STUDIO</span>
       <h1>Let's build your project, one step at a time.</h1>
-      <p>Complete each step to prepare your design and generate a coding prompt for your AI assistant.</p>
+      <p>Upload your code so AI can understand the project, or start blank and create a design from scratch.</p>
     </section>
 
     <nav class="workflow-stepper" aria-label="Templates workflow">
@@ -39,17 +39,19 @@
       <button type="button" class="workflow-step-chip" data-workflow-go="3" disabled><span>3</span><b>Prompt</b></button>
       <button type="button" class="workflow-step-chip" data-workflow-go="4" disabled><span>4</span><b>Finish</b></button>
     </nav>
-    <p class="workflow-progress-status" id="workflow-progress-status" aria-live="polite">Step 1 of 4 · Start with your project.</p>
+    <div class="workflow-progress-meta"><p class="workflow-progress-status" id="workflow-progress-status" aria-live="polite">Step 1 of 4 · Start with your project.</p><span id="workflow-progress-percent">25%</span></div>
+    <div class="workflow-progress-track" role="progressbar" aria-label="Workflow progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25" id="workflow-progress-track"><span id="workflow-progress-fill"></span></div>
 
     <section class="workflow-panel is-active" id="workflow-step-1" aria-labelledby="workflow-step-1-title">
       <div class="workflow-panel-heading">
         <span class="workflow-eyebrow">STEP 1</span>
         <h2 id="workflow-step-1-title">Start with your project</h2>
-        <p>Upload a ZIP or source file. You can run a code scan now, or start a brand-new project without an upload.</p>
+        <p>Upload a project so AI can analyse its structure, or start blank to create a new design. You can run the code audit before moving on.</p>
       </div>
+      <div class="workflow-upload-guidance"><span class="workflow-guidance-icon" aria-hidden="true">↥</span><span>Upload a project ZIP (up to your plan limit) or one source file. Supported: ZIP, JS, JSX, TS, TSX, Python, PHP, Go, Java, HTML, CSS, JSON, YAML and more.</span></div>
       <div id="codebase-slot" class="templates-workspace" aria-label="Project upload and code audit"></div>
       <div class="workflow-actions">
-        <button class="btn btn-secondary" id="workflow-start-from-scratch" type="button">I'm starting a new project</button>
+        <button class="btn btn-secondary workflow-start-blank" id="workflow-start-from-scratch" type="button">Start a new project from scratch</button>
         <button class="btn btn-primary" id="workflow-continue-1" type="button" disabled>Continue to design <span aria-hidden="true">→</span></button>
       </div>
       <p class="workflow-step-message" id="workflow-step-1-message" role="status">Choose a project file or start a new project to continue.</p>
@@ -63,9 +65,48 @@
       <div class="workflow-panel-heading">
         <span class="workflow-eyebrow">STEP 2</span>
         <h2 id="workflow-step-2-title">Choose your design</h2>
-        <p>Pick one of the built-in looks or select a reference image from the template library.</p>
+        <p>Describe the visual direction, choose a style or reference image, and list the screens the AI should create. This becomes the project design brief.</p>
       </div>
       <div id="design-step-slot"></div>
+      <section class="card design-brief-card" aria-labelledby="design-brief-title">
+        <div class="card-head">
+          <span class="icon-box" aria-hidden="true">✦</span>
+          <div class="card-heading-copy"><span class="card-label">Your design system</span><h3 id="design-brief-title">Describe the look and feel</h3></div>
+        </div>
+        <p class="card-desc">Add a short design brief, or choose a reference image below. More detail gives the coding assistant a clearer target.</p>
+        <div class="field">
+          <label for="design-description">Design description</label>
+          <textarea id="design-description" rows="4" maxlength="2200" placeholder="Example: Dark theme, near-black background (#0A0A0A), warm yellow accent (#F5C518), rounded cards, clear spacing and a mobile-first layout."></textarea>
+          <div class="design-field-meta"><span>At least 30 characters, or choose a style/reference image to continue.</span><span id="design-description-count">0 / 30</span></div>
+        </div>
+        <div class="design-brief-grid">
+          <div class="field">
+            <label for="design-colors">Color palette</label>
+            <input id="design-colors" maxlength="240" placeholder="e.g. #0A0A0A, #F5C518, #FFFFFF">
+          </div>
+          <div class="field">
+            <label for="design-typography">Typography</label>
+            <input id="design-typography" maxlength="180" placeholder="e.g. Inter headings, readable sans-serif body">
+          </div>
+          <div class="field">
+            <label for="design-layout">Layout approach</label>
+            <select id="design-layout">
+              <option value="">Choose a layout approach</option>
+              <option>Mobile-first, responsive</option>
+              <option>Card-based dashboard</option>
+              <option>Minimal editorial</option>
+              <option>Split-screen workspace</option>
+              <option>Commerce storefront</option>
+              <option>Data-dense admin panel</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="design-screens">Main screens or pages</label>
+            <input id="design-screens" maxlength="500" placeholder="e.g. Home, Dashboard, Reports, Settings">
+          </div>
+        </div>
+        <p class="design-brief-note">You can leave the optional fields blank. The assistant will use the project and design details you provide.</p>
+      </section>
       <section class="card template-library-card" id="template-library" aria-labelledby="template-library-title">
         <div class="card-head">
           <span class="icon-box" aria-hidden="true">▧</span>
@@ -99,7 +140,7 @@
       </details>
       <div class="workflow-actions">
         <button class="btn btn-secondary" type="button" data-workflow-back="1">Back</button>
-        <button class="btn btn-primary" id="workflow-use-design" type="button">Use this design and continue <span aria-hidden="true">→</span></button>
+        <button class="btn btn-primary" id="workflow-use-design" type="button" disabled>Continue to prompt <span aria-hidden="true">→</span></button>
       </div>
       <p class="workflow-step-message" id="workflow-step-2-message" role="status">Choose a built-in style or a reference image.</p>
     </section>
@@ -108,11 +149,15 @@
       <div class="workflow-panel-heading">
         <span class="workflow-eyebrow">STEP 3</span>
         <h2 id="workflow-step-3-title">Tell your AI assistant what to build</h2>
-        <p>Choose Claude, Cursor, Copilot or ChatGPT, then describe the changes you need. Your chosen design is included automatically.</p>
+        <p>Choose your AI coding assistant and describe the build task. AuditFlow combines the project context and design brief into a tailored prompt.</p>
       </div>
       <section class="card prompt-studio-card" id="prompt-studio" aria-labelledby="prompt-studio-title">
         <div class="prompt-layout">
           <div class="prompt-inputs">
+            <div class="field">
+              <label for="prompt-detail">Prompt detail</label>
+              <select id="prompt-detail"><option value="detailed">Detailed</option><option value="concise">Concise</option><option value="full">Full implementation brief</option></select>
+            </div>
             <div class="field">
               <label for="prompt-assistant">AI assistant</label>
               <select id="prompt-assistant">
@@ -141,15 +186,16 @@
       <div class="workflow-panel-heading">
         <span class="workflow-eyebrow">STEP 4 · READY</span>
         <h2 id="workflow-step-4-title">Your prompt is ready</h2>
-        <p>Copy it into your selected AI assistant. Attach your original project and the reference image when your assistant supports file and image context.</p>
+        <p>Review and refine the prompt before copying it into your chosen AI assistant. Attach your project and selected reference image where supported.</p>
       </div>
       <section class="card prompt-result-panel" aria-label="Generated prompt">
-        <div class="prompt-result-heading"><h3>Your generated prompt</h3><button class="btn btn-primary" id="copy-prompt" type="button" disabled>Copy prompt</button></div>
-        <textarea id="prompt-output" rows="22" readonly placeholder="Your generated prompt will appear here."></textarea>
+        <div class="prompt-result-heading"><div><h3>Your generated prompt</h3><p class="prompt-result-subtitle">Editable · Tailored for your selected assistant</p></div><div class="prompt-result-buttons"><button class="btn btn-secondary" id="regenerate-prompt" type="button">Regenerate</button><button class="btn btn-primary" id="copy-prompt" type="button" disabled>Copy prompt</button></div></div>
+        <div class="prompt-included-summary" id="prompt-included-summary" aria-live="polite">Your project and design details will appear here.</div>
+        <textarea id="prompt-output" rows="22" placeholder="Your generated prompt will appear here."></textarea>
         <p id="prompt-message" class="notice" role="status"></p>
       </section>
       <div class="workflow-actions">
-        <button class="btn btn-secondary" type="button" data-workflow-back="3">Edit prompt details</button>
+        <button class="btn btn-secondary" type="button" data-workflow-back="3">Back to prompt details</button>
         <button class="btn btn-primary" id="workflow-start-over" type="button">Start another project</button>
       </div>
     </section>

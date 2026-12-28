@@ -291,7 +291,7 @@ Deno.serve(async (req) => {
     let apiPhone = '';
     if (method === 'momo') {
       const market = markets[country];
-      apiPhone = String(phone ?? '').replace(/\\D/g, '').replace(/^0/, market[1]);
+      apiPhone = String(phone ?? '').replace(/\D/g, '').replace(/^0/, market[1]);
       if (!apiPhone.startsWith(market[1]) || apiPhone.length < 10 || apiPhone.length > 14) {
         return send({ error: 'Enter a mobile money number for that country.' }, 400);
       }

@@ -27,8 +27,31 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return send({ error: 'Use POST.' }, 405);
   try {
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const { data: { user } } = await db.auth.getUser(req.headers.get('Authorization')?.replace('Bearer ', '') ?? '');
-  if (!user) return send({ error: 'Log in first.' }, 401);
+  const token = req.headers.get('Authorization')?.replace(/^Bearer\\s+/i, '') ?? '';
+  if (!token) return send({ error: 'Log in or provide an active AuditFlow developer API key.' }, 401);
+  let user: any = null;
+  if (token.startsWith('af_live_')) {
+    const keyHash = await hex(new TextEncoder().encode(token));
+    const { data: keyRow } = await db.from('developer_api_keys')
+      .select('id,user_id,revoked_at').eq('key_hash', keyHash).maybeSingle();
+    if (!keyRow || keyRow.revoked_at) return send({ error: 'Developer API key is invalid or revoked.' }, 401);
+    const [{ data: profile }, { data: passes }] = await Promise.all([
+      db.from('profiles').select('plan,plan_until').eq('id', keyRow.user_id).maybeSingle(),
+      db.from('developer_api_passes').select('expires_at').eq('user_id', keyRow.user_id).gt('expires_at', new Date().toISOString()).order('expires_at', { ascending: false }).limit(1)
+    ]);
+    const planExpiry = ['plus','pro'].includes(String(profile?.plan ?? '').toLowerCase()) && profile?.plan_until && Date.parse(profile.plan_until) > Date.now()
+      ? Date.parse(profile.plan_until) : 0;
+    const passExpiry = passes?.[0]?.expires_at ? Date.parse(passes[0].expires_at) : 0;
+    if (Math.max(planExpiry, passExpiry) <= Date.now()) return send({ error: 'Developer API access has expired. Renew Plus/Pro or purchase an API access pass.' }, 403);
+    const { data: requestCount, error: usageError } = await db.rpc('consume_developer_api_key', { p_key_id: keyRow.id });
+    if (usageError || !requestCount) return send({ error: 'Developer API key is unavailable.' }, 401);
+    if (requestCount > 120) return send({ error: 'Daily API request limit reached (120 requests per key). Try again tomorrow.' }, 429);
+    user = { id: keyRow.user_id };
+  } else {
+    const { data: authData, error: authError } = await db.auth.getUser(token);
+    if (authError || !authData?.user) return send({ error: 'Log in first.' }, 401);
+    user = authData.user;
+  }
   const { data: profile } = await db.from('profiles')
     .select('plan, plan_until').eq('id', user.id).maybeSingle();
   const candidatePlan = String(profile?.plan ?? 'free').toLowerCase();

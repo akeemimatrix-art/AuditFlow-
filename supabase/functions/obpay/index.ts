@@ -4,7 +4,7 @@ const API = 'https://obpay.online/api/public/v1';
 const FX_API = 'https://v6.exchangerate-api.com/v6/latest/USD';
 const SITE = 'https://auditflow-ntx3.onrender.com/credits.html?payment=return';
 const CREDIT_USD = Number(Deno.env.get('CREDIT_PRICE_USD') ?? '9');
-const PLAN_USD: Record<string, Record<string, number>> = {
+const API_ACCESS_USD: Record<number, number> = { 30: 9, 90: 24, 365: 79 }; // Initial USD prices; adjust before launch if desired.\nconst PLAN_USD: Record<string, Record<string, number>> = {
   plus: { monthly: 19, yearly: 205.20 },
   pro: { monthly: 49, yearly: 529.20 }
 };
@@ -134,6 +134,24 @@ const quotePlanFor = async (db: any, method: string, country: string, plan: stri
   };
 };
 
+const quoteApiFor = async (db: any, method: string, country: string, days: number) => {
+  const usdPrice = API_ACCESS_USD[days];
+  if (!usdPrice) throw new Error('Choose a 30, 90 or 365 day Developer API pass.');
+  if (method !== 'momo') {
+    return { price: usdPrice, currency: 'USD', currency_name: currencyNames.USD, source: 'configured', developer_api_days: days };
+  }
+  const market = markets[country];
+  if (!market) throw new Error('Choose a listed country, or pay by card.');
+  const currency = market[0];
+  const rates = await getExchangeRates(db);
+  const rate = Number(rates.rates[currency]);
+  if (!Number.isFinite(rate) || rate <= 0) throw new Error('The exchange-rate provider does not currently support ' + currency + '.');
+  const unit = roundingUnits[currency] ?? 1;
+  const price = Math.max(unit, Math.round((usdPrice * rate) / unit) * unit);
+  if (!Number.isSafeInteger(price) || price <= 0) throw new Error('The converted API pass price is invalid.');
+  return { price, currency, currency_name: currencyNames[currency] ?? currency, source: 'exchange-rate', exchange_rate: rate, rate_updated_at: new Date(rates.updatedAt).toISOString(), developer_api_days: days };
+};
+
 const providerPayment = async (order: any, apiKey: string) => {
   const res = await fetch(`${API}/transactions/${encodeURIComponent(order.reference)}`, {
     headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
@@ -152,9 +170,9 @@ const providerPayment = async (order: any, apiKey: string) => {
   return { paid, failed, status };
 };
 
-const settleOrder = async (db: any, order: any, kind: 'credit' | 'plan', apiKey: string) => {
+const settleOrder = async (db: any, order: any, kind: 'credit' | 'plan' | 'api', apiKey: string) => {
   const verified = await providerPayment(order, apiKey);
-  const table = kind === 'plan' ? 'plan_orders' : 'payment_orders';
+  const table = kind === 'plan' ? 'plan_orders' : kind === 'api' ? 'developer_api_orders' : 'payment_orders';
   if (!verified.paid) {
     if (verified.failed) {
       const { error } = await db.from(table).update({ status: 'failed' })
@@ -164,7 +182,7 @@ const settleOrder = async (db: any, order: any, kind: 'credit' | 'plan', apiKey:
     return false;
   }
 
-  const rpc = kind === 'plan' ? 'activate_plan_order' : 'settle_credit_order';
+  const rpc = kind === 'plan' ? 'activate_plan_order' : kind === 'api' ? 'activate_developer_api_order' : 'settle_credit_order';
   const { data, error } = await db.rpc(rpc, { p_reference: order.reference });
   if (error || data !== true) {
     console.error('Verified payment could not be fulfilled:', kind, order.reference, error?.message ?? 'RPC returned false');
@@ -207,8 +225,15 @@ Deno.serve(async (req) => {
         : send({ error: 'Payment is not confirmed yet.' }, 409);
     }
     const { data: planOrder } = await db.from('plan_orders').select('*').eq('reference', reference).maybeSingle();
-    if (!planOrder || planOrder.status === 'paid') return send({ received: true });
-    return (await settleOrder(db, planOrder, 'plan', apiKey))
+    if (planOrder) {
+      if (planOrder.status === 'paid') return send({ received: true });
+      return (await settleOrder(db, planOrder, 'plan', apiKey))
+        ? send({ received: true })
+        : send({ error: 'Payment is not confirmed yet.' }, 409);
+    }
+    const { data: apiOrder } = await db.from('developer_api_orders').select('*').eq('reference', reference).maybeSingle();
+    if (!apiOrder || apiOrder.status === 'paid') return send({ received: true });
+    return (await settleOrder(db, apiOrder, 'api', apiKey))
       ? send({ received: true })
       : send({ error: 'Payment is not confirmed yet.' }, 409);
   }
@@ -222,28 +247,90 @@ Deno.serve(async (req) => {
 
   if (check) {
     if (!apiKey) return send({ error: 'Payments are not set up yet.' }, 503);
-    const [creditResult, planResult] = await Promise.all([
+    const [creditResult, planResult, apiResult] = await Promise.all([
       db.from('payment_orders').select('*').eq('user_id', user.id).eq('status', 'pending')
         .order('created_at', { ascending: false }).limit(20),
       db.from('plan_orders').select('*').eq('user_id', user.id).eq('status', 'pending')
+        .order('created_at', { ascending: false }).limit(20),
+      db.from('developer_api_orders').select('*').eq('user_id', user.id).eq('status', 'pending')
         .order('created_at', { ascending: false }).limit(20)
     ]);
-    if (creditResult.error || planResult.error) return send({ error: 'Could not check your pending payments. Please retry.' }, 500);
+    if (creditResult.error || planResult.error || apiResult.error) return send({ error: 'Could not check your pending payments. Please retry.' }, 500);
 
     // Reconcile pending orders concurrently so a customer's earlier payments are not
     // blocked behind a slow status lookup for another reference.
     const creditOrders = creditResult.data ?? [];
     const planOrders = planResult.data ?? [];
-    const [creditResults, planResults] = await Promise.all([
+    const apiOrders = apiResult.data ?? [];
+    const [creditResults, planResults, apiResults] = await Promise.all([
       Promise.all(creditOrders.map(order => settleOrder(db, order, 'credit', apiKey))),
-      Promise.all(planOrders.map(order => settleOrder(db, order, 'plan', apiKey)))
+      Promise.all(planOrders.map(order => settleOrder(db, order, 'plan', apiKey))),
+      Promise.all(apiOrders.map(order => settleOrder(db, order, 'api', apiKey)))
     ]);
     const added = creditOrders.reduce((sum, order, index) =>
       sum + (creditResults[index] ? Number(order.credits) : 0), 0);
     const activated = planOrders
       .filter((order, index) => planResults[index])
       .map(order => String(order.plan).toUpperCase());
-    return send({ added, activated, checked: creditOrders.length + planOrders.length });
+    const apiAccessActivated = apiOrders.filter((order, index) => apiResults[index]).map(order => Number(order.access_days));
+    return send({ added, activated, apiAccessActivated, checked: creditOrders.length + planOrders.length + apiOrders.length });
+  }
+
+  const apiDays = Number(body.developer_api_days ?? 0);
+  if (apiDays) {
+    if (!Object.prototype.hasOwnProperty.call(API_ACCESS_USD, apiDays)) return send({ error: 'Choose a 30, 90 or 365 day Developer API pass.' }, 400);
+    if (method === 'momo' && !markets[country]) return send({ error: 'Choose a country that supports mobile money, or pay by card.' }, 400);
+    let quoteData: any;
+    try { quoteData = await quoteApiFor(db, method, country, apiDays); }
+    catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not calculate the API pass price.';
+      return send({ error: message }, 503);
+    }
+    if (quote) return send(quoteData);
+    if (!apiKey) return send({ error: 'Payments are not set up yet.' }, 503);
+    let apiPhone = '';
+    if (method === 'momo') {
+      const market = markets[country];
+      apiPhone = String(phone ?? '').replace(/\\D/g, '').replace(/^0/, market[1]);
+      if (!apiPhone.startsWith(market[1]) || apiPhone.length < 10 || apiPhone.length > 14) {
+        return send({ error: 'Enter a mobile money number for that country.' }, 400);
+      }
+    }
+    const { count: recentApiOrders } = await db.from('developer_api_orders')
+      .select('reference', { count: 'exact', head: true }).eq('user_id', user.id)
+      .gte('created_at', new Date(Date.now() - 3600000).toISOString());
+    if ((recentApiOrders ?? 0) >= 5) return send({ error: 'Too many Developer API payment attempts. Try again in an hour.' }, 429);
+    const order = {
+      reference: 'API_' + crypto.randomUUID().replaceAll('-', ''),
+      user_id: user.id, access_days: apiDays, amount: quoteData.price, currency: quoteData.currency
+    };
+    const { error: orderError } = await db.from('developer_api_orders').insert(order);
+    if (orderError) {
+      console.error('Could not create Developer API order:', orderError.message);
+      return send({ error: 'Could not create the Developer API order. Please retry.' }, 500);
+    }
+    const common = {
+      reference: order.reference, amount: order.amount, currency: order.currency,
+      customer_name: user.user_metadata?.full_name || 'AuditFlow customer',
+      customer_email: user.email ?? '',
+      callback_url: `${base}/functions/v1/obpay?hook=1`
+    };
+    const card = method !== 'momo';
+    const paymentResponse = await fetch(`${API}${card ? '/services/cards' : '/collect'}`, {
+      method: 'POST', headers: authHeaders, signal: AbortSignal.timeout(25000),
+      body: JSON.stringify(card
+        ? { ...common, description: `AuditFlow Developer API · ${apiDays} days`, redirect_url: SITE }
+        : { ...common, phone_number: apiPhone })
+    }).catch(() => null);
+    const result: any = await paymentResponse?.json().catch(() => null);
+    if (!paymentResponse?.ok || !result?.success) {
+      console.error('obpay Developer API create', paymentResponse?.status, JSON.stringify(result));
+      return send({ error: 'Payment could not be confirmed as started. Do not pay again until you check your payment status.' }, 502);
+    }
+    const checkoutUrl = String(result.data?.checkout_url ?? '');
+    if (checkoutUrl.startsWith('https://')) return send({ checkout_url: checkoutUrl, reference: order.reference });
+    if (card) return send({ error: 'Secure card checkout is unavailable.' }, 502);
+    return send({ message: 'Approve the payment request on your phone. Keep this page open while AuditFlow checks for confirmation.', reference: order.reference });
   }
 
   const plan = String(body.plan ?? '').toLowerCase();

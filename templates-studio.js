@@ -266,10 +266,6 @@
   document.querySelectorAll("[data-design-mini-go]").forEach(button => {
     button.addEventListener("click", () => showDesignMiniStep(Number(button.dataset.designMiniGo)));
   });
-  document.querySelectorAll("[data-design-mini-back]").forEach(button => {
-    button.addEventListener("click", () => showDesignMiniStep(Number(button.dataset.designMiniBack)));
-  });
-
   $("design-mini-next-1")?.addEventListener("click", () => {
     if (!canContinueDesignMiniStep(1)) return;
     highestDesignMiniStep = Math.max(highestDesignMiniStep, 2);
@@ -519,7 +515,8 @@
     unlockAndShow(4);
   };
 
-  refreshDesignStep();
+  refreshDesignMiniStep();
+  showDesignMiniStep(1);
   const runPromptGeneration = () => generate().catch(error => {
     console.error("Prompt generation failed:", error);
     promptMessage("Could not generate the prompt. Please try again.", "error");
@@ -571,7 +568,10 @@
       $("workflow-start-from-scratch").classList.remove("is-selected");
     }
     refreshProjectStep();
-    refreshDesignStep();
+    activeDesignMiniStep = 1;
+    highestDesignMiniStep = 1;
+    refreshDesignMiniStep();
+    showDesignMiniStep(1);
     highestUnlockedStep = 1;
     showStep(1);
   });

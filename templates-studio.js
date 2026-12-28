@@ -127,6 +127,9 @@
     const requirements = $("prompt-requirements").value.trim() || "Use sensible defaults and follow existing project conventions.";
     const constraints = $("prompt-constraints").value.trim() || "Preserve existing working features, authentication, data and visual identity. Avoid unrelated refactors.";
     const template = selectedTemplate;
+    const templateImageUrl = template
+      ? client.storage.from("templates").getPublicUrl(template.image_path).data.publicUrl
+      : "";
     const prompt = [
       "You are working on: " + project,
       "PROJECT TYPE\n" + type,
@@ -135,7 +138,7 @@
       "OBJECTIVE\n" + (goal || "Review the project and propose the highest-value next implementation step. Ask only if a required detail cannot be inferred safely."),
       "REQUIREMENTS AND ACCEPTANCE CRITERIA\n" + requirements,
       "CONSTRAINTS\n" + constraints,
-      template ? "VISUAL TEMPLATE REFERENCE\nName: " + template.name + "\nCategory: " + template.category + "\nDescription: " + (template.description || "See the uploaded reference image.") + "\nImplementation instructions:\n" + (template.prompt_instructions || "Study the reference image and reproduce its layout, hierarchy, spacing, responsive behaviour and visual style without copying unrelated content.") : "",
+      template ? "VISUAL TEMPLATE REFERENCE\nName: " + template.name + "\nCategory: " + template.category + "\nDescription: " + (template.description || "See the uploaded reference image.") + "\nReference image URL: " + templateImageUrl + "\nAttach this image to your assistant conversation so it can inspect the visual details.\nImplementation instructions:\n" + (template.prompt_instructions || "Study the reference image and reproduce its layout, hierarchy, spacing, responsive behaviour and visual style without copying unrelated content.") : "",
       "WORKING RULES\n" + assistantInstructions[assistant],
       "Before finishing, verify the result with the available tests or checks. Do not claim checks passed unless you actually ran them. List the changed files, key decisions, test results and known follow-up work."
     ].filter(Boolean).join("\n\n");

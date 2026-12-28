@@ -446,7 +446,10 @@ async function setupSignup() {
   if (modePrompt) modePrompt.textContent = login ? "New to AuditFlow?" : "Already have an account?";
   if (modeLink) {
     modeLink.textContent = login ? "Create account" : "Log in";
-    modeLink.href = login ? "signup.html" : "login.html";
+    const switchPage = login ? "signup.html" : "login.html";
+    modeLink.href = requestedNext
+      ? switchPage + "?next=" + encodeURIComponent(requestedNext)
+      : switchPage;
   }
 
   form.addEventListener("submit", async event => {

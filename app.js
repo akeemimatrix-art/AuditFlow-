@@ -597,30 +597,6 @@ async function setupSettings() {
   $("email-notify").addEventListener("change", savePreferences);
   $("weekly-notify").addEventListener("change", savePreferences);
 
-  const keyBox = $("api-key");
-  const keyStorage = `auditflow-demo-key-${user.id}`;
-  let key = sessionStorage.getItem(keyStorage) || "";
-  const showKey = () => { keyBox.value = key || "No demo key generated"; };
-  showKey();
-  $("generate-key").addEventListener("click", () => {
-    const bytes = new Uint8Array(24);
-    crypto.getRandomValues(bytes);
-    key = "af_demo_" + Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-    sessionStorage.setItem(keyStorage, key);
-    showKey();
-    setNotice($("key-message"), "A temporary demo key was generated in this browser. It is not active for API requests yet.", "info");
-  });
-  $("copy-key").addEventListener("click", async () => {
-    if (!key) return setNotice($("key-message"), "Generate a demo key before copying it.", "error");
-    try {
-      await navigator.clipboard.writeText(key);
-      setNotice($("key-message"), "Demo key copied.", "success");
-    } catch (_) {
-      keyBox.value = key;
-      keyBox.select();
-      setNotice($("key-message"), "Select and copy the key shown above.", "info");
-    }
-  });
   $("logout").addEventListener("click", async () => {
     const { error: signOutError } = await db.auth.signOut();
     if (signOutError) setNotice(notice, signOutError.message, "error");

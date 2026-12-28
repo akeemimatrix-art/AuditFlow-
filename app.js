@@ -417,8 +417,10 @@ async function setupSignup() {
   const params = new URLSearchParams(location.search);
   const mode = form.dataset.authMode || (params.get("mode") === "login" ? "login" : "signup");
   const login = mode === "login";
-  const requestedNext = params.get("next");
-  const postAuthTarget = ["credits.html", "pricing.html", "settings.html"].includes(requestedNext)
+  const requestedNext = params.get("next") || "";
+  const requestedNextPage = requestedNext.split(/[?#]/, 1)[0];
+  const safePostAuthPages = new Set(["portal.html", "templates.html", "credits.html", "pricing.html", "settings.html"]);
+  const postAuthTarget = safePostAuthPages.has(requestedNextPage)
     ? new URL(requestedNext, location.href).href
     : APP_HOME;
   const title = $("auth-title");
@@ -485,7 +487,7 @@ async function setupSignup() {
             password,
             options: {
               data: { full_name: fullnameInput?.value.trim() || "" },
-              emailRedirectTo: APP_HOME
+              emailRedirectTo: postAuthTarget
             }
           });
 

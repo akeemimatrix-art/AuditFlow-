@@ -227,7 +227,11 @@
 
     document.querySelectorAll("[data-design-mini-go]").forEach(button => {
       const step = Number(button.dataset.designMiniGo);
-      const unlocked = step <= highestDesignMiniStep;
+      const prerequisitesComplete = step === 1
+        || (step === 2 && canContinueDesignMiniStep(1))
+        || (step === 3 && canContinueDesignMiniStep(1) && canContinueDesignMiniStep(2))
+        || (step === 4 && canContinueDesignMiniStep(1) && canContinueDesignMiniStep(2) && canContinueDesignMiniStep(3));
+      const unlocked = step <= highestDesignMiniStep && prerequisitesComplete;
       button.disabled = !unlocked;
       button.classList.toggle("is-current", step === activeDesignMiniStep);
       button.classList.toggle("is-complete", step < activeDesignMiniStep);
@@ -237,7 +241,11 @@
   };
 
   const showDesignMiniStep = step => {
-    if (step < 1 || step > 4 || step > highestDesignMiniStep) return;
+    const prerequisitesComplete = step === 1
+      || (step === 2 && canContinueDesignMiniStep(1))
+      || (step === 3 && canContinueDesignMiniStep(1) && canContinueDesignMiniStep(2))
+      || (step === 4 && canContinueDesignMiniStep(1) && canContinueDesignMiniStep(2) && canContinueDesignMiniStep(3));
+    if (step < 1 || step > 4 || step > highestDesignMiniStep || !prerequisitesComplete) return;
     activeDesignMiniStep = step;
     [1,2,3,4].forEach(number => {
       const panel = $("design-mini-step-" + number);

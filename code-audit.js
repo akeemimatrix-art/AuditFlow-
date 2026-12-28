@@ -457,49 +457,101 @@
     out.dataset.reportReady = "true";
   };
 
-  $("code-form").addEventListener("submit", async event => {
-    event.preventDefault();
-    const file = $("code-zip").files?.[0];
-    const button = $("code-submit");
-    $("code-result").replaceChildren();
-    updateMessage("code-message", "");
-    if (!client?.functions) {
-      updateMessage("code-message", "The audit service could not connect. Your selected file is still here; refresh the page and try scanning again.", "error");
-      return;
-    }
-    const session = await signedIn();
-    if (!session) { updateMessage("code-message", "Log in before uploading a project.", "error"); return; }
-    const validation = validateFile(file);
-    if (!validation.ok) { updateMessage("code-message", validation.message, "error"); return; }
+  // Handle both an explicit button tap and keyboard/form submission. The click
+  // path is intentional: it starts the scan directly instead of relying only on
+  // the browser's form-submit/constraint-validation path.
+  let codeAuditInFlight = false;
+  async function runCodebaseAudit(event) {
+    event?.preventDefault();
+    if (codeAuditInFlight) return;
+    codeAuditInFlight = true;
 
-    const body = new FormData();
-    body.append("file", file);
-    button.disabled = true;
-    button.textContent = "Scanning…";
-    updateMessage("code-message", "Scanning your project files…");
+    const file = zipInput.files?.[0] || null;
+    const button = $("code-submit");
+    const form = $("code-form");
+
     try {
+      $("code-result")?.replaceChildren();
+      updateMessage("code-message", "Preparing your codebase scan…");
+
+      if (!file) {
+        updateMessage("code-message", "Choose a ZIP archive or one supported source file before starting the audit.", "error");
+        zipInput?.focus();
+        return;
+      }
+      if (!client?.functions) {
+        updateMessage("code-message", "The audit service is not connected on this page. Refresh once; if it persists, contact support.", "error");
+        return;
+      }
+
+      const validation = validateFile(file);
+      if (!validation.ok) {
+        updateMessage("code-message", validation.message, "error");
+        return;
+      }
+
+      if (button) {
+        button.disabled = true;
+        button.textContent = "Checking sign-in…";
+      }
+
+      const session = await signedIn();
+      if (!session) {
+        updateMessage("code-message", "Your session is missing or expired. Log in again, then return to Codebase audit.", "error");
+        return;
+      }
+
+      const body = new FormData();
+      body.append("file", file, file.name);
+      if (button) button.textContent = "Scanning…";
+      if (form) form.setAttribute("aria-busy", "true");
+      updateMessage("code-message", "Uploading and scanning your project files. Keep this page open…");
+
       const { data, error } = await client.functions.invoke("audit-code", { body });
       if (error) {
-        const message = await errorMessage(error, "The scan failed. Try again.");
+        const message = await errorMessage(error, "The codebase scan failed. Please try again.");
         const expired = /log in first|invalid jwt|unauthorized|401/i.test(message);
-        updateMessage("code-message", expired ? "Your sign-in expired. Log in again, then retry the ZIP upload." : message, "error");
+        updateMessage(
+          "code-message",
+          expired ? "Your sign-in expired. Log in again, then retry the upload." : message,
+          "error"
+        );
+        return;
+      }
+      if (data?.error) {
+        updateMessage("code-message", data.error, "error");
         return;
       }
       if (!data || typeof data.overall !== "number" || !data.scores || !Array.isArray(data.top)) {
-        updateMessage("code-message", "The scan returned an unexpected response.", "error");
+        console.error("Unexpected audit-code response:", data);
+        updateMessage("code-message", "The scan service returned an incomplete response. No report was unlocked or charged.", "error");
         return;
       }
+
       renderCodePreview(data);
-      updateMessage("code-message", "Codebase audit complete. It has been added to your report list.", "success");
-      await list(true);
+      updateMessage("code-message", "Codebase scan complete. Your free preview is saved; use “Unlock full report” to create the detailed report for 1 credit.", "success");
+      try {
+        await list(true);
+      } catch (refreshError) {
+        console.warn("Audit succeeded, but the saved-audit list could not refresh:", refreshError);
+      }
     } catch (error) {
-      console.error("Code audit failed", error);
-      updateMessage("code-message", "The scan failed. Check your connection and try again.", "error");
+      console.error("Codebase audit request failed:", error);
+      updateMessage("code-message", error?.message || "The codebase scan could not be completed. Check your connection and retry.", "error");
     } finally {
-      button.disabled = false;
-      button.textContent = "Audit codebase";
+      codeAuditInFlight = false;
+      if (form) form.removeAttribute("aria-busy");
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Audit codebase";
+      }
     }
-  });
+  }
+
+  // Direct click registration makes the visible CTA an actual action on mobile
+  // as well as desktop. Enter-key submission remains supported by the form.
+  $("code-submit")?.addEventListener("click", runCodebaseAudit);
+  $("code-form")?.addEventListener("submit", runCodebaseAudit);
 
   // Preview and run the existing repair-zip Edge Function.
   const looks = {

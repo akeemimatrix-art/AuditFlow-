@@ -458,7 +458,9 @@
     const requirements = $("prompt-requirements").value.trim() || "Use sensible defaults and follow existing project conventions.";
     const constraints = $("prompt-constraints").value.trim() || "Preserve existing working features, authentication, data and visual identity. Avoid unrelated refactors.";
     const template = selectedTemplate;
-    const selectedLook = styleChosen ? ($("look")?.selectedOptions?.[0]?.textContent || "Default style") : "No preset selected";
+    const selectedLook = styleChosen
+      ? ($("look")?.selectedOptions?.[0]?.textContent || "Default style")
+      : selectedTemplate ? "Reference image selected" : "Custom design brief";
     const detailLevel = $("prompt-detail")?.value || "detailed";
     const designDescriptionText = $("design-description")?.value.trim() || "";
     const designColors = $("design-colors")?.value.trim() || "";
@@ -477,7 +479,9 @@
     const designBrief = [
       template
         ? "REFERENCE IMAGE DESIGN\nName: " + template.name + "\nCategory: " + template.category + "\nDescription: " + (template.description || "Use the uploaded visual reference.") + "\nTemporary reference image URL (valid for up to 60 minutes): " + templateImageUrl + "\nAttach this image to your assistant conversation so it can inspect the visual details.\nImplementation instructions:\n" + (template.prompt_instructions || "Study the reference image and reproduce its layout, hierarchy, spacing, responsive behaviour and visual style.")
-        : "SELECTED STYLE PRESET\n" + selectedLook + "\nUse the chosen visual direction consistently across responsive pages and components.",
+        : styleChosen
+          ? "SELECTED STYLE PRESET\n" + selectedLook + "\nUse the chosen visual direction consistently across responsive pages and components."
+          : "CUSTOM DESIGN BRIEF\nUse the user's written design description, colors, typography, layout and screen requirements as the source of truth. Do not introduce an unrelated visual preset.",
       designDescriptionText ? "DESIGN DIRECTION\n" + designDescriptionText : "",
       designColors ? "COLOR PALETTE\n" + designColors : "",
       designTypography ? "TYPOGRAPHY\n" + designTypography : "",

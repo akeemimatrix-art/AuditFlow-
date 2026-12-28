@@ -4175,3 +4175,46 @@ td { border-color: #303030 !important; color: #D4D4D4 !important; }
 .report-finding-card :is(pre,code) {
   color: #86EFAC !important;
 }
+
+
+/* Developer API, Prompt Studio and image-template library */
+.developer-api-status{padding:12px 14px;border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:12px;background:rgba(255,255,255,.035);font-size:13px;font-weight:650;margin:12px 0}
+.developer-api-reveal{margin:14px 0;padding:14px;border:1px solid rgba(74,222,128,.28);border-radius:12px;background:rgba(74,222,128,.055)}
+.developer-api-reveal label{display:block;margin-bottom:8px;font-size:12px;color:var(--muted,#aaa)}
+.developer-api-reveal input{width:100%;min-width:0}
+.developer-api-key-list{display:grid;gap:10px;margin-top:16px}
+.developer-api-key-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px;border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:12px;background:rgba(255,255,255,.025)}
+.developer-api-key-row strong,.developer-api-key-row code{display:block;overflow-wrap:anywhere}
+.developer-api-key-row code{margin-top:5px;color:#f4c84b}
+.developer-api-docs{margin-top:20px;padding-top:16px;border-top:1px solid var(--border-color,rgba(255,255,255,.12))}
+.developer-api-docs h3{margin:0 0 10px}
+.developer-api-docs p{font-size:12px;line-height:1.65;color:var(--muted,#aaa);overflow-wrap:anywhere}
+.developer-api-purchase-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.developer-api-purchase-links a,.api-pass-option{padding:10px 13px;border:1px solid rgba(255,199,44,.3);border-radius:10px;color:var(--text,#fff);font-size:12px;font-weight:650;text-decoration:none}
+.api-pass-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.api-pass-option{display:flex;flex-direction:column;gap:7px;background:rgba(255,255,255,.025)}
+.api-pass-option span{font-size:20px;color:#f4c84b}
+.prompt-studio-card,.template-library-card,.admin-template-card{margin-top:22px}
+.prompt-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:18px}
+.prompt-inputs{display:grid;gap:12px;align-content:start;min-width:0}
+.prompt-inputs .field,.template-admin-fields .field{margin:0}
+.prompt-result-panel{min-width:0;display:flex;flex-direction:column;gap:12px}
+.prompt-result-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.prompt-result-heading h3{margin:0;font-size:16px}
+#prompt-output{width:100%;min-height:500px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.6}
+.template-image-gallery{margin-top:16px}
+.template-image-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.template-image-card{overflow:hidden;border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:14px;background:rgba(255,255,255,.025);cursor:pointer;transition:border-color .18s,transform .18s}
+.template-image-card:hover{transform:translateY(-2px);border-color:rgba(255,199,44,.5)}
+.template-image-card.is-selected{border-color:#ffc72c;box-shadow:0 0 0 1px rgba(255,199,44,.22)}
+.template-image-card>img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#151515}
+.template-image-card-body{padding:13px}
+.template-image-card-body h3{margin:5px 0;font-size:15px}
+.template-image-card-body p{margin:6px 0 12px;font-size:12px;line-height:1.5;color:var(--muted,#aaa)}
+.template-category{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#f4c84b}
+.template-image-actions{display:flex;flex-wrap:wrap;gap:8px}
+.template-image-actions .btn{font-size:11px;padding:8px 10px}
+.template-admin-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.template-admin-wide{grid-column:1/-1}
+.admin-template-card input[type=file]{width:100%;padding:12px;border:1px dashed var(--border-color,rgba(255,255,255,.18));border-radius:10px;background:rgba(255,255,255,.025)}
+@media(max-width:760px){.prompt-layout{grid-template-columns:1fr}#prompt-output{min-height:360px}.api-pass-options{grid-template-columns:1fr}.template-admin-fields{grid-template-columns:1fr}.template-admin-wide{grid-column:auto}.developer-api-key-row{align-items:flex-start;flex-direction:column}.prompt-result-heading{align-items:flex-start;flex-direction:column}}

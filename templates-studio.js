@@ -199,14 +199,22 @@
   };
 
   $("look")?.addEventListener("change", () => {
-    styleChosen = true;
+    const look = $("look");
+    styleChosen = Boolean(look?.value);
     if (selectedTemplate) selectTemplate("");
     else {
-      const look = $("look");
-      designStatus("Selected built-in style: " + (look?.selectedOptions?.[0]?.textContent || "Default style") + ".");
+      designStatus(styleChosen
+        ? "Selected built-in style: " + (look?.selectedOptions?.[0]?.textContent || "Default style") + "."
+        : "Describe your design or choose a built-in style/reference image.");
       refreshDesignStep();
     }
   });
+  const lookSelect = $("look");
+  if (lookSelect && !lookSelect.querySelector('option[value=""]')) {
+    lookSelect.insertBefore(new Option("Choose a style preset (optional)", ""), lookSelect.firstChild);
+    lookSelect.value = "";
+    lookSelect.dispatchEvent(new Event("change", { bubbles: true }));
+  }
   $("workflow-use-design")?.addEventListener("click", () => {
     if (!hasDesignInput()) {
       designStatus("Add at least 30 characters to your design brief, choose a built-in style or select a reference image.");
@@ -440,14 +448,17 @@
     if (designDescriptionCount) designDescriptionCount.textContent = "0 / 30";
     styleChosen = false;
     const look = $("look");
-    if (look) look.value = "ember";
+    if (look) look.value = "";
     if ($("prompt-template")) $("prompt-template").value = "";
     if ($("prompt-detail")) $("prompt-detail").value = "detailed";
     if ($("prompt-output")) $("prompt-output").value = "";
     if ($("prompt-included-summary")) $("prompt-included-summary").textContent = "Your project and design details will appear here.";
     if ($("copy-prompt")) $("copy-prompt").disabled = true;
     if ($("regenerate-prompt")) $("regenerate-prompt").disabled = true;
-    if (startingFromScratch && $("workflow-start-from-scratch")) $("workflow-start-from-scratch").click();
+    if ($("workflow-start-from-scratch")) {
+      $("workflow-start-from-scratch").textContent = "Start a new project from scratch";
+      $("workflow-start-from-scratch").classList.remove("is-selected");
+    }
     refreshProjectStep();
     refreshDesignStep();
     highestUnlockedStep = 1;

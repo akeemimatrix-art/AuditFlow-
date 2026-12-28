@@ -510,7 +510,7 @@ async function setupSignup() {
         setNotice(notice, "Your sign-in was accepted, but the session could not be saved. Try signing in once more.", "error");
         return;
       }
-      location.assign(login ? postAuthTarget : APP_HOME);
+      location.assign(postAuthTarget);
     } catch (error) {
       console.error("AuditFlow authentication failed", error);
       setNotice(notice, error?.message || "Sign-in failed. Check your connection and try again.", "error");

@@ -117,6 +117,13 @@
       <p id="developer-api-message" class="notice" role="status"></p>
       <div class="developer-api-key-list" id="developer-api-key-list"></div>
       <div class="developer-api-docs">
+        <h3>API connection</h3>
+        <p>Base URL: <code>https://ectjbtxbydmpxciqsfvy.supabase.co/functions/v1/developer-api</code></p>
+        <p>Example website audit request:</p>
+        <pre><code>curl -X POST "https://ectjbtxbydmpxciqsfvy.supabase.co/functions/v1/developer-api/v1/audits" \
+  -H "Authorization: Bearer YOUR_AUDITFLOW_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://example.com"}'</code></pre>
         <h3>API endpoints</h3>
         <p><code>GET /functions/v1/developer-api/v1/me</code> — account and access status.</p>
         <p><code>POST /functions/v1/developer-api/v1/audits</code> — submit a website audit with JSON: <code>{"url":"https://example.com"}</code>.</p>

@@ -2,7 +2,12 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const API = 'https://obpay.online/api/public/v1';
 const FX_API = 'https://v6.exchangerate-api.com/v6/latest/USD';
-const SITE = 'https://auditflow-ntx3.onrender.com/index.html';
+const SITE = 'https://auditflow-ntx3.onrender.com/credits.html?payment=return';
+const CREDIT_USD = Number(Deno.env.get('CREDIT_PRICE_USD') ?? '9');
+const PLAN_USD: Record<string, Record<string, number>> = {
+  plus: { monthly: 19, yearly: 205.20 },
+  pro: { monthly: 49, yearly: 529.20 }
+};
 const markets: Record<string, [string, string]> = {
   UG: ['UGX', '256'], KE: ['KES', '254'], TZ: ['TZS', '255'],
   BI: ['BIF', '257'], RW: ['RWF', '250'], NG: ['NGN', '234'],
@@ -78,9 +83,8 @@ const getExchangeRates = async (db: any) => {
 const quoteFor = async (db: any, method: string, country: string) => {
   const card = method !== 'momo';
   if (card) {
-    const price = Number(Deno.env.get('CREDIT_PRICE_USD') ?? '9');
-    if (!Number.isFinite(price) || price <= 0) throw new Error('The USD credit price is not configured.');
-    return { price, currency: 'USD', currency_name: currencyNames.USD, source: 'configured' };
+    if (!Number.isFinite(CREDIT_USD) || CREDIT_USD <= 0) throw new Error('The USD credit price is not configured.');
+    return { price: CREDIT_USD, currency: 'USD', currency_name: currencyNames.USD, source: 'configured' };
   }
   const market = markets[country];
   if (!market) throw new Error('Choose a listed country, or pay by card.');
@@ -89,15 +93,14 @@ const quoteFor = async (db: any, method: string, country: string) => {
   if (manualPrice > 0) {
     return { price: manualPrice, currency, currency_name: currencyNames[currency], source: 'configured' };
   }
-  const usdPrice = Number(Deno.env.get('CREDIT_PRICE_USD') ?? '9');
-  if (!Number.isFinite(usdPrice) || usdPrice <= 0) throw new Error('The USD credit price is not configured.');
+  if (!Number.isFinite(CREDIT_USD) || CREDIT_USD <= 0) throw new Error('The USD credit price is not configured.');
   const rates = await getExchangeRates(db);
   const rate = Number(rates.rates[currency]);
   if (!Number.isFinite(rate) || rate <= 0) {
     throw new Error('The exchange-rate provider does not currently support ' + currency + '. Please select card payment.');
   }
   const unit = roundingUnits[currency] ?? 1;
-  const price = Math.max(unit, Math.round((usdPrice * rate) / unit) * unit);
+  const price = Math.max(unit, Math.round((CREDIT_USD * rate) / unit) * unit);
   if (!Number.isSafeInteger(price) || price <= 0) throw new Error('The converted local price is invalid. Please contact support.');
   return {
     price, currency, currency_name: currencyNames[currency] ?? currency,
@@ -106,58 +109,200 @@ const quoteFor = async (db: any, method: string, country: string) => {
   };
 };
 
+const quotePlanFor = async (db: any, method: string, country: string, plan: string, cycle: string) => {
+  const usdPrice = PLAN_USD[plan]?.[cycle];
+  if (!usdPrice) throw new Error('Choose a valid Plus or Pro billing period.');
+  if (method !== 'momo') {
+    return { price: usdPrice, currency: 'USD', currency_name: currencyNames.USD, source: 'configured', plan, billing_cycle: cycle };
+  }
+  const market = markets[country];
+  if (!market) throw new Error('Choose a listed country, or pay by card.');
+  const currency = market[0];
+  const rates = await getExchangeRates(db);
+  const rate = Number(rates.rates[currency]);
+  if (!Number.isFinite(rate) || rate <= 0) {
+    throw new Error('The exchange-rate provider does not currently support ' + currency + '. Please select card payment.');
+  }
+  const unit = roundingUnits[currency] ?? 1;
+  const price = Math.max(unit, Math.round((usdPrice * rate) / unit) * unit);
+  if (!Number.isSafeInteger(price) || price <= 0) throw new Error('The converted plan price is invalid. Please contact support.');
+  return {
+    price, currency, currency_name: currencyNames[currency] ?? currency,
+    source: 'exchange-rate', exchange_rate: rate,
+    rate_updated_at: new Date(rates.updatedAt).toISOString(),
+    plan, billing_cycle: cycle
+  };
+};
+
+const providerPayment = async (order: any, apiKey: string) => {
+  const res = await fetch(`${API}/transactions/${encodeURIComponent(order.reference)}`, {
+    headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+    signal: AbortSignal.timeout(20000)
+  }).catch(() => null);
+  if (!res?.ok) return { paid: false, failed: false, status: 'unavailable' };
+  const payload: any = await res.json().catch(() => null);
+  const transaction = payload?.data ?? payload ?? {};
+  const status = String(transaction.status ?? '').toLowerCase();
+  const matches = payload?.success !== false
+    && transaction.reference === order.reference
+    && Number(transaction.amount) === Number(order.amount)
+    && transaction.currency === order.currency;
+  const paid = matches && status === 'success';
+  const failed = matches && ['failed','failure','cancelled','canceled','expired','rejected'].includes(status);
+  return { paid, failed, status };
+};
+
+const settleOrder = async (db: any, order: any, kind: 'credit' | 'plan', apiKey: string) => {
+  const verified = await providerPayment(order, apiKey);
+  const table = kind === 'plan' ? 'plan_orders' : 'payment_orders';
+  if (!verified.paid) {
+    if (verified.failed) {
+      const { error } = await db.from(table).update({ status: 'failed' })
+        .eq('reference', order.reference).eq('status', 'pending');
+      if (error) console.error('Could not mark failed payment order:', error.message);
+    }
+    return false;
+  }
+
+  const rpc = kind === 'plan' ? 'activate_plan_order' : 'settle_credit_order';
+  const { data, error } = await db.rpc(rpc, { p_reference: order.reference });
+  if (error || data !== true) {
+    console.error('Verified payment could not be fulfilled:', kind, order.reference, error?.message ?? 'RPC returned false');
+    return false;
+  }
+
+  const eventSummary = JSON.stringify({
+    reference: order.reference, kind, status: 'success',
+    amount: Number(order.amount), currency: order.currency
+  });
+  const { error: eventError } = await db.from('payment_events').insert({
+    verified: true, header_names: 'verified-provider-lookup', body: eventSummary
+  });
+  if (eventError) console.error('Could not save payment verification event:', eventError.message);
+  return true;
+};
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return send({ error: 'Use POST.' }, 405);
+
   const base = Deno.env.get('SUPABASE_URL');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!base || !serviceKey) return send({ error: 'Payment service is not configured.' }, 503);
   const db = createClient(base, serviceKey);
   const apiKey = Deno.env.get('OBPAY_SECRET_KEY');
-  const auth = { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
+  const authHeaders = { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
 
-  const settle = async (order: any) => {
-    const res = await fetch(`${API}/transactions/${encodeURIComponent(order.reference)}`, {
-      headers: auth, signal: AbortSignal.timeout(20000)
-    }).catch(() => null);
-    if (!res?.ok) return false;
-    const text = await res.text();
-    let j: any = {};
-    try { j = JSON.parse(text); } catch { /* recorded below */ }
-    const t = j.data ?? j;
-    const paid = j.success !== false && t.status === 'success' && t.reference === order.reference
-      && (t.type === undefined || t.type === 'collection')
-      && Number(t.amount) === order.amount && t.currency === order.currency;
-    await db.from('payment_events').insert({ verified: paid, header_names: 'lookup', body: text.slice(0, 4000) });
-    if (!paid) return false;
-    const { error } = await db.rpc('grant_credits', {
-      p_user: order.user_id, p_credits: order.credits, p_ref: order.reference
-    });
-    if (error) return false;
-    await db.from('payment_orders').update({ status: 'paid' }).eq('reference', order.reference);
-    return true;
-  };
-
+  // The provider callback is unauthenticated by design. Its payload is never trusted;
+  // every callback is cross-checked against ObPay's transaction lookup API.
   if (new URL(req.url).searchParams.has('hook')) {
-    const p: any = await req.json().catch(() => ({}));
-    const { data: order } = await db.from('payment_orders').select('*')
-      .eq('reference', String(p?.data?.reference ?? p?.reference ?? '')).maybeSingle();
-    if (!order || order.status === 'paid' || !apiKey) return send({ received: true });
-    return (await settle(order)) ? send({ received: true }) : send({ error: 'Not confirmed yet.' }, 409);
+    const payload: any = await req.json().catch(() => ({}));
+    const reference = String(payload?.data?.reference ?? payload?.reference ?? '');
+    if (!reference || !apiKey) return send({ received: true });
+    const { data: creditOrder } = await db.from('payment_orders').select('*').eq('reference', reference).maybeSingle();
+    if (creditOrder) {
+      if (creditOrder.status === 'paid') return send({ received: true });
+      return (await settleOrder(db, creditOrder, 'credit', apiKey))
+        ? send({ received: true })
+        : send({ error: 'Payment is not confirmed yet.' }, 409);
+    }
+    const { data: planOrder } = await db.from('plan_orders').select('*').eq('reference', reference).maybeSingle();
+    if (!planOrder || planOrder.status === 'paid') return send({ received: true });
+    return (await settleOrder(db, planOrder, 'plan', apiKey))
+      ? send({ received: true })
+      : send({ error: 'Payment is not confirmed yet.' }, 409);
   }
 
-  const { data: { user } } = await db.auth.getUser(req.headers.get('Authorization')?.replace('Bearer ', '') ?? '');
-  if (!user) return send({ error: 'Log in first.' }, 401);
-  const { method, country, phone, credits, quote, check } = await req.json().catch(() => ({}));
+  const token = req.headers.get('Authorization')?.replace(/^Bearer\\s+/i, '') ?? '';
+  const { data: authData, error: authError } = await db.auth.getUser(token);
+  if (authError || !authData?.user) return send({ error: 'Create an account or log in before purchasing.' }, 401);
+  const user = authData.user;
+  const body: any = await req.json().catch(() => ({}));
+  const { method, country, phone, credits, quote, check } = body;
 
   if (check) {
     if (!apiKey) return send({ error: 'Payments are not set up yet.' }, 503);
-    const { data: pending } = await db.from('payment_orders').select('*')
-      .eq('user_id', user.id).eq('status', 'pending')
-      .order('created_at', { ascending: false }).limit(5);
+    const [creditResult, planResult] = await Promise.all([
+      db.from('payment_orders').select('*').eq('user_id', user.id).eq('status', 'pending')
+        .order('created_at', { ascending: false }).limit(50),
+      db.from('plan_orders').select('*').eq('user_id', user.id).eq('status', 'pending')
+        .order('created_at', { ascending: false }).limit(50)
+    ]);
+    if (creditResult.error || planResult.error) return send({ error: 'Could not check your pending payments. Please retry.' }, 500);
     let added = 0;
-    for (const order of pending ?? []) if (await settle(order)) added += order.credits;
-    return send({ added });
+    const activated: string[] = [];
+    for (const order of creditResult.data ?? []) {
+      if (await settleOrder(db, order, 'credit', apiKey)) added += Number(order.credits);
+    }
+    for (const order of planResult.data ?? []) {
+      if (await settleOrder(db, order, 'plan', apiKey)) activated.push(String(order.plan).toUpperCase());
+    }
+    return send({ added, activated, checked: (creditResult.data?.length ?? 0) + (planResult.data?.length ?? 0) });
+  }
+
+  const plan = String(body.plan ?? '').toLowerCase();
+  const cycle = String(body.billing_cycle ?? '').toLowerCase();
+  if (plan) {
+    if (!['plus','pro'].includes(plan) || !['monthly','yearly'].includes(cycle)) {
+      return send({ error: 'Choose a valid Plus or Pro plan and billing period.' }, 400);
+    }
+    if (method === 'momo' && !markets[country]) return send({ error: 'Choose a country that supports mobile money, or pay by card.' }, 400);
+    let quoteData: any;
+    try { quoteData = await quotePlanFor(db, method, country, plan, cycle); }
+    catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not calculate the plan price.';
+      return send({ error: message }, 503);
+    }
+    if (quote) return send(quoteData);
+    if (!apiKey) return send({ error: 'Payments are not set up yet.' }, 503);
+
+    if (method === 'momo') {
+      const market = markets[country];
+      const number = String(phone ?? '').replace(/\\D/g, '').replace(/^0/, market[1]);
+      if (!number.startsWith(market[1]) || number.length < 10 || number.length > 14) {
+        return send({ error: 'Enter a mobile money number for that country.' }, 400);
+      }
+    }
+
+    const { count: recentPlans } = await db.from('plan_orders')
+      .select('reference', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .gte('created_at', new Date(Date.now() - 3600000).toISOString());
+    if ((recentPlans ?? 0) >= 5) return send({ error: 'Too many plan payment attempts. Try again in an hour.' }, 429);
+
+    const order = {
+      reference: 'PL_' + crypto.randomUUID().replaceAll('-', ''),
+      user_id: user.id, plan, billing_cycle: cycle,
+      amount: quoteData.price, currency: quoteData.currency
+    };
+    const { error: orderError } = await db.from('plan_orders').insert(order);
+    if (orderError) {
+      console.error('Could not create plan order:', orderError.message);
+      return send({ error: 'Could not create the plan order. Please retry.' }, 500);
+    }
+
+    const common = {
+      reference: order.reference, amount: order.amount, currency: order.currency,
+      customer_name: user.user_metadata?.full_name || 'AuditFlow customer',
+      customer_email: user.email ?? '',
+      callback_url: `${base}/functions/v1/obpay?hook=1`
+    };
+    const card = method !== 'momo';
+    const paymentResponse = await fetch(`${API}${card ? '/services/cards' : '/collect'}`, {
+      method: 'POST', headers: authHeaders, signal: AbortSignal.timeout(25000),
+      body: JSON.stringify(card
+        ? { ...common, description: `AuditFlow ${plan.toUpperCase()} ${cycle} plan`, redirect_url: SITE }
+        : { ...common, phone_number: number })
+    }).catch(() => null);
+    const result: any = await paymentResponse?.json().catch(() => null);
+    if (!paymentResponse?.ok || !result?.success) {
+      console.error('obpay plan create', paymentResponse?.status, JSON.stringify(result));
+      return send({ error: 'Payment could not be confirmed as started. Do not pay again until you check your payment status.' }, 502);
+    }
+    const checkoutUrl = String(result.data?.checkout_url ?? '');
+    if (checkoutUrl.startsWith('https://')) return send({ checkout_url: checkoutUrl, reference: order.reference });
+    if (card) return send({ error: 'Secure card checkout is unavailable.' }, 502);
+    return send({ message: 'Approve the payment request on your phone. Keep this page open while AuditFlow checks for confirmation.', reference: order.reference });
   }
 
   const card = method !== 'momo';
@@ -168,7 +313,6 @@ Deno.serve(async (req) => {
     const message = error instanceof Error ? error.message : 'Could not calculate the local-currency price.';
     return send({ error: message }, 503);
   }
-  const { price, currency } = quoteData;
   if (quote) return send(quoteData);
   if (!apiKey) return send({ error: 'Payments are not set up yet.' }, 503);
   if (![1, 5, 10].includes(credits)) return send({ error: 'Choose 1, 5 or 10 credits.' }, 400);
@@ -176,40 +320,42 @@ Deno.serve(async (req) => {
   const market = markets[country];
   let number = '';
   if (!card) {
-    number = String(phone ?? '').replace(/\D/g, '').replace(/^0/, market![1]);
-    if (!number.startsWith(market![1]) || number.length < 10 || number.length > 14) {
+    number = String(phone ?? '').replace(/\\D/g, '').replace(/^0/, market[1]);
+    if (!number.startsWith(market[1]) || number.length < 10 || number.length > 14) {
       return send({ error: 'Enter a mobile money number for that country.' }, 400);
     }
   }
 
-  const { count } = await db.from('payment_orders').select('reference', { count: 'exact', head: true })
+  const { count: recentOrders } = await db.from('payment_orders').select('reference', { count: 'exact', head: true })
     .eq('user_id', user.id).gte('created_at', new Date(Date.now() - 3600000).toISOString());
-  if ((count ?? 0) >= 5) return send({ error: 'Too many attempts. Try again in an hour.' }, 429);
+  if ((recentOrders ?? 0) >= 5) return send({ error: 'Too many payment attempts. Try again in an hour.' }, 429);
+
   const order = {
     reference: 'AF_' + crypto.randomUUID().replaceAll('-', ''),
-    user_id: user.id, credits, amount: price * credits, currency
+    user_id: user.id, credits, amount: quoteData.price, currency: quoteData.currency
   };
-  if ((await db.from('payment_orders').insert(order)).error) return send({ error: 'Could not create the order.' }, 500);
+  const { error: insertError } = await db.from('payment_orders').insert(order);
+  if (insertError) return send({ error: 'Could not create the order.' }, 500);
 
   const common = {
-    reference: order.reference, amount: order.amount, currency,
+    reference: order.reference, amount: order.amount, currency: order.currency,
     customer_name: user.user_metadata?.full_name || 'AuditFlow customer',
     customer_email: user.email ?? '',
     callback_url: `${base}/functions/v1/obpay?hook=1`
   };
   const res = await fetch(`${API}${card ? '/services/cards' : '/collect'}`, {
-    method: 'POST', headers: auth, signal: AbortSignal.timeout(25000),
+    method: 'POST', headers: authHeaders, signal: AbortSignal.timeout(25000),
     body: JSON.stringify(card
       ? { ...common, description: `AuditFlow AI: ${credits} credit(s)`, redirect_url: SITE }
       : { ...common, phone_number: number })
   }).catch(() => null);
-  const result: any = await res?.json().catch(() => null);
-  if (!res?.ok || !result?.success) {
-    console.error('obpay create', res?.status, JSON.stringify(result));
+  const providerResult: any = await res?.json().catch(() => null);
+  if (!res?.ok || !providerResult?.success) {
+    console.error('obpay credit create', res?.status, JSON.stringify(providerResult));
     return send({ error: 'Payment not confirmed. Do not pay again until you have checked your statement.' }, 502);
   }
-  const url = String(result.data?.checkout_url ?? '');
-  if (url.startsWith('https://')) return send({ checkout_url: url });
+  const checkoutUrl = String(providerResult.data?.checkout_url ?? '');
+  if (checkoutUrl.startsWith('https://')) return send({ checkout_url: checkoutUrl, reference: order.reference });
   if (card) return send({ error: 'Secure checkout is unavailable.' }, 502);
-  return send({ message: 'Approve the payment on your phone, then reload this page.' });
+  return send({ message: 'Approve the payment on your phone. Keep this page open while AuditFlow checks for confirmation.', reference: order.reference });
 });

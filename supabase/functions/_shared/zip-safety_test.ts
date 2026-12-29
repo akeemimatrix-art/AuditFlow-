@@ -27,3 +27,13 @@ Deno.test("build artefacts and non-script files are recognised",()=>{
   if(!isIgnoredZipPath("project/node_modules/pkg/index.js")||!isIgnoredZipPath("__MACOSX/file.js"))throw new Error("Excluded directory not recognised.");
   if(!isSupportedScriptPath("src/index.ts")||isSupportedScriptPath("dist/app.min.js"))throw new Error("Script path classifier failed.");
 });
+
+
+import { uniqueArchivePath } from "./zip-safety.ts";
+
+Deno.test("generated changelog names never overwrite customer files",()=>{
+  const existing=["AUDIT_CHANGELOG.md","AUDIT_CHANGELOG_2.md","src/AUDIT_CHANGELOG.md"];
+  if(uniqueArchivePath(existing,"AUDIT_CHANGELOG.md")!=="AUDIT_CHANGELOG_3.md")throw new Error("Existing root changelogs were not preserved.");
+  if(uniqueArchivePath(existing,"src/AUDIT_CHANGELOG.md")!=="src/AUDIT_CHANGELOG_2.md")throw new Error("Nested changelog collision was not handled.");
+  if(uniqueArchivePath(existing,"docs/CHANGELOG.md")!=="docs/CHANGELOG.md")throw new Error("Unused changelog path should be retained.");
+});

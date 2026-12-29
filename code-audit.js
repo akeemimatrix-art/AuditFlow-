@@ -448,9 +448,14 @@
         if (finding.value) add(item, "span", finding.value);
       });
     }
-    add(out, "p", `${Number(data.total) || 0} finding types detected. Unlock the full report to see evidence and remediation.`, "code-preview-footnote");
+    const alreadyUnlocked = data.unlocked === true;
+    add(out, "p", alreadyUnlocked
+      ? `${Number(data.total) || 0} finding types detected. The full report for this exact project scan is already unlocked.`
+      : `${Number(data.total) || 0} finding types detected. Unlock the full report to see evidence and remediation.`,
+      "code-preview-footnote");
     if (data.job_id) {
-      const unlockButton = add(out, "button", "Unlock full report · 1 credit", "btn btn-primary btn-block code-preview-unlock");
+      const buttonLabel = alreadyUnlocked ? "View saved full report · no charge" : "Unlock full report · 1 credit";
+      const unlockButton = add(out, "button", buttonLabel, "btn btn-primary btn-block code-preview-unlock");
       unlockButton.type = "button";
       unlockButton.addEventListener("click", async () => {
         if (!await signedIn()) {
@@ -459,7 +464,9 @@
         }
         unlockButton.disabled = true;
         unlockButton.textContent = "Generating full report…";
-        updateMessage("code-message", "Unlocking the saved codebase audit. One credit is reserved and returned automatically if saving fails.");
+        updateMessage("code-message", alreadyUnlocked
+          ? "Loading the full report that was already unlocked for this exact project scan."
+          : "Unlocking the saved codebase audit. One credit is reserved and returned automatically if saving fails.");
         try {
           const { data: report, error } = await client.functions.invoke("unlock-audit", { body: { job_id: data.job_id } });
           if (error) {
@@ -490,7 +497,7 @@
         } finally {
           if (unlockButton.isConnected) {
             unlockButton.disabled = false;
-            unlockButton.textContent = "Unlock full report · 1 credit";
+            unlockButton.textContent = buttonLabel;
           }
         }
       });

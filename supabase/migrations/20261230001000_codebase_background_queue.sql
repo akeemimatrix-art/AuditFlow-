@@ -97,8 +97,8 @@ BEGIN
       AND q.attempts < q.max_attempts
     )
     ORDER BY q.available_at,q.created_at
-    FOR UPDATE SKIP LOCKED
     LIMIT 1
+    FOR UPDATE SKIP LOCKED
   ),
   claimed AS (
     UPDATE public.codebase_scan_queue q

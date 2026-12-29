@@ -17,6 +17,7 @@ Deno.test("safe diagnostics redact API keys and bearer tokens and bound lengths"
   const result=safeFailureDiagnostics("PageSpeed request","failed with API key SECRET123 and Bearer abc.def.ghi");
   if(result.code!=="PAGESPEED_REQUEST_FAILED")throw new Error("Unexpected diagnostic code.");
   if(/SECRET123|abc\.def\.ghi/.test(result.message))throw new Error("Credential was not redacted.");
+  if(!result.message.startsWith("failed with API key [redacted] and Bearer [redacted]")) throw new Error("Safe diagnostics were not preserved as readable text.");
   if(result.message.length>500||result.stage.length>80||result.code.length>80)throw new Error("Diagnostic field exceeded its allowed length.");
 });
 

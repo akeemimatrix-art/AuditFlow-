@@ -1,7 +1,4 @@
--- Payment fulfilment and prepaid Plus/Pro plan access.
--- Applied to Supabase project ectjbtxbydmpxciqsfvy as migration
--- 20261228162200_secure_payment_fulfilment_and_prepaid_plans.
-
+-- Secure payment fulfilment and prepaid plan access for AuditFlow.
 create table if not exists public.plan_orders (
   reference text primary key,
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -23,11 +20,10 @@ drop policy if exists own_plan_orders on public.plan_orders;
 create policy own_plan_orders on public.plan_orders
 for select to authenticated
 using ((select auth.uid()) = user_id);
-
 create index if not exists plan_orders_user_created_idx
   on public.plan_orders(user_id, created_at desc);
 
--- Atomic, idempotent fulfilment for a verified credit purchase.
+-- Atomic, idempotent payment fulfilment: the order and balance change commit together.
 create or replace function public.settle_credit_order(p_reference text)
 returns boolean
 language plpgsql
@@ -91,7 +87,7 @@ begin
 end;
 $$;
 
--- Harden the generic grant helper against duplicate grants and missing profiles.
+-- Reissue the legacy helper with the same profile lock and consistency checks.
 create or replace function public.grant_credits(p_user uuid, p_credits integer, p_ref text)
 returns boolean
 language plpgsql
@@ -104,21 +100,19 @@ begin
   if p_credits <= 0 or coalesce(p_ref, '') = '' then raise exception 'invalid grant'; end if;
   perform 1 from public.profiles where id = p_user for update;
   if not found then raise exception 'customer profile not found'; end if;
-
   insert into public.credit_ledger(user_id, delta, reason, payment_ref)
   values (p_user, p_credits, 'purchase', p_ref)
   on conflict (payment_ref) do nothing;
   get diagnostics v_inserted = row_count;
-
   if v_inserted = 0 then return false; end if;
-
   update public.profiles set credits = credits + p_credits where id = p_user;
   if not found then raise exception 'could not update customer credit balance'; end if;
   return true;
 end;
 $$;
 
--- Activate the prepaid plan only when the payment provider has confirmed it.
+-- Activate prepaid plan access only after the payment provider has verified payment.
+-- Renewal extends the expiry; a plan change takes effect immediately.
 create or replace function public.activate_plan_order(p_reference text)
 returns boolean
 language plpgsql
@@ -170,7 +164,7 @@ begin
 end;
 $$;
 
--- Enforce monthly, rather than annual-term, audit allowances.
+-- Full-report allowances renew monthly, including annual prepaid plans.
 create or replace function public.reserve_credit(p_user uuid, p_job uuid)
 returns void
 language plpgsql
@@ -227,12 +221,10 @@ $$;
 
 revoke all on function public.settle_credit_order(text) from public, anon, authenticated;
 grant execute on function public.settle_credit_order(text) to service_role;
-
 revoke all on function public.activate_plan_order(text) from public, anon, authenticated;
 grant execute on function public.activate_plan_order(text) to service_role;
-
 revoke all on function public.grant_credits(uuid, integer, text) from public, anon, authenticated;
 grant execute on function public.grant_credits(uuid, integer, text) to service_role;
-
 revoke all on function public.reserve_credit(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.reserve_credit(uuid, uuid) to service_role;
+

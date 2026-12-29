@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
       return send({
         account_id: userId, key_name: keyRow.name, plan: profile?.plan ?? 'free',
         developer_api_access_expires_at: new Date(expires).toISOString(),
-        daily_request_limit: 120,
+        daily_request_limit: DEVELOPER_API_DAILY_LIMIT,
         endpoints: {
           website_audit: 'POST /functions/v1/developer-api/v1/audits',
           codebase_audit: 'POST /functions/v1/developer-api/v1/audits/codebase',

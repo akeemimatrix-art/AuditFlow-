@@ -5408,3 +5408,61 @@ body.app-viewport > .bottom-nav a span {
     font-size:12px;
   }
 }
+
+
+/* Templates Studio: make the repair source and the two different actions explicit. */
+.repair-project-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 15px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255,255,255,.025);
+}
+.repair-project-picker-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 180px;
+}
+.repair-project-picker-copy strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+.repair-project-file-name {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.repair-project-picker .btn-secondary {
+  flex: 0 0 auto;
+  border-color: var(--line);
+  background: var(--purple-soft);
+  color: var(--ink);
+}
+.repair-action-note {
+  margin: 10px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.repair-action-note strong { color: var(--ink); }
+.ai-repair-panel {
+  margin-top: 20px !important;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.ai-repair-panel h3 { margin: 0 0 8px; font-size: 16px; }
+.ai-repair-panel p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+@media (max-width: 560px) {
+  .repair-project-picker { align-items: stretch; flex-direction: column; }
+  .repair-project-picker .btn-secondary { width: 100%; }
+}

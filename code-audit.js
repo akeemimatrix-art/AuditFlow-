@@ -34,7 +34,15 @@
         <span class="icon-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 4h10M6 7l1 14h10l1-14M9 11v6m6-6v6"/></svg></span>
         <div class="card-heading-copy"><span class="card-label template-section-label">Templates</span><h2 id="repair-title">Fix &amp; Restyle</h2></div>
       </div>
-      <p class="card-desc">For plain HTML and CSS sites. Uses your selected ZIP to create a separate restyled copy.</p>
+      <p class="card-desc">Choose a project ZIP here or in the Project step. You can use either action below on the same ZIP.</p>
+      <div class="repair-project-picker">
+        <div class="repair-project-picker-copy">
+          <strong>Project ZIP</strong>
+          <span id="repair-project-file-name" class="repair-project-file-name" role="status" aria-live="polite">No ZIP selected yet. Choose one here or in the Project step.</span>
+        </div>
+        <button class="btn btn-secondary" id="repair-choose-project-zip" type="button">Choose project ZIP</button>
+      </div>
+      <p class="repair-action-note"><strong>Restyle:</strong> applies the selected visual theme to supported HTML/CSS pages. This action does not use AI.</p>
       <div class="field">
         <label for="look">Choose a look</label>
         <select id="look" class="look-select">
@@ -50,7 +58,7 @@
         <p class="preview-body">This is how text looks.</p>
         <span class="preview-button" data-template-preview-button>Button</span>
       </div>
-      <button class="btn btn-primary btn-block" id="repair" type="button">Download fixed ZIP · 1 credit</button>
+      <button class="btn btn-primary btn-block" id="repair" type="button" disabled>Restyle &amp; download ZIP · 1 credit</button>
       <p id="repair-message" class="notice" role="status" aria-live="polite"></p>
     </section>
     <section class="card audit-card report-picker-card findings-card" aria-labelledby="full-report-title">
@@ -103,6 +111,30 @@
     /\.(js|jsx|ts|tsx|mjs|cjs|py|php|rb|go|java|kt|swift|dart|cs|rs|sql|html|css|scss|vue|svelte|json|ya?ml|toml)$/i.test(name)
     || /^requirements\.txt$/i.test(name);
   const isZipFile = file => /\.zip$/i.test(file?.name || "");
+  const refreshRepairProjectPicker = () => {
+    const file = zipInput?.files?.[0] || null;
+    const status = $("repair-project-file-name");
+    const choose = $("repair-choose-project-zip");
+    const restyle = $("repair");
+    const aiRepair = $("ai-repair");
+    if (!file) {
+      if (status) status.textContent = "No ZIP selected yet. Choose one here or in the Project step.";
+      if (choose) choose.textContent = "Choose project ZIP";
+      if (restyle) restyle.disabled = true;
+      if (aiRepair) aiRepair.disabled = true;
+      return;
+    }
+
+    const zip = isZipFile(file);
+    const sizeMb = (file.size / 1048576).toFixed(2);
+    let label = file.name + " · " + sizeMb + " MB";
+    if (!zip) label += " · A ZIP is required for repair.";
+    else if (file.size > 10 * 1024 * 1024) label += " · AI repair limit: 10 MB.";
+    if (status) status.textContent = label;
+    if (choose) choose.textContent = "Change project ZIP";
+    if (restyle) restyle.disabled = !zip;
+    if (aiRepair) aiRepair.disabled = !zip || file.size > 10 * 1024 * 1024;
+  };
   const updateUploadLabel = () => {
     const planNote = $("code-upload-plan");
     if (planNote) planNote.textContent = `${activePlan.toUpperCase()} plan · Up to ${uploadLimitMb} MB`;
@@ -165,6 +197,11 @@
   const uploadZone = $("code-upload-dropzone");
   $("repair").disabled = true;
   updateUploadDisplay();
+  refreshRepairProjectPicker();
+  $("repair-choose-project-zip")?.addEventListener("click", () => {
+    // Open the same file input used by the Project step; no duplicate upload state.
+    zipInput?.click();
+  });
   // The entire upload panel is a native label for the file input.
   // The browser opens its file picker directly from the user's tap or click.
 
@@ -173,6 +210,9 @@
     if (!file) {
       updateUploadDisplay(null);
       $("repair").disabled = true;
+      refreshRepairProjectPicker();
+      updateMessage("repair-message", "");
+      updateMessage("ai-repair-message", "");
       return;
     }
     const validation = validateFile(file);
@@ -180,12 +220,16 @@
       zipInput.value = "";
       updateUploadDisplay(null);
       $("repair").disabled = true;
+      refreshRepairProjectPicker();
       updateMessage("code-message", validation.message, "error");
       return;
     }
     updateUploadDisplay(file);
     const repairable = validation.zip;
     if ($("repair")) $("repair").disabled = !repairable;
+    refreshRepairProjectPicker();
+    updateMessage("repair-message", "");
+    updateMessage("ai-repair-message", "");
     const kind = validation.zip ? "ZIP" : "source file";
     updateMessage("code-message", `✓ Selected ${kind}: ${file.name} (${(file.size / 1048576).toFixed(2)} MB)`, "success");
   });
@@ -583,16 +627,18 @@
     $("repair").insertAdjacentHTML("afterend",
       '<div class="ai-repair-panel" style="margin-top:18px">' +
         '<h3>AI repair: image descriptions</h3>' +
-        '<p>Adds missing alt text to HTML images using filenames and nearby page content. The AI cannot see the images, so review each change in the changelog.</p>' +
-        '<button class="btn btn-primary btn-block" id="ai-repair" type="button">Run AI repair · 1 credit</button>' +
+        '<p>Uses AI to add missing alt text to HTML image tags. It does not repair other code, and the AI cannot see the image pixels. Review every description in the changelog. ZIP limit: 10 MB.</p>' +
+        '<p class="repair-action-note"><strong>AI repair:</strong> only improves image descriptions. It is separate from the non-AI visual restyle above.</p>' +
+        '<button class="btn btn-primary btn-block" id="ai-repair" type="button" disabled>AI: add image descriptions &amp; download ZIP · 1 credit</button>' +
         '<p id="ai-repair-message" class="notice" role="status" aria-live="polite"></p>' +
       '</div>');
+    refreshRepairProjectPicker();
     $("ai-repair")?.addEventListener("click", async () => {
       const button = $("ai-repair");
       const file = zipInput.files?.[0];
       const say = (message, kind = "info") => updateMessage("ai-repair-message", message, kind);
       if (!await signedIn()) return say("Log in first.", "error");
-      if (!file || !isZipFile(file)) return say("Choose your project ZIP above first.", "error");
+      if (!file || !isZipFile(file)) return say("Choose a project ZIP using the Choose project ZIP button above.", "error");
       if (file.size > 10 * 1024 * 1024) {
         return say("AI image-description repair currently supports ZIP uploads up to 10 MB.", "error");
       }
@@ -642,7 +688,7 @@
       return;
     }
     if (!file) {
-      updateMessage("repair-message", "Choose your project ZIP above first.", "error");
+      updateMessage("repair-message", "Choose a project ZIP using the Choose project ZIP button above.", "error");
       zipInput.focus();
       return;
     }
@@ -691,7 +737,7 @@
       updateMessage("repair-message", error?.message || "Repair failed. Please try again.", "error");
     } finally {
       button.disabled = false;
-      button.textContent = "Download fixed ZIP · 1 credit";
+      button.textContent = "Restyle & download ZIP · 1 credit";
     }
   });
 

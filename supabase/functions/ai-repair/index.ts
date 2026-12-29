@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { unzipSync, zipSync, strToU8 } from 'npm:fflate@0.8.3';
 import { findGaps, applyFixes } from './core.js';
 import { classifySensitiveZipPath, isIgnoredZipPath, isSafeZipEntryAttributes, normalizeZipEntryPath, uniqueArchivePath, MAX_ARCHIVE_ENTRIES, MAX_ARCHIVE_FILES, MAX_ARCHIVE_EXPANDED_BYTES, MAX_ARCHIVE_ENTRY_BYTES } from '../_shared/zip-safety.ts';
+import { getActivePaidPlan } from '../_shared/repair-entitlements.ts';
 import { canStartRepairBuild, loadRepairPlanUsage, settleRepairBuildForUser } from '../_shared/repair-entitlements.ts';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -16,10 +17,7 @@ Deno.serve(async (req) => {
   const { data: profile, error: profileError } = await db.from('profiles')
     .select('plan, plan_until, credits').eq('id', user.id).maybeSingle();
   if (profileError || !profile) return send({ error: 'Could not load your account plan. Please retry.' }, 500);
-  const candidatePlan = String(profile.plan ?? 'free').toLowerCase();
-  const expiry = profile.plan_until ? Date.parse(profile.plan_until) : null;
-  const planIsActive = !profile.plan_until || (Number.isFinite(expiry) && expiry > Date.now());
-  const plan = planIsActive && (candidatePlan === 'plus' || candidatePlan === 'pro') ? candidatePlan : 'free';
+  const plan = getActivePaidPlan(profile.plan, profile.plan_until);
   const maxMb = plan === 'pro' ? 50 : plan === 'plus' ? 15 : 2;
   if (Number(req.headers.get('content-length') ?? 0) > (maxMb + 1) * 1024 * 1024) return send({ error: 'Your ' + plan.toUpperCase() + ' plan allows uploads up to ' + maxMb + ' MB.' }, 413);
   const key = Deno.env.get('GEMINI_API_KEY');

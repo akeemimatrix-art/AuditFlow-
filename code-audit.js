@@ -648,12 +648,49 @@
         updateMessage("code-message", data.error, "error");
         return;
       }
-      if (data?.status === "running" && data?.job_id) {
-        updateMessage(
-          "code-message",
-          "An identical project scan is already running. AuditFlow is reusing that job instead of starting a duplicate. Check your saved audits in a moment, then retry to open its preview.",
-          "info"
-        );
+      if ((data?.status === "queued" || data?.status === "running") && data?.job_id) {
+        updateMessage("code-message", "Your project is safely uploaded. The background worker is scanning it now; you can leave this page open while the saved preview is prepared.", "info");
+        const startedAt = Date.now();
+        let finished = false;
+        while (!finished && Date.now() - startedAt < 360000) {
+          await new Promise(resolve => window.setTimeout(resolve, 2500));
+          const { data: jobState, error: stateError } = await client
+            .from("audit_jobs")
+            .select("status,preview,unlocked,failure_message")
+            .eq("id", data.job_id)
+            .maybeSingle();
+          if (stateError) {
+            updateMessage("code-message", "Your project is queued. The saved job status could not be refreshed; check Saved Audits shortly.", "info");
+            break;
+          }
+          if (jobState?.status === "preview_ready" || jobState?.status === "complete") {
+            if (jobState.preview && typeof jobState.preview === "object") {
+              renderCodePreview({
+                ...jobState.preview,
+                job_id: data.job_id,
+                unlocked: jobState.unlocked === true,
+                cached: false
+              });
+              updateMessage("code-message", jobState.unlocked
+                ? "Your saved full report is ready. Opening it does not use another credit."
+                : "Background scan complete. Your exact project preview is saved; unlock the full report when ready.", "success");
+              await list(true);
+            } else {
+              updateMessage("code-message", "The background scan completed, but its preview could not be loaded. Check Saved Audits.", "error");
+            }
+            finished = true;
+            break;
+          }
+          if (jobState?.status === "failed") {
+            updateMessage("code-message", jobState.failure_message || "The background scan failed. Upload the project again to retry.", "error");
+            finished = true;
+            break;
+          }
+        }
+        if (!finished && Date.now() - startedAt >= 360000) {
+          updateMessage("code-message", "Your project is still queued or scanning. The job is saved; check Saved Audits shortly instead of uploading the same ZIP again.", "info");
+          await list(true);
+        }
         return;
       }
       if (!data || typeof data.overall !== "number" || !data.scores || !Array.isArray(data.top)) {

@@ -5466,3 +5466,167 @@ body.app-viewport > .bottom-nav a span {
   .repair-project-picker { align-items: stretch; flex-direction: column; }
   .repair-project-picker .btn-secondary { width: 100%; }
 }
+
+
+/* AUDITFLOW LIGHT THEME: white surfaces, blue brand accents. */
+:root {
+  color-scheme:light!important;
+  --ink:#0f172a;--muted:#64748b;--line:#e2e8f0;
+  --purple:#2563eb;--purple-dark:#1d4ed8;--purple-soft:#eff6ff;
+  --surface:#fff;--canvas:#fff;--danger:#dc2626;
+  --accent-yellow:#2563eb;--accent-green:#16a34a;
+  --dashboard-primary:#2563eb;--dashboard-primary-dark:#1d4ed8;
+  --dashboard-bg:#fff;--dashboard-border:#e2e8f0;--dashboard-muted:#64748b;
+  --shadow:0 8px 24px rgba(15,23,42,.06);
+}
+html,body,body.app-viewport,body.marketing-site{color-scheme:light!important;background:#fff!important;color:#0f172a!important}
+body.app-viewport>.app-shell,body.app-viewport>.checkout-shell,body.app-viewport>.templates-shell{background:#fff!important;color:#0f172a!important}
+h1,h2,h3,h4,h5,h6,.dashboard-home .page-header h1,.dashboard-home h3,.templates-studio-page .workflow-panel-heading h2,.templates-studio-page .design-mini-heading h3{color:#0f172a!important}
+p,li,.page-intro p,.page-subtitle,.card-desc,.field-help,.workflow-step-message,.design-mini-heading p,.design-mini-hint{color:#475569}
+a,.text-link,.brand-flow,.brand-ai,.eyebrow,.card-label,.hero-brand,.templates-kicker,.templates-section-kicker,.workflow-eyebrow{color:#2563eb!important}
+a:hover{color:#1d4ed8!important}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid rgba(37,99,235,.35)!important;outline-offset:3px!important}
+
+/* Navigation and brand */
+.topbar,.marketing-header,.bottom-nav,.nav-drawer,.top-more-menu,.site-search-results,.marketing-mobile-panel,.marketing-nav-panel{background:#fff!important;color:#0f172a!important;border-color:#e2e8f0!important;box-shadow:0 12px 32px rgba(15,23,42,.08)!important}
+.topbar-inner,.marketing-header-inner{color:#0f172a!important}
+.brand-name,.marketing-site .brand-name{color:#0f172a!important}
+.brand-flow,.brand-ai,.marketing-site .brand-flow{color:#2563eb!important}
+.drawer-title,.nav-group-toggle,.drawer-links a,.nav-submenu a,.top-more-menu a,.marketing-nav>a,.marketing-nav-group>summary,.marketing-login{color:#334155!important}
+.drawer-links a:hover,.drawer-links a[aria-current=page],.nav-submenu a:hover,.nav-submenu a[aria-current=page],.nav-group-toggle:hover,.top-more-menu a:hover,.marketing-nav>a:hover,.marketing-nav>a[aria-current=page],.marketing-nav-group>summary:hover{background:#eff6ff!important;border-color:#bfdbfe!important;color:#1d4ed8!important}
+.site-search,.site-search:focus-within{border-color:#cbd5e1!important;background:#f8fafc!important}
+.site-search input{background:transparent!important;color:#0f172a!important}
+.site-search input::placeholder{color:#64748b!important}
+.site-search kbd{border-color:#cbd5e1!important;background:#fff!important;color:#475569!important}
+.icon-button{border-color:#cbd5e1!important;background:#fff!important;color:#334155!important}
+.pill{border-color:#bfdbfe!important;background:#eff6ff!important;color:#1d4ed8!important}
+
+/* Buttons */
+.btn-primary,.btn-primary-sm,.btn-primary:hover,.btn-primary-sm:hover,.dashboard-home .btn-primary,.dashboard-home .btn-primary-sm,.templates-studio-page .btn-primary,.checkout-submit,.marketing-portal-link,.marketing-button-yellow,.marketing-site .marketing-portal-link{border-color:#2563eb!important;background:#2563eb!important;color:#fff!important;box-shadow:none!important}
+.btn-primary:hover,.btn-primary-sm:hover,.dashboard-home .btn-primary:hover,.dashboard-home .btn-primary-sm:hover,.templates-studio-page .btn-primary:hover,.checkout-submit:hover,.marketing-portal-link:hover,.marketing-button-yellow:hover{border-color:#1d4ed8!important;background:#1d4ed8!important;color:#fff!important}
+.btn-secondary,.hero-button-secondary,.marketing-button-outline,.workflow-start-blank{border-color:#cbd5e1!important;background:#fff!important;color:#1e293b!important}
+.btn-secondary:hover,.hero-button-secondary:hover,.marketing-button-outline:hover,.workflow-start-blank:hover,.workflow-start-blank.is-selected{border-color:#93c5fd!important;background:#eff6ff!important;color:#1d4ed8!important}
+.btn-danger,.audit-delete-button,.dashboard-home .btn-ghost,.templates-studio-page .btn-danger{border-color:#fecaca!important;background:#fff1f2!important;color:#b91c1c!important}
+.btn-danger:hover,.audit-delete-button:hover,.dashboard-home .btn-ghost:hover,.templates-studio-page .btn-danger:hover{border-color:#fca5a5!important;background:#fee2e2!important;color:#991b1b!important}
+.btn-ghost{border-color:#cbd5e1!important;background:#fff!important;color:#334155!important}
+.btn:disabled,button:disabled,input:disabled,select:disabled{opacity:.55!important;cursor:not-allowed!important}
+
+/* Inputs and labels */
+input,select,textarea,.checkout-fields select,.checkout-fields input,.dashboard-home .select,.templates-studio-page .prompt-inputs input,.templates-studio-page .prompt-inputs select,.templates-studio-page .prompt-inputs textarea,.templates-studio-page .template-admin-fields input,.templates-studio-page .template-admin-fields textarea,.templates-studio-page .design-brief-card input,.templates-studio-page .design-brief-card select,.templates-studio-page .design-brief-card textarea{border-color:#cbd5e1!important;background:#fff!important;color:#0f172a!important;color-scheme:light!important}
+input::placeholder,textarea::placeholder{color:#94a3b8!important;opacity:1}
+input:focus,select:focus,textarea:focus{border-color:#3b82f6!important;box-shadow:0 0 0 3px rgba(37,99,235,.13)!important}
+label,.preference-label,.checkout-total,.checkout-note,.templates-studio-page .prompt-inputs label,.templates-studio-page .template-admin-fields label,.templates-studio-page .design-brief-card label{color:#334155!important}
+
+/* Notices and statuses */
+.notice{border-color:#bfdbfe!important;background:#eff6ff!important;color:#1e40af!important}
+.notice-error{border-color:#fecaca!important;background:#fff1f2!important;color:#b91c1c!important}
+.notice-success{border-color:#bbf7d0!important;background:#f0fdf4!important;color:#166534!important}
+.score-good,.finding-severity-low{background:#f0fdf4!important;color:#166534!important}
+.score-mid,.finding-severity-medium{background:#eff6ff!important;color:#1d4ed8!important}
+.score-low,.finding-severity-high{background:#fff1f2!important;color:#b91c1c!important}
+[role=status].success,.status-success,.text-success{color:#15803d!important}
+[role=alert],.text-danger,.status-error{color:#b91c1c!important}
+
+/* Cards and main surfaces */
+.card,.audit-card,.stat-card,.audit-row,.settings-card,.page-panel,.checkout-section,.checkout-plan,.docs-link-card,.report-roadmap-card,.report-finding-card,.findings-slot .report-picker-card,.dashboard-home .credits-card,.dashboard-home .card,.dashboard-home .stat-card,.empty-state,.empty-box,.dashboard-home .empty-box,.workflow-panel,.design-brief-card,.template-library-card,.admin-template-card,.prompt-studio-card,.prompt-result-panel,.template-image-card,.developer-api-status,.developer-api-key-row,.developer-api-reveal,.api-pass-option{border-color:#e2e8f0!important;background:#fff!important;color:#0f172a!important;box-shadow:0 8px 24px rgba(15,23,42,.045)!important}
+.card-head h2,.card-title h2,.section-title-row h2,.audit-card h2,.report-roadmap-card h4,.report-finding-card h4,.full-report-summary,.report-picker-card h3,.dashboard-home .stat-value,.templates-studio-page .template-library-card h3,.templates-studio-page .prompt-result-panel h3,.templates-studio-page .design-brief-card h3{color:#0f172a!important}
+.icon-box,.icon-circle,.dashboard-home .icon-circle,.dashboard-quick-action .explore-icon,.templates-studio-page .icon-box{border-color:#bfdbfe!important;background:#eff6ff!important;color:#2563eb!important}
+.dashboard-quick-action{border-color:#e2e8f0!important;background:#fff!important;color:#0f172a!important}
+.dashboard-quick-action:hover{border-color:#93c5fd!important;background:#eff6ff!important}
+.quick-action-copy strong,.empty-title,.dashboard-home .empty-title,.audit-url{color:#0f172a!important}
+.empty-state,.empty-box,.dashboard-home .empty-box{background:#f8fafc!important;color:#64748b!important}
+
+/* Upload, repair and reports */
+.zip-upload-dropzone,.code-audit-card .zip-upload-dropzone,.templates-studio-page .zip-upload-dropzone,.code-audit-card .code-zip-input,.repair-project-file-input{border-color:#93c5fd!important;background:#f8fbff!important;color:#334155!important}
+.zip-upload-dropzone:hover,.zip-upload-dropzone.is-dragging,.zip-upload-dropzone:focus-within,.templates-studio-page .zip-upload-dropzone:hover,.templates-studio-page .zip-upload-dropzone:focus-within{border-color:#2563eb!important;background:#eff6ff!important}
+.zip-upload-dropzone strong,.code-audit-card .zip-upload-dropzone strong,.templates-studio-page #code-upload-title{color:#0f172a!important}
+.zip-upload-hint,.zip-upload-plan,.zip-file-name,.templates-studio-page .zip-upload-hint,.templates-studio-page .zip-file-name{color:#64748b!important}
+.zip-upload-icon,.templates-studio-page .zip-upload-icon{border-color:#bfdbfe!important;background:#eff6ff!important;color:#2563eb!important}
+.zip-choose-button,.code-audit-card .zip-choose-button,.templates-studio-page .zip-native-file-label,.code-audit-card .code-zip-input::file-selector-button,.code-audit-card .code-zip-input::-webkit-file-upload-button,.repair-project-file-input::file-selector-button{border-color:#2563eb!important;background:#2563eb!important;color:#fff!important}
+.repair-project-picker{border-color:#dbeafe!important;background:#f8fbff!important}
+.repair-project-picker-copy strong{color:#0f172a!important}
+.repair-project-file-name{color:#64748b!important}
+.repair-project-file-input{border-color:#bfdbfe!important;background:#fff!important;color:#0f172a!important}
+.code-preview-summary,.code-score-item,.full-report-score-item,.full-report-summary,.report-roadmap-card,.report-finding-card,.report-evidence,.code-preview-list li{border-color:#e2e8f0!important;background:#fff!important;color:#334155!important}
+.full-report-summary p,.report-roadmap-card p,.report-finding-card p,.report-finding-why,.report-finding-meta,.report-evidence li,.report-section-heading{color:#334155!important}
+.report-prompt-label,.templates-studio-page .template-category{color:#2563eb!important}
+.report-prompt-code,pre,code,pre code,.templates-studio-page #prompt-output,.templates-studio-page .prompt-included-summary{border-color:#e2e8f0!important;background:#f8fafc!important;color:#1e293b!important}
+table{border-color:#e2e8f0!important;color:#334155!important}
+th{background:#eff6ff!important;color:#1e3a8a!important}
+td{border-color:#e2e8f0!important;color:#334155!important}
+
+/* Dashboard, Explore and Templates Studio */
+.dashboard-hero,.explore-page .explore-hero,.templates-hero,.templates-studio-page .templates-hero{border-color:#dbeafe!important;background:#f8fbff!important;color:#0f172a!important;box-shadow:0 8px 24px rgba(37,99,235,.05)!important}
+.dashboard-hero h1,.templates-hero h1,.explore-hero h1,.workflow-panel-heading h2,.design-mini-heading h3,.templates-section-intro h2{color:#0f172a!important}
+.dashboard-hero p,.templates-hero p,.workflow-panel-heading p,.design-mini-heading p,.workflow-step-message{color:#64748b!important}
+.templates-kicker,.templates-section-kicker,.templates-back,.workflow-history-details summary,.template-admin-details summary,.workflow-eyebrow{color:#2563eb!important}
+.templates-feature-pills span,.design-mini-chip{border-color:#e2e8f0!important;background:#f8fafc!important;color:#475569!important}
+.design-mini-chip span{background:#e2e8f0!important;color:#334155!important}
+.design-mini-chip.is-current{border-color:#60a5fa!important;background:#eff6ff!important;color:#1d4ed8!important;box-shadow:0 0 0 1px rgba(37,99,235,.08)!important}
+.design-mini-chip.is-current span{background:#2563eb!important;color:#fff!important}
+.design-mini-chip.is-complete{border-color:#86efac!important;background:#f0fdf4!important;color:#166534!important}
+.design-mini-chip.is-complete span{background:#dcfce7!important;color:#15803d!important}
+.design-mini-progress-meta p{color:#64748b!important}
+.design-mini-progress-meta span{color:#2563eb!important}
+.design-mini-progress-track{background:#e2e8f0!important}
+.design-mini-progress-track>span{background:linear-gradient(90deg,#60a5fa,#2563eb)!important;box-shadow:0 0 12px rgba(37,99,235,.2)!important}
+.templates-studio-page .design-brief-card,.templates-studio-page .template-library-card,.templates-studio-page .admin-template-card,.templates-studio-page .prompt-studio-card,.templates-studio-page .prompt-result-panel,.templates-studio-page .template-image-card{border-color:#e2e8f0!important;background:#fff!important;color:#0f172a!important}
+.templates-studio-page .template-image-card.is-selected{border-color:#2563eb!important;box-shadow:0 0 0 2px rgba(37,99,235,.15)!important}
+.templates-studio-page .template-image-card-body h3{color:#0f172a!important}
+.templates-studio-page .template-image-card-body p,.templates-studio-page .card-desc,.templates-studio-page .prompt-result-subtitle{color:#64748b!important}
+.templates-studio-page .template-art-top{border-color:#e2e8f0!important}
+.templates-studio-page .template-art-line{background:#bfdbfe!important}
+.templates-studio-page .template-art-line.short,.templates-studio-page .template-art-button,.templates-studio-page .template-art-top i:first-child{background:#2563eb!important}
+.templates-studio-page .template-art-block{background:#dbeafe!important}
+.templates-studio-page .template-supported-formats{color:#64748b!important}
+.templates-studio-page .template-supported-formats strong{color:#334155!important}
+.templates-studio-page .template-supported-formats span{border-color:#dbeafe!important;background:#f8fbff!important;color:#1e40af!important}
+.templates-studio-page #code-submit:disabled,.templates-studio-page #workflow-continue-1:disabled,.templates-studio-page #workflow-use-design:disabled,.templates-studio-page .design-mini-actions .btn:disabled{border-color:#e2e8f0!important;background:#f1f5f9!important;color:#94a3b8!important;opacity:1!important}
+
+/* Authentication and checkout */
+.auth-page{background:#fff!important;color:#0f172a!important}
+.auth-page:before{background:linear-gradient(135deg,#eff6ff,#dbeafe)!important}
+.auth-hero,.auth-hero-copy h2,.auth-card h1,.auth-card label{color:#0f172a!important}
+.auth-hero-copy p,.auth-subtext,.auth-foot{color:#475569!important}
+.auth-card{border-color:#e2e8f0!important;background:#fff!important;color:#0f172a!important;box-shadow:0 12px 32px rgba(15,23,42,.08)!important}
+.auth-card input{border-color:#cbd5e1!important;background:#fff!important;color:#0f172a!important}
+.auth-card .btn-primary{border-color:#2563eb!important;background:#2563eb!important;color:#fff!important}
+.auth-card .btn-secondary{border-color:#cbd5e1!important;background:#fff!important;color:#1e293b!important}
+.checkout-section h2,.checkout-heading h1,.checkout-total strong,.checkout-plan h2{color:#0f172a!important}
+.pack-option{border-color:#cbd5e1!important;background:#fff!important;color:#0f172a!important}
+.pack-option[aria-pressed=true]{border-color:#2563eb!important;background:#eff6ff!important;color:#1d4ed8!important}
+.checkout-total{border-color:#e2e8f0!important}
+
+/* Public homepage and marketing pages */
+.marketing-site{--mk-bg:#fff;--mk-panel:#fff;--mk-line:#e2e8f0;--mk-yellow:#2563eb;--mk-text:#0f172a;--mk-muted:#64748b;background:#fff!important;color:#0f172a!important}
+.marketing-site .marketing-header,.marketing-site .marketing-footer{background:#fff!important}
+.marketing-site .marketing-hero,.marketing-site .marketing-process-section,.marketing-site .marketing-pricing-section,.marketing-site .marketing-final-cta{border-color:#e2e8f0!important;background:#f8fbff!important}
+.marketing-site .marketing-hero h1,.marketing-site .marketing-section-heading h2,.marketing-site .marketing-process-section h2,.marketing-site .marketing-template-panel h2,.marketing-site .marketing-final-cta h2,.marketing-site .marketing-preview-top h2,.marketing-site .marketing-audit-card h3,.marketing-site .marketing-report-grid h3,.marketing-site .marketing-pricing-card h3,.marketing-site .marketing-faq-list summary,.marketing-site .marketing-steps h3,.marketing-site .marketing-footer-main h3{color:#0f172a!important}
+.marketing-site .marketing-hero h1 span,.marketing-site .marketing-section-heading h2 span,.marketing-site .marketing-final-cta h2 span{color:#2563eb!important}
+.marketing-site .marketing-hero-text,.marketing-site .marketing-section-heading>p:last-child,.marketing-site .marketing-audit-card>p,.marketing-site .marketing-steps p,.marketing-site .marketing-template-panel p,.marketing-site .marketing-pricing-card p,.marketing-site .marketing-faq-list details p,.marketing-site .marketing-subpage-heading>p:last-child{color:#475569!important}
+.marketing-site .marketing-report-preview,.marketing-site .marketing-audit-card,.marketing-site .marketing-report-grid,.marketing-site .marketing-report-grid article,.marketing-site .marketing-template-panel,.marketing-site .marketing-pricing-card,.marketing-site .marketing-template-art .template-art-window,.marketing-site .marketing-nav-panel,.marketing-site .marketing-mobile-panel{border-color:#e2e8f0!important;background:#fff!important;color:#0f172a!important;box-shadow:0 8px 24px rgba(15,23,42,.05)!important}
+.marketing-site .marketing-preview-top,.marketing-site .marketing-preview-list,.marketing-site .marketing-preview-list>div,.marketing-site .marketing-proof-strip,.marketing-site .marketing-steps li,.marketing-site .marketing-faq-list,.marketing-site .marketing-faq-list details,.marketing-site .marketing-footer-bottom{border-color:#e2e8f0!important}
+.marketing-site .marketing-preview-summary strong,.marketing-site .marketing-preview-list strong,.marketing-site .marketing-footer-main h3{color:#0f172a!important}
+.marketing-site .marketing-preview-summary p,.marketing-site .marketing-preview-list small,.marketing-site .marketing-preview-caption,.marketing-site .marketing-proof-strip>div,.marketing-site .marketing-report-grid p,.marketing-site .marketing-footer-brand p,.marketing-site .marketing-footer-main>div>a:not(.brand),.marketing-site .marketing-footer-bottom{color:#64748b!important}
+.marketing-site .marketing-card-icon,.marketing-site .marketing-preview-symbol{border-color:#bfdbfe!important;background:#eff6ff!important;color:#2563eb!important}
+.marketing-site .marketing-eyebrow,.marketing-site .marketing-card-kicker,.marketing-site .marketing-audit-card>a,.marketing-site .marketing-text-link,.marketing-site .marketing-report-grid article>span,.marketing-site .marketing-pricing-card>div>span,.marketing-site .marketing-steps li>b,.marketing-site .marketing-faq-list summary:after{color:#2563eb!important}
+.marketing-site .marketing-preview-list b,.marketing-site .preview-index{color:#1d4ed8!important}
+.marketing-site .marketing-preview-status{border-color:#bbf7d0!important;background:#f0fdf4!important;color:#166534!important}
+.marketing-site .marketing-preview-status i{background:#16a34a!important}
+.marketing-site .marketing-button-outline{border-color:#cbd5e1!important;background:#fff!important;color:#1e293b!important}
+.marketing-site .marketing-button-outline:hover{border-color:#93c5fd!important;background:#eff6ff!important;color:#1d4ed8!important}
+.marketing-site .marketing-mobile-menu>summary{border-color:#cbd5e1!important;background:#fff!important}
+.marketing-site .marketing-mobile-menu>summary span{background:#334155!important}
+.marketing-site .marketing-template-art .template-art-line{background:#bfdbfe!important}
+.marketing-site .marketing-template-art .template-art-line.short,.marketing-site .marketing-template-art .template-art-top i:first-child,.marketing-site .marketing-template-art .template-art-button{background:#2563eb!important}
+.marketing-site .marketing-template-art .template-art-block{background:#dbeafe!important}
+
+/* Toggles and developer tools */
+.preference-row{border-color:#e2e8f0!important}
+.switch span{background:#cbd5e1!important}
+.switch input:checked+span{background:#2563eb!important}
+.switch input:checked+span:before{background:#fff!important}
+.developer-api-status,.developer-api-key-row,.developer-api-reveal,.developer-api-purchase-links a,.api-pass-option{border-color:#dbeafe!important;background:#f8fbff!important;color:#334155!important}
+.developer-api-key-row code,.developer-api-docs code{color:#2563eb!important}
+.danger-card{border-color:#fecaca!important}
+.danger-card h2{color:#b91c1c!important}

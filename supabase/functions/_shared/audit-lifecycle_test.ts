@@ -1,0 +1,43 @@
+import {
+  buildAuditPreview,
+  classifyUnlockJob
+} from "./audit-lifecycle.ts";
+
+Deno.test("website preview exposes at most three finding teasers and retains the full count",()=>{
+  const findings=Array.from({length:9},(_,index)=>({
+    title:"Finding "+(index+1),
+    value:"Evidence "+(index+1),
+    description:"Private full detail "+(index+1)
+  }));
+  const preview=buildAuditPreview("https://example.com/",{
+    Performance:80,SEO:90,Accessibility:70,"Best Practices":60
+  },findings);
+  if(preview.top.length!==3||preview.total!==9)throw new Error("Preview limits or total count are incorrect.");
+  if(preview.top[0].title!=="Finding 1"||preview.top[2].title!=="Finding 3")throw new Error("Preview teasers are not the first three findings.");
+  if(Object.keys(preview).includes("findings"))throw new Error("Full findings leaked into the preview payload.");
+  if(JSON.stringify(preview).includes("Private full detail"))throw new Error("Private full finding details leaked into the preview.");
+  if(preview.overall!==75)throw new Error("Overall preview score was calculated incorrectly.");
+});
+
+Deno.test("preview score handles empty and invalid score collections",()=>{
+  const empty=buildAuditPreview("https://example.com/",{},[]);
+  if(empty.overall!==0||empty.total!==0||empty.top.length!==0)throw new Error("Empty preview did not fail safely.");
+  const valid=buildAuditPreview("https://example.com/",{A:100,B:Number.NaN},[]);
+  if(valid.overall!==100)throw new Error("Non-finite score values affected the average.");
+});
+
+Deno.test("only the owner of an unlocked audit may reuse its saved report",()=>{
+  const job={user_id:"owner-1",unlocked:true,status:"complete"};
+  if(classifyUnlockJob(job,"owner-1")!=="reuse_saved_report")throw new Error("Owner could not reuse the saved report.");
+  if(classifyUnlockJob(job,"other-user")!=="not_found")throw new Error("Another user could access the saved report.");
+  if(classifyUnlockJob(null,"owner-1")!=="not_found")throw new Error("Missing audit was not rejected.");
+});
+
+Deno.test("only a ready and not-yet-unlocked audit can reserve an unlock",()=>{
+  const ready={user_id:"owner-1",unlocked:false,status:"preview_ready"};
+  if(classifyUnlockJob(ready,"owner-1")!=="reserve_and_build")throw new Error("Ready preview could not be unlocked.");
+  for(const status of ["running","queued","failed","complete","unlocking"]){
+    if(classifyUnlockJob({...ready,status},"owner-1")!=="not_ready")throw new Error("Non-ready audit was eligible: "+status);
+  }
+  if(classifyUnlockJob({...ready,user_id:"other-user"},"owner-1")!=="not_found")throw new Error("Foreign audit was eligible.");
+});

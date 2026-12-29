@@ -114,3 +114,19 @@ export async function settleRepairBuildForUser(
     }
   });
 }
+
+
+export type ActivePaidPlan = "plus" | "pro" | "free";
+
+export function getActivePaidPlan(
+  planValue: unknown,
+  planUntil: unknown,
+  now = Date.now()
+): ActivePaidPlan {
+  const plan = String(planValue ?? "").toLowerCase();
+  if (plan !== "plus" && plan !== "pro") return "free";
+  if (typeof planUntil !== "string" || !planUntil.trim()) return "free";
+  const expiry = Date.parse(planUntil);
+  if (!Number.isFinite(expiry) || expiry <= now) return "free";
+  return plan;
+}

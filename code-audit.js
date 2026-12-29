@@ -58,18 +58,18 @@
         <p class="preview-body">This is how text looks.</p>
         <span class="preview-button" data-template-preview-button>Button</span>
       </div>
-      <button class="btn btn-primary btn-block" id="repair" type="button" disabled>Restyle &amp; download ZIP · 1 credit</button>
+      <button class="btn btn-primary btn-block" id="repair" type="button" disabled>Restyle &amp; download ZIP · included build or 1 credit</button>
       <p id="repair-message" class="notice" role="status" aria-live="polite"></p>
     </section>
     <section class="card audit-card ai-credit-tools-card" id="ai-credit-tools" aria-labelledby="ai-credit-tools-title">
       <div class="card-head">
         <span class="icon-box" aria-hidden="true">AI</span>
         <div class="card-heading-copy">
-          <span class="card-label">PAID AI TOOLS · 1 CREDIT EACH</span>
+          <span class="card-label">AUTO-FIX BUILDS · INCLUDED ALLOWANCE + CREDITS</span>
           <h2 id="ai-credit-tools-title">AI-powered services</h2>
         </div>
       </div>
-      <p class="card-desc">These tools send your selected project ZIP for AI analysis. Each successful action costs 1 credit. If no eligible issue is found or the service fails, you are not charged.</p>
+      <p class="card-desc">Plus includes 3 successful auto-fix ZIP builds per calendar month; Pro includes 15. After the included allowance, each successful auto-fix ZIP build uses 1 prepaid credit. Free has no included monthly builds but can use prepaid credits. Security Fix Suggestions remain a separate 1-credit advice service. Failed or unsupported repairs are not charged.</p><p id="repair-plan-usage" class="key-note">Loading your monthly repair allowance…</p>
       <div class="ai-credit-tool-list">
         <div id="ai-accessibility-tool-slot"></div>
         <div id="ai-security-tool-slot"></div>
@@ -164,6 +164,35 @@
     const planNote = $("code-upload-plan");
     if (planNote) planNote.textContent = `${activePlan.toUpperCase()} plan · Up to ${uploadLimitMb} MB`;
   };
+
+  async function refreshRepairPlanUsage() {
+    const note = $("repair-plan-usage");
+    if (!note || !client?.rpc) return;
+    try {
+      const { data: userResult } = await client.auth.getUser();
+      if (!userResult?.user) {
+        note.textContent = "Sign in to view your monthly auto-fix allowance. Prepaid credits remain available.";
+        return;
+      }
+      const { data, error } = await client.rpc("get_my_repair_plan_usage");
+      if (error || !data) {
+        note.textContent = "Your repair allowance is checked securely when a repair is submitted.";
+        return;
+      }
+      const plan = String(data.plan || "free").toUpperCase();
+      const quota = Math.max(0, Number(data.quota || 0));
+      const remaining = Math.max(0, Number(data.remaining || 0));
+      if (data.active && quota > 0) {
+        note.textContent = plan + " plan · " + remaining + " of " + quota +
+          " included auto-fix ZIP builds remaining this month. After that, each successful build uses 1 prepaid credit.";
+      } else {
+        note.textContent = "No included monthly auto-fix ZIP builds on the Free plan. You can still use prepaid credits; each successful build uses 1 credit.";
+      }
+    } catch (error) {
+      console.warn("Could not refresh repair allowance:", error);
+      note.textContent = "Your repair allowance is checked securely when a repair is submitted.";
+    }
+  }
   const updateUploadDisplay = (file = zipInput.files?.[0]) => {
     const zone = $("code-upload-dropzone");
     const title = $("code-upload-title");
@@ -187,6 +216,7 @@
       uploadLimitMb = 2;
       updateUploadLabel();
       refreshRepairProjectPicker();
+      refreshRepairPlanUsage();
       return;
     }
     const { data: userResult } = await client.auth.getUser();
@@ -204,6 +234,7 @@
     uploadLimitMb = plan === "pro" ? 50 : plan === "plus" ? 15 : 2;
     updateUploadLabel();
     refreshRepairProjectPicker();
+    refreshRepairPlanUsage();
   }
   const validateFile = file => {
     if (!file) return { ok: false, message: "Choose a ZIP or one source file first." };
@@ -670,9 +701,9 @@
   if (templatesStudioPage && $("repair") && !$("ai-repair")) {
     $("ai-accessibility-tool-slot")?.insertAdjacentHTML("beforeend",
       '<section class="ai-credit-tool" aria-labelledby="ai-repair-title">' +
-        '<div class="ai-credit-tool-heading"><div><span class="studio-cost-pill studio-cost-pill-paid">PAID AI · 1 CREDIT</span><h3 id="ai-repair-title">Accessibility repair</h3></div></div>' +
+        '<div class="ai-credit-tool-heading"><div><span class="studio-cost-pill studio-cost-pill-paid">MONTHLY ALLOWANCE OR CREDIT</span><h3 id="ai-repair-title">Accessibility repair</h3></div></div>' +
         '<p>Adds missing image descriptions, page titles, language tags and form labels to eligible HTML pages. The AI cannot see image pixels, so review image descriptions in the changelog.</p>' +
-        '<button class="btn btn-primary btn-block" id="ai-repair" type="button" disabled>Run AI accessibility repair · 1 credit</button>' +
+        '<button class="btn btn-primary btn-block" id="ai-repair" type="button" disabled>Run AI accessibility repair · included build or 1 credit</button>' +
         '<p id="ai-repair-message" class="notice" role="status" aria-live="polite"></p>' +
       '</section>');
     $("ai-repair")?.addEventListener("click", async () => {
@@ -684,7 +715,7 @@
       if (file.size > uploadLimitMb * 1024 * 1024) return say("Your " + activePlan.toUpperCase() + " plan allows uploads up to " + uploadLimitMb + " MB.", "error");
       const validation = validateFile(file);
       if (!validation.ok) return say(validation.message, "error");
-      if (!window.confirm("Use 1 credit for AI accessibility repair? The AI cannot see image pixels. Review the change log before using the ZIP.")) return;
+      if (!window.confirm("Use one included Plus/Pro auto-fix build if available; otherwise use 1 prepaid credit? The AI cannot see image pixels. Review the changelog before using the ZIP.")) return;
 
       const body = new FormData();
       body.append("file", file, file.name);
@@ -794,9 +825,9 @@
   if (templatesStudioPage && $("ai-credit-tools") && !$("ai-code-repair")) {
     $("ai-credit-tools").querySelector(".ai-credit-tool-list")?.insertAdjacentHTML("beforeend",
       '<section class="ai-credit-tool" aria-labelledby="ai-code-repair-title">' +
-        '<div class="ai-credit-tool-heading"><div><span class="studio-cost-pill studio-cost-pill-paid">PAID AI · 1 CREDIT</span><h3 id="ai-code-repair-title">AI code repair</h3></div></div>' +
+        '<div class="ai-credit-tool-heading"><div><span class="studio-cost-pill studio-cost-pill-paid">MONTHLY ALLOWANCE OR CREDIT</span><h3 id="ai-code-repair-title">AI code repair</h3></div></div>' +
         '<p>Finds a small set of supported JavaScript and TypeScript security risks, proposes exact code patches, then checks each change against the original source, syntax and a security re-scan. It does not run your code.</p>' +
-        '<button class="btn btn-primary btn-block" id="ai-code-repair" type="button" disabled>Repair supported code issues · 1 credit</button>' +
+        '<button class="btn btn-primary btn-block" id="ai-code-repair" type="button" disabled>Repair supported code issues · included build or 1 credit</button>' +
         '<p id="ai-code-repair-message" class="notice" role="status" aria-live="polite"></p>' +
       '</section>');
     let pendingCodeRepairRequestId = null;
@@ -809,7 +840,7 @@
       const validation = validateFile(file);
       if (!validation.ok) return say(validation.message, "error");
       if (!validation.zip) return say("AI code repair accepts ZIP archives only.", "error");
-      if (!window.confirm("Use 1 credit for AI code repair? Only exact patches linked to supported security findings can be applied. The service checks syntax and re-scans the result but does not execute your project. Review the changelog and run your own tests before publishing.")) return;
+      if (!window.confirm("Use one included Plus/Pro auto-fix build if available; otherwise use 1 prepaid credit? Only exact patches linked to supported security findings can be applied. The service checks syntax and re-scans the result but does not execute your project. Review the changelog and run your own tests before publishing.")) return;
 
       if (!pendingCodeRepairRequestId) pendingCodeRepairRequestId = crypto.randomUUID();
       const body = new FormData();
@@ -884,7 +915,7 @@
     body.append("look", $("look").value);
     button.disabled = true;
     button.textContent = "Preparing fixed ZIP…";
-    updateMessage("repair-message", "Fixing your HTML and CSS files. One credit is charged only after the ZIP has been built.");
+    updateMessage("repair-message", "Fixing your HTML and CSS. Your included monthly auto-fix build is used first when available; otherwise 1 prepaid credit is used after the ZIP is built.");
     try {
       const { data, error } = await client.functions.invoke("repair-zip", { body });
       if (error) {

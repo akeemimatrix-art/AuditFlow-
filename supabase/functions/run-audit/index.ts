@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { classifyPageSpeedFailure, classifyPageSpeedTransportFailure, safeFailureDiagnostics } from './diagnostics.ts';
 import { buildAuditPreview } from '../_shared/audit-lifecycle.ts';
+import { readTextBodyLimited, validatePublicHttpUrl } from './url-security.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -87,12 +88,11 @@ Deno.serve(async (req) => {
     if (!rawUrl) return send({ error: 'Enter a full website address.' }, 400);
     let url: URL;
     try { url = new URL(rawUrl); } catch { return send({ error: 'Enter a full website address, including https://.' }, 400); }
-    const host = url.hostname.toLowerCase();
-    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password ||
-        !host.includes('.') || /^[\d.]+$/.test(host) || host.startsWith('[') ||
-        /\.(local|internal|localhost)$/.test(host) || url.href.length > 500) {
-      return send({ error: 'Enter a public website address.' }, 400);
-    }
+    if (url.href.length > 500) return send({ error: 'Enter a public website address.' }, 400);
+
+    stage = 'URL security validation';
+    const urlSafety = await validatePublicHttpUrl(url.href);
+    if (!urlSafety.ok) return send({ error: urlSafety.message, code: urlSafety.code }, 400);
 
     stage = 'PageSpeed configuration';
     apiKey = (Deno.env.get('PAGESPEED_API_KEY') ?? '').trim().replace(/^["']|["']$/g, '');
@@ -150,7 +150,13 @@ Deno.serve(async (req) => {
       await sleep(900);
     }
     if (!response) throw new Error('PageSpeed did not return a response.');
-    const responseText = await response.text();
+    let responseText = '';
+    try {
+      responseText = await readTextBodyLimited(response, 5_000_000);
+    } catch (bodyError) {
+      console.error('PageSpeed response exceeded the safe read limit or was invalid UTF-8.');
+      return await fail('Google PageSpeed returned a response that was too large or could not be read safely.', 502, 'PAGESPEED_RESPONSE_TOO_LARGE');
+    }
     if (!response.ok) {
       const classified = classifyPageSpeedFailure(response.status, responseText);
       console.error('PageSpeed API rejected website audit:', JSON.stringify({
@@ -167,6 +173,15 @@ Deno.serve(async (req) => {
     if (!lighthouse?.categories || !lighthouse?.audits) {
       console.error('PageSpeed returned no Lighthouse result.');
       return await fail('The PageSpeed service returned an incomplete audit. Please retry.', 502, 'PAGESPEED_INCOMPLETE_RESPONSE');
+    }
+
+    stage = 'validate PageSpeed final URL';
+    const finalUrlValue = typeof lighthouse.finalUrl === 'string' && lighthouse.finalUrl
+      ? lighthouse.finalUrl
+      : url.href;
+    const finalUrlSafety = await validatePublicHttpUrl(finalUrlValue);
+    if (!finalUrlSafety.ok) {
+      return await fail('PageSpeed followed a redirect to a URL that is not publicly reachable. The report was not created.', 502, 'PAGESPEED_REDIRECT_TARGET_REJECTED');
     }
 
     stage = 'build audit preview';

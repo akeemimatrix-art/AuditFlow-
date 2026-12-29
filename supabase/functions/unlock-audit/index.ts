@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { classifyUnlockJob } from '../_shared/audit-lifecycle.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -123,18 +124,21 @@ Deno.serve(async (req) => {
   if (!jobId) return send({ error: 'Choose an audit before unlocking its report.' }, 400);
 
   const { data: job, error: jobError } = await db.from('audit_jobs')
-    .select('id,url,unlocked,preview,status').eq('id', jobId).eq('user_id', user.id).maybeSingle();
+    .select('id,url,user_id,unlocked,preview,status').eq('id', jobId).eq('user_id', user.id).maybeSingle();
   if (jobError) {
     console.error('unlock-audit job lookup failed:', jobError.message);
     return send({ error: 'Could not load this audit. Please retry.' }, 500);
   }
-  if (!job) return send({ error: 'Audit not found.' }, 404);
-  if (job.unlocked) {
+  const unlockDecision = classifyUnlockJob(job, user.id);
+  if (unlockDecision === 'not_found') return send({ error: 'Audit not found.' }, 404);
+  if (unlockDecision === 'reuse_saved_report') {
     const { data, error } = await db.from('audit_reports').select('report').eq('job_id', job.id).single();
     if (error) return send({ error: 'The saved report could not be loaded. Please contact support.' }, 500);
     return data?.report ? send(data.report) : send({ error: 'The saved report is empty. Please contact support.' }, 500);
   }
-  if (job.status !== 'preview_ready') return send({ error: 'This audit is not ready for a full report yet. Run it again and retry.' }, 409);
+  if (unlockDecision !== 'reserve_and_build') {
+    return send({ error: 'This audit is not ready for a full report yet. Run it again and retry.' }, 409);
+  }
 
   const reserved = await db.rpc('reserve_credit', { p_user: user.id, p_job: job.id });
   if (reserved.error) {

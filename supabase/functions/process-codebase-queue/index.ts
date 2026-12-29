@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { scanCodebaseBytes } from "../audit-code/codebase-scanner.ts";
-import { timingSafeEqual } from "./worker-policy.ts";
+import { shouldCleanupCodebaseObject, timingSafeEqual } from "./worker-policy.ts";
 
 const send = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -41,12 +41,15 @@ Deno.serve(async (req) => {
 
   let uploadsFailed = 0;
   for (const item of staleUploads || []) {
+    let objectRemoved = !item.object_path;
     if (item.object_path) {
       const { error: removeError } = await db.storage.from("codebase-inputs").remove([item.object_path]);
+      objectRemoved = !removeError;
       if (removeError) console.error("Could not remove stale codebase input:", removeError.message);
     }
     await db.from("codebase_scan_queue").update({
       status: "failed",
+      object_path: objectRemoved ? null : item.object_path,
       last_error: "The upload did not finish before the background queue timeout.",
       processed_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
@@ -61,25 +64,26 @@ Deno.serve(async (req) => {
     uploadsFailed++;
   }
 
-  // Completed input files are deleted after scanning. Retry deletion if a prior
-  // storage request failed, without changing the already-saved report.
+  // Completed and permanently failed inputs are deleted after a short retention
+  // window. Retryable queued/processing uploads are never selected for cleanup.
   const cleanupBefore = new Date(Date.now() - 2 * 60 * 1000).toISOString();
-  const { data: completedInputs, error: cleanupQueryError } = await db.from("codebase_scan_queue")
-    .select("job_id,object_path")
-    .eq("status", "complete")
+  const { data: terminalInputs, error: cleanupQueryError } = await db.from("codebase_scan_queue")
+    .select("job_id,object_path,status,processed_at")
+    .in("status", ["complete", "failed"])
     .not("object_path", "is", null)
     .lt("processed_at", cleanupBefore)
     .limit(25);
   if (cleanupQueryError) {
-    console.error("Could not inspect completed codebase inputs:", cleanupQueryError.message);
+    console.error("Could not inspect terminal codebase inputs:", cleanupQueryError.message);
   } else {
-    for (const item of completedInputs || []) {
+    for (const item of terminalInputs || []) {
+      if (!shouldCleanupCodebaseObject(item.status, item.object_path, item.processed_at)) continue;
       const { error: removeError } = await db.storage.from("codebase-inputs").remove([item.object_path]);
       if (!removeError) {
         await db.from("codebase_scan_queue").update({ object_path: null, updated_at: new Date().toISOString() })
-          .eq("job_id", item.job_id).eq("status", "complete");
+          .eq("job_id", item.job_id).eq("status", item.status).eq("object_path", item.object_path);
       } else {
-        console.error("Could not clean completed codebase input:", removeError.message);
+        console.error("Could not clean terminal codebase input:", removeError.message);
       }
     }
   }
@@ -158,6 +162,16 @@ Deno.serve(async (req) => {
     if (failureError) {
       console.error("Could not record codebase worker failure:", failureError.message);
       return send({ error: "The scan failed and its retry state could not be saved." }, 500);
+    }
+
+    if (failure?.status === "failed" && job.object_path) {
+      const { error: removeError } = await db.storage.from("codebase-inputs").remove([job.object_path]);
+      if (!removeError) {
+        await db.from("codebase_scan_queue").update({ object_path: null, updated_at: new Date().toISOString() })
+          .eq("job_id", job.job_id).eq("status", "failed").eq("object_path", job.object_path);
+      } else {
+        console.error("Terminally failed codebase input remains queued for cleanup:", removeError.message);
+      }
     }
 
     return send({

@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { classifyPageSpeedFailure, classifyPageSpeedTransportFailure, safeFailureDiagnostics } from './diagnostics.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -19,18 +20,26 @@ Deno.serve(async (req) => {
   let apiKey = '';
   let stage = 'initialization';
 
-  const fail = async (message: string, status = 500) => {
+  const fail = async (message: string, status = 500, failureCode?: string) => {
+    const diagnostic = safeFailureDiagnostics(stage, message, apiKey);
+    const code = String(failureCode || diagnostic.code).slice(0, 80);
     if (db && jobId) {
       try {
         const { error } = await db.from('audit_jobs')
-          .update({ status: 'failed', status_at: new Date().toISOString() })
+          .update({
+            status: 'failed',
+            status_at: new Date().toISOString(),
+            failure_stage: diagnostic.stage,
+            failure_code: code,
+            failure_message: diagnostic.message
+          })
           .eq('id', jobId);
-        if (error) console.error('Could not mark website audit failed:', error.message);
+        if (error) console.error('Could not persist website audit diagnostics:', error.message);
       } catch (updateError) {
-        console.error('Could not mark website audit failed:', String(updateError));
+        console.error('Could not persist website audit diagnostics:', String(updateError));
       }
     }
-    return send({ error }, status);
+    return send({ error: diagnostic.message, code }, status);
   };
 
   try {
@@ -109,7 +118,7 @@ Deno.serve(async (req) => {
       .select('id').single();
     if (insertError || !job?.id) {
       console.error('run-audit job insert failed:', insertError?.message ?? 'No job ID returned');
-      return send({ error: 'Could not start the audit. Please retry.' }, 500);
+      return send({ error: 'Could not start the audit. Please retry.', code: 'AUDIT_JOB_INSERT_FAILED' }, 500);
     }
     jobId = job.id;
 
@@ -120,8 +129,8 @@ Deno.serve(async (req) => {
       if (result.error) throw result.error;
       return result.count ?? 0;
     };
-    if (await count('user_id', user.id) > 3) return await fail('You have used your 3 free previews for today.', 429);
-    if (await count('ip_hash', ipHash) > 15) return await fail('Too many previews from this network today.', 429);
+    if (await count('user_id', user.id) > 3) return await fail('You have used your 3 free previews for today.', 429, 'USER_DAILY_PREVIEW_LIMIT');
+    if (await count('ip_hash', ipHash) > 15) return await fail('Too many previews from this network today.', 429, 'NETWORK_DAILY_PREVIEW_LIMIT');
 
     stage = 'PageSpeed request';
     const api = new URL('https://www.googleapis.com/pagespeedonline/v5/runPagespeed');
@@ -142,14 +151,13 @@ Deno.serve(async (req) => {
     if (!response) throw new Error('PageSpeed did not return a response.');
     const responseText = await response.text();
     if (!response.ok) {
-      console.error('PageSpeed API error:', response.status, responseText.replaceAll(apiKey, '[redacted]').slice(0, 900));
-      const why = /API_KEY_INVALID|API key not valid/i.test(responseText) ? 'The PageSpeed API key is not valid.'
-        : /SERVICE_DISABLED|has not been used|is disabled/i.test(responseText) ? 'The PageSpeed Insights API is not enabled for the configured Google project.'
-        : /API_KEY_(HTTP_REFERRER|IP_ADDRESS|SERVICE)_BLOCKED|are blocked/i.test(responseText) ? 'The PageSpeed API key restrictions block server requests.'
-        : response.status === 429 ? 'The PageSpeed service is rate-limiting requests. Please try again shortly.'
-        : response.status >= 500 ? 'The PageSpeed service is temporarily unavailable. Please try again shortly.'
-        : 'Google could not analyse that site. Check that its address opens publicly in a browser.';
-      return await fail(why + ' (code ' + response.status + ')', 502);
+      const classified = classifyPageSpeedFailure(response.status, responseText);
+      console.error('PageSpeed API rejected website audit:', JSON.stringify({
+        status: response.status,
+        code: classified.code,
+        message: classified.message
+      }));
+      return await fail(classified.message + ' (code ' + response.status + ')', 502, classified.code);
     }
 
     stage = 'parse PageSpeed response';
@@ -157,7 +165,7 @@ Deno.serve(async (req) => {
     const lighthouse = payload?.lighthouseResult;
     if (!lighthouse?.categories || !lighthouse?.audits) {
       console.error('PageSpeed returned no Lighthouse result.');
-      return await fail('The PageSpeed service returned an incomplete audit. Please retry.', 502);
+      return await fail('The PageSpeed service returned an incomplete audit. Please retry.', 502, 'PAGESPEED_INCOMPLETE_RESPONSE');
     }
 
     stage = 'build audit preview';
@@ -176,7 +184,7 @@ Deno.serve(async (req) => {
         details: a.details ?? null
       }));
     const values = Object.values(scores);
-    if (!values.length) return await fail('The website audit did not return category scores. Please retry.', 502);
+    if (!values.length) return await fail('The website audit did not return category scores. Please retry.', 502, 'PAGESPEED_NO_CATEGORY_SCORES');
     const preview = {
       url: url.href,
       overall: Math.round(values.reduce((sum, score) => sum + score, 0) / values.length),
@@ -191,14 +199,26 @@ Deno.serve(async (req) => {
 
     stage = 'save audit preview';
     const updateResult = await db.from('audit_jobs')
-      .update({ status: 'preview_ready', preview, status_at: new Date().toISOString() })
+      .update({ status: 'preview_ready', preview, status_at: new Date().toISOString(), failure_stage: null, failure_code: null, failure_message: null })
       .eq('id', jobId);
     if (updateResult.error) throw updateResult.error;
 
     return send({ ...preview, job_id: jobId });
   } catch (error) {
-    const message = String(error instanceof Error ? error.message : error).replaceAll(apiKey, '[redacted]');
-    console.error('run-audit failed at "' + stage + '":', message);
-    return await fail('The website audit failed during ' + stage + '. Your audit was not charged. Please try again.', 502);
+    const diagnostic = stage === 'PageSpeed request'
+      ? classifyPageSpeedTransportFailure(error)
+      : null;
+    const safe = safeFailureDiagnostics(stage, String(error instanceof Error ? error.message : error), apiKey);
+    console.error('run-audit failed:', JSON.stringify({
+      jobId,
+      stage: safe.stage,
+      code: diagnostic?.code || safe.code,
+      message: safe.message
+    }));
+    return await fail(
+      diagnostic?.message || ('The website audit failed during ' + stage + '. No credit was charged. Please try again.'),
+      502,
+      diagnostic?.code || 'AUDIT_INTERNAL_ERROR'
+    );
   }
 });

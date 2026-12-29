@@ -126,8 +126,37 @@ Deno.serve(async (req) => {
 
     if (existingOutput) {
       const expired = Date.parse(existingOutput.expires_at) <= Date.now();
-      const charged = await existingChargeForRequest();
-      if (!expired && charged) {
+      if (!expired) {
+        // A pending file may have been stored just before a request/response
+        // interruption. Resume the idempotent credit reservation instead of
+        // deleting and rebuilding the already validated ZIP.
+        let charged = await existingChargeForRequest();
+        if (!charged) {
+          const { data: chargeResult, error: chargeError } = await db.rpc("charge_repair", {
+            p_user: user.id,
+            p_ref: ref
+          });
+          charged = Boolean(chargeResult);
+          if (chargeError || !charged) {
+            try {
+              charged = await existingChargeForRequest();
+            } catch (lookupError) {
+              console.error("Could not reconcile pending repair credit:", lookupError instanceof Error ? lookupError.message : "lookup failed");
+              return send({ error: "We could not confirm credit settlement. Retry the same repair request shortly." }, 503);
+            }
+          }
+        }
+
+        if (!charged) {
+          const { error: removeError } = await db.storage.from("repair-outputs").remove([existingOutput.object_path]);
+          if (removeError) {
+            await db.from("repair_outputs").update({ expires_at: new Date().toISOString() }).eq("id", existingOutput.id);
+          } else {
+            await db.from("repair_outputs").delete().eq("id", existingOutput.id);
+          }
+          return send({ error: "You need 1 available credit for AI code repair. No credit was charged." }, 402);
+        }
+
         if (existingOutput.status !== "ready") {
           const { error } = await db.from("repair_outputs").update({ status: "ready" }).eq("id", existingOutput.id);
           if (error) return send({ error: "Your repaired ZIP is being finalized. Retry shortly." }, 503);
@@ -135,22 +164,18 @@ Deno.serve(async (req) => {
         return await signExistingOutput(existingOutput);
       }
 
-      // A pending record without a credit reservation is safe to discard and retry.
-      if (existingOutput.object_path) {
-        const { error } = await db.storage.from("repair-outputs").remove([existingOutput.object_path]);
-        if (error) {
-          console.error("Could not clear stale repair output:", error.message);
-          return send({ error: "A previous repair is still being cleaned up. Retry shortly." }, 503);
-        }
-      }
+      // Expired charged outputs are never regenerated under the same idempotency
+      // key, because that could turn a retry into a free second repair.
+      const charged = await existingChargeForRequest();
+      if (charged) return send({ error: "The previous download expired. Start a new repair request to generate a fresh download." }, 410);
+
+      const { error: removeError } = await db.storage.from("repair-outputs").remove([existingOutput.object_path]);
+      if (removeError) return send({ error: "A previous expired repair is still being cleaned up. Retry shortly." }, 503);
       const { error: deleteRecordError } = await db.from("repair_outputs").delete().eq("id", existingOutput.id);
       if (deleteRecordError) return send({ error: "A previous repair record could not be cleared. Retry shortly." }, 503);
-      if (charged) {
-        return send({ error: "The previous download expired. Start a new repair request to generate a fresh download." }, 410);
-      }
     } else {
-      // Cleanup may already have removed an expired object while its credit ledger
-      // reservation remains. Do not reuse that old idempotency key for free work.
+      // Cleanup may already have removed an expired object and row while the
+      // ledger reservation remains. Never reuse an already charged idempotency key.
       const charged = await existingChargeForRequest();
       if (charged) return send({ error: "The previous download expired. Start a new repair request to generate a fresh download." }, 410);
     }

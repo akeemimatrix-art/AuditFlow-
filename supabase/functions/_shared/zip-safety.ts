@@ -48,3 +48,21 @@ export function isIgnoredZipPath(path:string):boolean {
 export function isSupportedScriptPath(path:string):boolean {
   return /\.(?:js|jsx|ts|tsx|mjs|cjs)$/i.test(path)&&!(/\.min\.js$/i.test(path));
 }
+
+
+export function uniqueArchivePath(existingPaths: Iterable<string>, preferred: string): string {
+  const existing = new Set(existingPaths);
+  if (!existing.has(preferred)) return preferred;
+  const slash = preferred.lastIndexOf("/");
+  const folder = preferred.slice(0, slash + 1);
+  const name = preferred.slice(slash + 1);
+  const dot = name.lastIndexOf(".");
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const extension = dot > 0 ? name.slice(dot) : "";
+  let index = 2;
+  let candidate = "";
+  do {
+    candidate = folder + stem + "_" + index++ + extension;
+  } while (existing.has(candidate));
+  return candidate;
+}

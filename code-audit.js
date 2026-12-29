@@ -117,11 +117,13 @@
     const choose = $("repair-choose-project-zip");
     const restyle = $("repair");
     const aiRepair = $("ai-repair");
+    const suggest = $("suggest");
     if (!file) {
       if (status) status.textContent = "No ZIP selected yet. Choose one here or in the Project step.";
       if (choose) choose.textContent = "Choose project ZIP";
       if (restyle) restyle.disabled = true;
       if (aiRepair) aiRepair.disabled = true;
+      if (suggest) suggest.disabled = true;
       return;
     }
 
@@ -129,11 +131,12 @@
     const sizeMb = (file.size / 1048576).toFixed(2);
     let label = file.name + " · " + sizeMb + " MB";
     if (!zip) label += " · A ZIP is required for repair.";
-    else if (file.size > 10 * 1024 * 1024) label += " · AI repair limit: 10 MB.";
+    else if (file.size > 10 * 1024 * 1024) label += " · AI tools limit: 10 MB.";
     if (status) status.textContent = label;
     if (choose) choose.textContent = "Change project ZIP";
     if (restyle) restyle.disabled = !zip;
     if (aiRepair) aiRepair.disabled = !zip || file.size > 10 * 1024 * 1024;
+    if (suggest) suggest.disabled = !zip || file.size > 10 * 1024 * 1024;
   };
   const updateUploadLabel = () => {
     const planNote = $("code-upload-plan");
@@ -621,39 +624,35 @@
   paintLook();
 
 
-  // AI repair: adds cautious, AI-written alt text to eligible HTML images.
-  // The model cannot see the images; customers must review the generated changelog.
+  // AI repair: fill missing accessible text in eligible HTML pages.
+  // This uses AI for suggestions but inserts only the missing text types supported by the backend.
   if (templatesStudioPage && $("repair") && !$("ai-repair")) {
     $("repair").insertAdjacentHTML("afterend",
       '<div class="ai-repair-panel" style="margin-top:18px">' +
-        '<h3>AI repair: image descriptions</h3>' +
-        '<p>Uses AI to add missing alt text to HTML image tags. It does not repair other code, and the AI cannot see the image pixels. Review every description in the changelog. ZIP limit: 10 MB.</p>' +
-        '<p class="repair-action-note"><strong>AI repair:</strong> only improves image descriptions. It is separate from the non-AI visual restyle above.</p>' +
-        '<button class="btn btn-primary btn-block" id="ai-repair" type="button" disabled>AI: add image descriptions &amp; download ZIP · 1 credit</button>' +
+        '<h3>AI repair: accessibility</h3>' +
+        '<p>Adds missing image descriptions, page titles, language tags and form labels to eligible HTML pages. The AI cannot see image pixels, so review image descriptions in the changelog.</p>' +
+        '<button class="btn btn-primary btn-block" id="ai-repair" type="button" disabled>Run AI accessibility repair · 1 credit</button>' +
         '<p id="ai-repair-message" class="notice" role="status" aria-live="polite"></p>' +
       '</div>');
-    refreshRepairProjectPicker();
     $("ai-repair")?.addEventListener("click", async () => {
       const button = $("ai-repair");
       const file = zipInput.files?.[0];
       const say = (message, kind = "info") => updateMessage("ai-repair-message", message, kind);
       if (!await signedIn()) return say("Log in first.", "error");
       if (!file || !isZipFile(file)) return say("Choose a project ZIP using the Choose project ZIP button above.", "error");
-      if (file.size > 10 * 1024 * 1024) {
-        return say("AI image-description repair currently supports ZIP uploads up to 10 MB.", "error");
-      }
+      if (file.size > 10 * 1024 * 1024) return say("AI repair accepts ZIP files up to 10 MB.", "error");
       const validation = validateFile(file);
       if (!validation.ok) return say(validation.message, "error");
-      if (!window.confirm("Use 1 credit to add AI-written image descriptions? The AI cannot see your images. Review the changelog before using the result.")) return;
+      if (!window.confirm("Use 1 credit for AI accessibility repair? The AI cannot see image pixels. Review the change log before using the ZIP.")) return;
 
       const body = new FormData();
       body.append("file", file, file.name);
       button.disabled = true;
-      say("Preparing image descriptions… this may take a minute.");
+      say("Checking HTML accessibility and preparing the repaired ZIP…");
       try {
         const { data, error } = await client.functions.invoke("ai-repair", { body });
         if (error) return say(await errorMessage(error, "AI repair failed. Your credit was not charged."), "error");
-        if (!(data instanceof Blob)) return say("The repair service returned an unexpected file response. Your credit was not charged.", "error");
+        if (!(data instanceof Blob)) return say("The repair service returned an unexpected ZIP response. Your credit was not charged.", "error");
 
         const downloadUrl = URL.createObjectURL(data);
         const link = document.createElement("a");
@@ -663,7 +662,7 @@
         link.click();
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 30000);
-        say("AI repair ZIP downloaded. Review AUDIT_CHANGELOG.md (or AUDIT_CHANGELOG_AI.md) and check every image description.", "success");
+        say("AI accessibility ZIP downloaded. Review AUDIT_CHANGELOG.md (or AUDIT_CHANGELOG_AI.md) and check every change.", "success");
 
         const { data: userResult } = await client.auth.getUser();
         if (userResult?.user) {
@@ -671,13 +670,85 @@
           if (profile) window.updateAuditFlowCredits?.(profile.credits);
         }
       } catch (error) {
-        console.error("AI image-description repair failed:", error);
-        say(error?.message || "Could not connect to the AI repair service. Please try again.", "error");
+        console.error("AI accessibility repair failed:", error);
+        say(error?.message || "Could not connect to AI repair. Please try again.", "error");
       } finally {
         button.disabled = false;
+        refreshRepairProjectPicker();
       }
     });
   }
+
+  // Security review: return explanations and suggestions; never modify the uploaded ZIP.
+  if (templatesStudioPage && $("ai-repair") && !$("suggest")) {
+    $("ai-repair").insertAdjacentHTML("afterend",
+      '<div class="ai-repair-panel" style="margin-top:18px">' +
+        '<h3>Security fix suggestions</h3>' +
+        '<p>Checks JavaScript and TypeScript for common security risks. It gives suggestions only; it does not change your files. Some findings may be false alarms.</p>' +
+        '<button class="btn btn-primary btn-block" id="suggest" type="button" disabled>Get security suggestions · 1 credit</button>' +
+        '<p id="suggest-message" class="notice" role="status" aria-live="polite"></p>' +
+        '<div id="suggest-result" class="suggest-result" style="overflow-wrap:anywhere"></div>' +
+      '</div>');
+    $("suggest")?.addEventListener("click", async () => {
+      const button = $("suggest");
+      const box = $("suggest-result");
+      const file = zipInput.files?.[0];
+      const say = (message, kind = "info") => updateMessage("suggest-message", message, kind);
+      if (!await signedIn()) return say("Log in first.", "error");
+      if (!file || !isZipFile(file)) return say("Choose a project ZIP using the Choose project ZIP button above.", "error");
+      if (file.size > 10 * 1024 * 1024) return say("Security suggestions accept ZIP files up to 10 MB.", "error");
+      const validation = validateFile(file);
+      if (!validation.ok) return say(validation.message, "error");
+      if (!window.confirm("Use 1 credit for AI security fix suggestions? No files will be changed. If no matching issues are found, you will not be charged.")) return;
+
+      const body = new FormData();
+      body.append("file", file, file.name);
+      button.disabled = true;
+      box.replaceChildren();
+      say("Reviewing JavaScript and TypeScript files for security issues…");
+      try {
+        const { data, error } = await client.functions.invoke("suggest-fixes", { body });
+        if (error) return say(await errorMessage(error, "Security suggestions failed. Your credit was not charged."), "error");
+        if (!Array.isArray(data?.suggestions)) return say("The suggestion service returned an unexpected response. Please retry.", "error");
+        if (!data.suggestions.length) {
+          say("No suggestions were returned. No files have been changed.", "info");
+          return;
+        }
+
+        const put = (tag, text, className) => {
+          const node = box.appendChild(document.createElement(tag));
+          node.textContent = String(text ?? "");
+          if (className) node.className = className;
+          node.style.overflowWrap = "anywhere";
+          return node;
+        };
+        data.suggestions.forEach(item => {
+          put("h4", (item.title || "Security finding") + " — " + (item.path || "Project") + (item.line ? ", line " + item.line : ""));
+          put("p", item.explanation || "Review this finding manually.");
+          if (item.suggestion) {
+            const code = put("pre", item.suggestion);
+            code.style.whiteSpace = "pre-wrap";
+          }
+        });
+        say(data.suggestions.length + " suggestion(s) ready to review. Nothing in your ZIP was modified.", "success");
+
+        const { data: userResult } = await client.auth.getUser();
+        if (userResult?.user) {
+          const { data: profile } = await client.from("profiles").select("credits").eq("id", userResult.user.id).maybeSingle();
+          if (profile) window.updateAuditFlowCredits?.(profile.credits);
+        }
+      } catch (error) {
+        console.error("Security suggestions failed:", error);
+        say(error?.message || "Could not connect to the suggestion service. Please try again.", "error");
+      } finally {
+        button.disabled = false;
+        refreshRepairProjectPicker();
+      }
+    });
+    refreshRepairProjectPicker();
+  }
+
+
 
   $("repair")?.addEventListener("click", async () => {
     const file = zipInput.files?.[0];

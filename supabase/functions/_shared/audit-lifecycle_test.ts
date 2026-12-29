@@ -80,3 +80,31 @@ Deno.test("website audit cache does not reuse failed, active or foreign jobs",()
     throw new Error("A job without preview data was reused.");
   }
 });
+
+
+Deno.test("audit preview discloses the final URL when PageSpeed followed a redirect",()=>{
+  const preview=buildAuditPreview(
+    "http://example.com/",
+    {Performance:90,SEO:95},
+    [],
+    "https://www.example.com/"
+  );
+  if(preview.url!=="http://example.com/"||preview.requested_url!=="http://example.com/") {
+    throw new Error("The original submitted URL was not retained.");
+  }
+  if(preview.audited_url!=="https://www.example.com/"||preview.redirected!==true) {
+    throw new Error("The final audited URL was not disclosed.");
+  }
+});
+
+Deno.test("audit preview does not claim a redirect when the final URL is unchanged",()=>{
+  const preview=buildAuditPreview(
+    "https://example.com/",
+    {Performance:90},
+    [],
+    "https://example.com/"
+  );
+  if(preview.redirected!==false||preview.audited_url!==preview.url) {
+    throw new Error("An unchanged audited URL was incorrectly labelled as a redirect.");
+  }
+});

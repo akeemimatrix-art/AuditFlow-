@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { hasExplicitAccountDeletionConfirmation } from "./guard.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -9,7 +10,6 @@ const send = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   status,
   headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" }
 });
-const REQUIRED_CONFIRMATION = "DELETE MY ACCOUNT";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
   if (authError || !user) return send({ error: "Your sign-in has expired. Log in again, then retry." }, 401);
 
   const body = await req.json().catch(() => null);
-  if (!body || body.confirmation !== REQUIRED_CONFIRMATION) {
+  if (!hasExplicitAccountDeletionConfirmation(body)) {
     return send({ error: "Explicit confirmation is required. Type DELETE MY ACCOUNT in the confirmation prompt." }, 400);
   }
 

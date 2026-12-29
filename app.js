@@ -318,7 +318,12 @@ async function setupAuditForm() {
         return;
       }
       renderAuditResult(data);
-      setNotice(notice, "Audit completed successfully.", "success");
+      const auditMessage = data?.unlocked
+        ? "Reused the full report already unlocked for this exact website. No additional credit is needed."
+        : data?.cached
+          ? "Reused the saved preview for this exact website. No duplicate audit was started."
+          : "Audit completed successfully.";
+      setNotice(notice, auditMessage, "success");
       await loadDashboard();
     } catch (error) {
       setNotice(notice, error?.message || "The audit failed. Please try again.", "error");
@@ -335,8 +340,15 @@ function renderAuditResult(data) {
     `<div class="preference-row"><span class="preference-label">${escapeHtml(name)}</span><strong>${escapeHtml(value)}/100</strong></div>`).join("");
   const findings = (data?.top || []).map((finding) =>
     `<div class="preference-row"><span class="preference-label">${escapeHtml(finding.title)}</span><span>${escapeHtml(finding.value || "")}</span></div>`).join("");
+  const alreadyUnlocked = data?.unlocked === true;
+  const unlockLabel = alreadyUnlocked
+    ? "View saved full report · no extra charge"
+    : "Unlock full report · 1 credit";
+  const unlockDescription = alreadyUnlocked
+    ? "Your full report for this exact website is already unlocked. Open it without another credit."
+    : "Unlock the AI-written summary and prioritized action plan for 1 credit.";
   const unlockMarkup = data?.job_id
-    ? `<div class="full-report-cta"><div><strong>Want the full report?</strong><p>Unlock the AI-written summary and prioritized action plan for 1 credit.</p></div><button class="btn btn-primary" id="unlock-report" type="button" data-job-id="${escapeHtml(data.job_id)}">Unlock full report · 1 credit</button></div>`
+    ? `<div class="full-report-cta"><div><strong>${alreadyUnlocked ? "Full report already unlocked" : "Want the full report?"}</strong><p>${unlockDescription}</p></div><button class="btn btn-primary" id="unlock-report" type="button" data-job-id="${escapeHtml(data.job_id)}" data-already-unlocked="${alreadyUnlocked ? "true" : "false"}">${unlockLabel}</button></div>`
     : `<p class="notice">This preview could not be linked to a report. Please run the audit again.</p>`;
   target.innerHTML = `<div class="card page-panel">
     <p class="eyebrow">Audit preview</p>
@@ -348,16 +360,18 @@ function renderAuditResult(data) {
   </div>`;
   $("unlock-report")?.addEventListener("click", (event) => {
     const button = event.currentTarget;
-    unlockAuditReport(button.dataset.jobId, button);
+    unlockAuditReport(button.dataset.jobId, button, button.dataset.alreadyUnlocked === "true");
   });
   target.scrollIntoView({ block: "start" });
 }
-async function unlockAuditReport(jobId, button) {
+async function unlockAuditReport(jobId, button, alreadyUnlocked = false) {
   const notice = $("audit-message");
   if (!jobId || !db) return setNotice(notice, "The report could not be identified. Run the audit again.", "error");
   button.disabled = true;
-  button.textContent = "Generating full report...";
-  setNotice(notice, "Unlocking your report. One credit is reserved; it is automatically returned if generation fails.", "info");
+  button.textContent = alreadyUnlocked ? "Loading saved report..." : "Generating full report...";
+  setNotice(notice, alreadyUnlocked
+    ? "Loading the full report already unlocked for this exact website. No additional credit will be used."
+    : "Unlocking your report. One credit is reserved; it is automatically returned if generation fails.", "info");
   try {
     const { data, error } = await db.functions.invoke("unlock-audit", { body: { job_id: jobId } });
     if (error) {
@@ -369,12 +383,16 @@ async function unlockAuditReport(jobId, button) {
       throw new Error(data?.error || "The report response was incomplete.");
     }
     renderFullAuditReport(data);
-    setNotice(notice, "Full report unlocked. One credit was used.", "success");
+    setNotice(notice, alreadyUnlocked
+      ? "Saved full report opened. No additional credit was used."
+      : "Full report unlocked. One credit was used.", "success");
     await loadDashboard();
   } catch (error) {
     setNotice(notice, error?.message || "The full report could not be generated.", "error");
     button.disabled = false;
-    button.textContent = "Try unlocking again · 1 credit";
+    button.textContent = alreadyUnlocked
+      ? "Try opening saved report · no charge"
+      : "Try unlocking again · 1 credit";
   }
 }
 function renderFullAuditReport(report) {

@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { classifyDeveloperApiUsage, DEVELOPER_API_DAILY_LIMIT } from './rate-limit.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -42,8 +43,9 @@ Deno.serve(async (req) => {
 
     const consume = async () => {
       const { data: count, error } = await db.rpc('consume_developer_api_key', { p_key_id: keyRow.id });
-      if (error || !count) return send({ error: 'Developer API key is unavailable.' }, 401);
-      if (count > 120) return send({ error: 'Daily limit reached: 120 requests per key. Try again tomorrow.' }, 429);
+      const usage = classifyDeveloperApiUsage(count, Boolean(error));
+      if (usage === 'unavailable') return send({ error: 'Developer API key is unavailable.' }, 401);
+      if (usage === 'rate_limited') return send({ error: 'Daily limit reached: ' + DEVELOPER_API_DAILY_LIMIT + ' requests per key. Try again tomorrow.' }, 429);
       return null;
     };
 
@@ -91,6 +93,8 @@ Deno.serve(async (req) => {
     }
 
     if (method === 'POST' && path.endsWith('/v1/audits')) {
+      const limited = await consume();
+      if (limited) return limited;
       const body = await req.json().catch(() => null);
       if (!body || typeof body.url !== 'string') return send({ error: 'Send JSON with a public website url.' }, 400);
       const response = await fetch(supabaseUrl + '/functions/v1/run-audit', {
@@ -103,6 +107,8 @@ Deno.serve(async (req) => {
     }
 
     if (method === 'POST' && path.endsWith('/v1/audits/codebase')) {
+      const limited = await consume();
+      if (limited) return limited;
       const incoming = await req.formData().catch(() => null);
       const file = incoming?.get('file');
       if (!(file instanceof File)) return send({ error: 'Send multipart/form-data with a single file field named file.' }, 400);

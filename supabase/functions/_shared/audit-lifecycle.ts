@@ -1,6 +1,11 @@
 export type PreviewFinding = { title: string; value?: string | number | null };
 export type AuditPreview = {
+  /** URL submitted by the customer; retained for cache identity and history. */
   url: string;
+  requested_url: string;
+  /** URL Google PageSpeed reports that it actually audited after redirects. */
+  audited_url: string;
+  redirected: boolean;
   overall: number;
   scores: Record<string, number>;
   total: number;
@@ -10,7 +15,8 @@ export type AuditPreview = {
 export function buildAuditPreview(
   url: string,
   scores: Record<string, number>,
-  findings: PreviewFinding[]
+  findings: PreviewFinding[],
+  auditedUrl: string = url
 ): AuditPreview {
   const values = Object.values(scores).filter(value => Number.isFinite(value));
   const average = values.length
@@ -19,6 +25,9 @@ export function buildAuditPreview(
 
   return {
     url,
+    requested_url: url,
+    audited_url: auditedUrl,
+    redirected: auditedUrl !== url,
     overall: average,
     scores: { ...scores },
     total: findings.length,

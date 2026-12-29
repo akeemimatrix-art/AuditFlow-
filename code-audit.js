@@ -706,6 +706,7 @@
         '<button class="btn btn-primary btn-block" id="ai-repair" type="button" disabled>Run AI accessibility repair · included build or 1 credit</button>' +
         '<p id="ai-repair-message" class="notice" role="status" aria-live="polite"></p>' +
       '</section>');
+    let pendingAiRepairRequestId = null;
     $("ai-repair")?.addEventListener("click", async () => {
       const button = $("ai-repair");
       const file = zipInput.files?.[0];
@@ -717,8 +718,10 @@
       if (!validation.ok) return say(validation.message, "error");
       if (!window.confirm("Use one included Plus/Pro auto-fix build if available; otherwise use 1 prepaid credit? The AI cannot see image pixels. Review the changelog before using the ZIP.")) return;
 
+      if (!pendingAiRepairRequestId) pendingAiRepairRequestId = crypto.randomUUID();
       const body = new FormData();
       body.append("file", file, file.name);
+      body.append("request_id", pendingAiRepairRequestId);
       button.disabled = true;
       say("Checking HTML accessibility and preparing the repaired ZIP…");
       try {
@@ -734,6 +737,7 @@
         link.click();
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 30000);
+        pendingAiRepairRequestId = null;
         say("AI accessibility ZIP downloaded. Review AUDIT_CHANGELOG.md (or AUDIT_CHANGELOG_AI.md) and check every change.", "success");
         await refreshRepairPlanUsage();
 
@@ -890,6 +894,7 @@
 
 
 
+  let pendingRestyleRequestId = null;
   $("repair")?.addEventListener("click", async () => {
     const file = zipInput.files?.[0];
     const message = $("repair-message");
@@ -912,9 +917,11 @@
       updateMessage("repair-message", validation.message, "error");
       return;
     }
+    if (!pendingRestyleRequestId) pendingRestyleRequestId = crypto.randomUUID();
     const body = new FormData();
     body.append("file", file);
     body.append("look", $("look").value);
+    body.append("request_id", pendingRestyleRequestId);
     button.disabled = true;
     button.textContent = "Preparing fixed ZIP…";
     updateMessage("repair-message", "Fixing your HTML and CSS. Your included monthly auto-fix build is used first when available; otherwise 1 prepaid credit is used after the ZIP is built.");
@@ -936,6 +943,7 @@
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+      pendingRestyleRequestId = null;
       updateMessage("repair-message", "Your fixed ZIP is ready. Review AUDIT_CHANGELOG.md and test the site before publishing.", "success");
       await refreshRepairPlanUsage();
 

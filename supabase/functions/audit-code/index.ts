@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { unzipSync, strFromU8 } from 'npm:fflate@0.8.2';
+import { unzipSync, strFromU8 } from 'npm:fflate@0.8.3';
 import { packChecks } from './rules.ts';
+import { classifySensitiveZipPath, isIgnoredZipPath, isSafeZipEntryAttributes, isSupportedAuditPath, maxBytesForAuditPath, normalizeZipEntryPath, MAX_ARCHIVE_ENTRIES, MAX_ANALYSED_FILES, MAX_EXPANDED_BYTES } from './zip-safety.ts';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS' };
 const send = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -74,7 +75,8 @@ Deno.serve(async (req) => {
   if (isZip) {
     if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return send({ error: 'That file is not a valid ZIP archive.' }, 400);
   } else {
-    if (!wanted.test(safeName) || /(^|\/)\.env(\.(local|production))?$/.test(safeName) || /\.(pem|key)$/i.test(safeName)) {
+    if (classifySensitiveZipPath(safeName)) return send({ error: 'That source file appears to contain credentials or a private key. Remove it before uploading.' }, 400);
+    if (!isSupportedAuditPath(safeName) || !wanted.test(safeName)) {
       return send({ error: 'Choose one supported source file, such as JS, TS, Python, HTML, CSS, JSON or requirements.txt.' }, 400);
     }
   }
@@ -98,21 +100,69 @@ Deno.serve(async (req) => {
     if (await count('user_id', user.id) > 3) return fail('You have used your 3 free previews for today.', 429);
     if (await count('ip_hash', ipHash) > 15) return fail('Too many previews from this network today.', 429);
 
-    let total = 0, files = 0, envFile = '';
+    let total = 0, files = 0, seenEntries = 0, archiveRejected = '';
+    const sensitiveFiles: Array<{ path: string; kind: string }> = [];
+    const seenPaths = new Set<string>();
     const entries = isZip
       ? unzipSync(bytes, { filter: (f) => {
-          if (skip.test(f.name) || f.name.startsWith('/') || f.name.split('/').includes('..')) return false;
-          if (/(^|\/)\.env(\.(local|production))?$/.test(f.name)) { envFile = f.name; return false; }
-          const limit = /package-lock\.json$/.test(f.name) ? 2_000_000 : 200_000;
-          if (!wanted.test(f.name) || f.originalSize > limit || files >= 500 || total + f.originalSize > 8_000_000) return false;
-          files++; total += f.originalSize; return true;
+          seenEntries++;
+          if (seenEntries > MAX_ARCHIVE_ENTRIES) {
+            archiveRejected = 'The ZIP contains too many entries. Limit it to 1,000 files and folders.';
+            return false;
+          }
+          const safePath = normalizeZipEntryPath(f.name);
+          if (!safePath.ok) {
+            archiveRejected = 'The ZIP contains an unsafe path (' + safePath.reason + '). Rebuild the archive using normal relative project paths.';
+            return false;
+          }
+          const path = safePath.path;
+          if (seenPaths.has(path)) {
+            archiveRejected = 'The ZIP contains duplicate paths. Rebuild it so every file has a unique path.';
+            return false;
+          }
+          seenPaths.add(path);
+          if (!isSafeZipEntryAttributes(f.attrs)) {
+            archiveRejected = 'The ZIP contains a symbolic link or special filesystem entry. Remove it and upload a regular project archive.';
+            return false;
+          }
+          const sensitiveKind = classifySensitiveZipPath(path);
+          if (sensitiveKind) {
+            if (sensitiveFiles.length < 20) sensitiveFiles.push({ path, kind: sensitiveKind });
+            return false;
+          }
+          if (isIgnoredZipPath(path) || !isSupportedAuditPath(path) || !wanted.test(path)) return false;
+          const limit = maxBytesForAuditPath(path);
+          if (!Number.isSafeInteger(f.originalSize) || f.originalSize < 0) {
+            archiveRejected = 'The ZIP contains invalid file-size metadata.';
+            return false;
+          }
+          if (f.originalSize > limit) {
+            archiveRejected = 'A supported source file exceeds the per-file analysis limit (' + Math.round(limit / 1024) + ' KB). Exclude large generated files and retry.';
+            return false;
+          }
+          if (files >= MAX_ANALYSED_FILES) {
+            archiveRejected = 'The ZIP contains more than 500 supported source files. Exclude generated/vendor files and retry.';
+            return false;
+          }
+          if (total + f.originalSize > MAX_EXPANDED_BYTES) {
+            archiveRejected = 'The ZIP expands beyond the 8 MB source-analysis limit. Exclude generated/vendor files and retry.';
+            return false;
+          }
+          if (f.originalSize > 1_000_000 && f.originalSize / Math.max(1, f.size) > 1000) {
+            archiveRejected = 'The ZIP contains an unusually compressed entry. Rebuild the archive and retry.';
+            return false;
+          }
+          files++;
+          total += f.originalSize;
+          return true;
         } })
       : (() => {
           files = 1;
           total = bytes.length;
           return { ['upload/' + safeName]: bytes };
         })();
-    if (!files) return fail('No readable source files were found in the upload.', 400);
+    if (archiveRejected) return fail(archiveRejected, 400);
+    if (!files) return fail('No readable source files were found in the upload. Include supported source files and exclude credentials, build output and vendor folders.', 400);
 
     const found = new Map<string, any>();
     const add = (
@@ -157,6 +207,14 @@ Deno.serve(async (req) => {
       if (f.details.items.length < 3) f.details.items.push({ file: path, line, snippet });
       found.set(key, f);
     };
+    sensitiveFiles.forEach(({ path, kind }) => {
+      const title = kind === 'environment file'
+        ? 'Environment file included in the upload'
+        : kind === 'private key'
+          ? 'Private key file included in the upload'
+          : 'Credential file included in the upload';
+      add('Security', 25, title, path, 1, '[file excluded; contents not read]');
+    });
     const deps: { package: { name: string; ecosystem: string }; version: string }[] = [];
     const texts: Record<string, string> = {};
     for (const [path, data] of Object.entries(entries)) {

@@ -564,10 +564,34 @@ async function setupSettings() {
   $("settings-name").value = user.user_metadata?.full_name || user.user_metadata?.name || "";
   $("settings-email").value = user.email || "";
   const preferenceKey = `auditflow-preferences-${user.id}`;
-  let preferences = {};
-  try { preferences = JSON.parse(localStorage.getItem(preferenceKey) || "{}"); } catch (_) {}
-  $("email-notify").checked = preferences.emailNotify ?? true;
-  $("weekly-notify").checked = preferences.weeklyNotify ?? false;
+  let legacyPreferences = {};
+  try { legacyPreferences = JSON.parse(localStorage.getItem(preferenceKey) || "{}"); } catch (_) {}
+  let metadata = { ...(user.user_metadata || {}) };
+  let preferences = {
+    emailNotify: typeof metadata.email_reports === "boolean"
+      ? metadata.email_reports
+      : (typeof legacyPreferences.emailNotify === "boolean" ? legacyPreferences.emailNotify : true),
+    weeklyNotify: typeof metadata.weekly_reports === "boolean"
+      ? metadata.weekly_reports
+      : (typeof legacyPreferences.weeklyNotify === "boolean" ? legacyPreferences.weeklyNotify : false)
+  };
+  $("email-notify").checked = preferences.emailNotify;
+  $("weekly-notify").checked = preferences.weeklyNotify;
+
+  // Migrate old browser-only choices to the signed-in account on first load.
+  if (typeof metadata.email_reports !== "boolean" || typeof metadata.weekly_reports !== "boolean") {
+    const migrated = await db.auth.updateUser({
+      data: {
+        ...metadata,
+        email_reports: preferences.emailNotify,
+        weekly_reports: preferences.weeklyNotify
+      }
+    });
+    if (!migrated.error) {
+      metadata = { ...metadata, email_reports: preferences.emailNotify, weekly_reports: preferences.weeklyNotify };
+      try { localStorage.removeItem(preferenceKey); } catch (_) {}
+    }
+  }
 
   $("profile-form").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -589,10 +613,53 @@ async function setupSettings() {
       save.textContent = "Save Changes";
     }
   });
-  const savePreferences = () => {
-    preferences = { emailNotify: $("email-notify").checked, weeklyNotify: $("weekly-notify").checked };
-    localStorage.setItem(preferenceKey, JSON.stringify(preferences));
-    setNotice($("preference-message"), "Preferences saved in this browser.", "success");
+  let preferencesSaving = false;
+  const savePreferences = async () => {
+    if (preferencesSaving) return;
+    const previous = { ...preferences };
+    const nextPreferences = {
+      emailNotify: $("email-notify").checked,
+      weeklyNotify: $("weekly-notify").checked
+    };
+    preferencesSaving = true;
+    $("email-notify").disabled = true;
+    $("weekly-notify").disabled = true;
+    setNotice($("preference-message"), "Saving notification preferences to your account…", "info");
+    try {
+      const result = await db.auth.updateUser({
+        data: {
+          ...metadata,
+          email_reports: nextPreferences.emailNotify,
+          weekly_reports: nextPreferences.weeklyNotify
+        }
+      });
+      if (result.error) throw result.error;
+      metadata = {
+        ...metadata,
+        email_reports: nextPreferences.emailNotify,
+        weekly_reports: nextPreferences.weeklyNotify
+      };
+      preferences = nextPreferences;
+      try { localStorage.removeItem(preferenceKey); } catch (_) {}
+      const weeklyNote = nextPreferences.weeklyNotify
+        ? " Weekly summary preference is saved, but scheduled weekly delivery is not active yet."
+        : "";
+      setNotice(
+        $("preference-message"),
+        "Preferences saved to your AuditFlow account. Report-ready emails are " +
+          (nextPreferences.emailNotify ? "enabled." : "disabled.") + weeklyNote,
+        "success"
+      );
+    } catch (error) {
+      preferences = previous;
+      $("email-notify").checked = previous.emailNotify;
+      $("weekly-notify").checked = previous.weeklyNotify;
+      setNotice($("preference-message"), error?.message || "Could not save notification preferences.", "error");
+    } finally {
+      preferencesSaving = false;
+      $("email-notify").disabled = false;
+      $("weekly-notify").disabled = false;
+    }
   };
   $("email-notify").addEventListener("change", savePreferences);
   $("weekly-notify").addEventListener("change", savePreferences);

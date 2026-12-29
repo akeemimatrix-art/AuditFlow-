@@ -62,6 +62,10 @@ Deno.serve(async (req) => {
 
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
+  const requestId = String(form?.get("request_id") ?? "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    return send({ error: "A valid repair request ID is required. Retry the action." }, 400);
+  }
   if (!(file instanceof File)) return send({ error: "Upload a project ZIP." }, 400);
   if (!/\.zip$/i.test(file.name)) return send({ error: "AI code repair accepts ZIP archives only." }, 400);
   if (file.size === 0) return send({ error: "The selected ZIP is empty." }, 400);
@@ -75,9 +79,69 @@ Deno.serve(async (req) => {
       return send({ error: "That file is not a valid ZIP archive." }, 400);
     }
 
-    const ref = "code-repair:" + user.id + ":" +
+    const ref = "code-repair:" + user.id + ":" + requestId + ":" +
       Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
         b => b.toString(16).padStart(2, "0")).join("");
+
+    const { data: existingOutput, error: existingOutputError } = await db.from("repair_outputs")
+      .select("id, object_path, status, expires_at, fix_count")
+      .eq("idempotency_ref", ref).eq("user_id", user.id).maybeSingle();
+    if (existingOutputError) return send({ error: "Could not check the previous repair request." }, 500);
+
+    const existingChargeForRequest = async () => {
+      const { data, error } = await db.from("credit_ledger").select("id")
+        .eq("payment_ref", ref).eq("user_id", user.id).maybeSingle();
+      if (error) throw error;
+      return Boolean(data);
+    };
+    const signExistingOutput = async (record: any) => {
+      const { data: signed, error } = await db.storage.from("repair-outputs")
+        .createSignedUrl(record.object_path, 900);
+      if (error || !signed?.signedUrl) {
+        console.error("Could not sign existing repair output:", error?.message || "signed URL missing");
+        return send({ error: "The repaired ZIP is temporarily unavailable. Please retry." }, 503);
+      }
+      return send({
+        ok: true,
+        download_url: signed.signedUrl,
+        file_name: "auditflow-code-repaired.zip",
+        fixes: record.fix_count,
+        download_expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+        output_expires_at: record.expires_at,
+        reused: true
+      });
+    };
+
+    if (existingOutput) {
+      const expired = Date.parse(existingOutput.expires_at) <= Date.now();
+      const charged = await existingChargeForRequest();
+      if (!expired && charged) {
+        if (existingOutput.status !== "ready") {
+          const { error } = await db.from("repair_outputs").update({ status: "ready" }).eq("id", existingOutput.id);
+          if (error) return send({ error: "Your repaired ZIP is being finalized. Retry shortly." }, 503);
+        }
+        return await signExistingOutput(existingOutput);
+      }
+
+      // A pending record without a credit reservation is safe to discard and retry.
+      if (existingOutput.object_path) {
+        const { error } = await db.storage.from("repair-outputs").remove([existingOutput.object_path]);
+        if (error) {
+          console.error("Could not clear stale repair output:", error.message);
+          return send({ error: "A previous repair is still being cleaned up. Retry shortly." }, 503);
+        }
+      }
+      const { error: deleteRecordError } = await db.from("repair_outputs").delete().eq("id", existingOutput.id);
+      if (deleteRecordError) return send({ error: "A previous repair record could not be cleared. Retry shortly." }, 503);
+      if (charged) {
+        return send({ error: "The previous download expired. Start a new repair request to generate a fresh download." }, 410);
+      }
+    } else {
+      // Cleanup may already have removed an expired object while its credit ledger
+      // reservation remains. Do not reuse that old idempotency key for free work.
+      const charged = await existingChargeForRequest();
+      if (charged) return send({ error: "The previous download expired. Start a new repair request to generate a fresh download." }, 410);
+    }
 
     const seenPaths = new Set<string>();
     let entriesSeen = 0;
@@ -306,23 +370,79 @@ Deno.serve(async (req) => {
     const output = zipSync(files, { level: 6 });
     if (!output.length) return send({ error: "The repaired ZIP could not be built. No credit was charged." }, 500);
 
+    const objectPath = user.id + "/" + crypto.randomUUID() + ".zip";
+    const { error: uploadError } = await db.storage.from("repair-outputs").upload(objectPath, output, {
+      contentType: "application/zip",
+      cacheControl: "900",
+      upsert: false
+    });
+    if (uploadError) {
+      console.error("Could not store repaired ZIP:", uploadError.message);
+      return send({ error: "The repaired ZIP could not be stored securely. No credit was charged." }, 503);
+    }
+
+    const outputExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const { data: outputRecord, error: recordError } = await db.from("repair_outputs").insert({
+      user_id: user.id,
+      idempotency_ref: ref,
+      object_path: objectPath,
+      status: "pending",
+      fix_count: accepted.length,
+      expires_at: outputExpiresAt
+    }).select("id, object_path, status, expires_at, fix_count").single();
+
+    if (recordError || !outputRecord) {
+      await db.storage.from("repair-outputs").remove([objectPath]);
+      const { data: racedOutput } = await db.from("repair_outputs")
+        .select("id, object_path, status, expires_at, fix_count")
+        .eq("idempotency_ref", ref).eq("user_id", user.id).maybeSingle();
+      if (racedOutput && Date.parse(racedOutput.expires_at) > Date.now() && await existingChargeForRequest()) {
+        if (racedOutput.status !== "ready") {
+          await db.from("repair_outputs").update({ status: "ready" }).eq("id", racedOutput.id);
+        }
+        return await signExistingOutput(racedOutput);
+      }
+      console.error("Could not record repaired ZIP:", recordError?.message || "record missing");
+      return send({ error: "The repaired ZIP could not be registered for secure download. No credit was charged." }, 503);
+    }
+
+    const { data: signed, error: signingError } = await db.storage.from("repair-outputs")
+      .createSignedUrl(objectPath, 900);
+    if (signingError || !signed?.signedUrl) {
+      await db.storage.from("repair-outputs").remove([objectPath]);
+      await db.from("repair_outputs").delete().eq("id", outputRecord.id);
+      console.error("Could not create signed repair URL:", signingError?.message || "signed URL missing");
+      return send({ error: "The secure download link could not be created. No credit was charged." }, 503);
+    }
+
     const { data: charged, error: chargeError } = await db.rpc("charge_repair", {
       p_user: user.id,
       p_ref: ref
     });
     if (chargeError || !charged) {
-      return send({ error: "You need 1 available credit for AI code repair. No ZIP was delivered." }, 402);
+      await db.storage.from("repair-outputs").remove([objectPath]);
+      await db.from("repair_outputs").delete().eq("id", outputRecord.id);
+      return send({ error: "You need 1 available credit for AI code repair. No credit was charged." }, 402);
     }
 
-    return new Response(output, {
-      headers: {
-        ...cors,
-        "Content-Type": "application/octet-stream",
-        "Content-Disposition": 'attachment; filename="auditflow-code-repaired.zip"',
-        "X-AuditFlow-Fixes": String(accepted.length),
-        "Cache-Control": "no-store"
-      }
+    const { error: readyError } = await db.from("repair_outputs")
+      .update({ status: "ready" }).eq("id", outputRecord.id);
+    if (readyError) {
+      // The credit is reserved and the file is safe. A retry sees the ledger
+      // reservation and promotes the pending row to ready before returning a link.
+      console.error("Repair output status promotion failed:", readyError.message);
+    }
+
+    return send({
+      ok: true,
+      download_url: signed.signedUrl,
+      file_name: "auditflow-code-repaired.zip",
+      fixes: accepted.length,
+      download_expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      output_expires_at: outputExpiresAt,
+      reused: false
     });
+
   } catch (error) {
     console.error("AI code repair failed safely:", error instanceof Error ? error.message : "unknown error");
     return send({ error: "Could not safely repair that ZIP. No credit was charged." }, 400);

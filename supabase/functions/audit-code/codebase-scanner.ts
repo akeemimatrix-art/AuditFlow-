@@ -65,7 +65,8 @@ export async function scanCodebaseBytes(
           return false;
         }
         seenPaths.add(path);
-        if(!isSafeZipEntryAttributes(entry.attrs)){
+        const entryAttributes=(entry as unknown as {attrs?:number}).attrs;
+        if(!isSafeZipEntryAttributes(entryAttributes)){
           archiveRejected="The ZIP contains a symbolic link or special filesystem entry. Remove it and upload a regular project archive.";
           return false;
         }

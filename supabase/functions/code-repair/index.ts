@@ -193,7 +193,7 @@ Deno.serve(async (req) => {
                 "If a safe local correction cannot be justified from the provided context, do not return a patch for that finding.",
                 "The original field must be copied character-for-character from the supplied finding code context and must be a unique fragment in that file.",
                 "The replacement field must replace only that exact fragment.",
-                "Return JSON only in this shape: [{\\"id\\":number,\\"path\\":string,\\"original\\":string,\\"replacement\\":string,\\"reason\\":string}].",
+                "Return JSON only in this shape: [{\"id\":number,\"path\":string,\"original\":string,\"replacement\":string,\"reason\":string}].",
                 "Never propose a patch for hard-coded secrets."
               ].join(" ")
             }]

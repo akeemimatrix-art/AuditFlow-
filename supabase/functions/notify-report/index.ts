@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     console.error("Report notification trigger token is not configured.");
     return send({ error: "Report notification is not configured." }, 503);
   }
-  const suppliedToken = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  const suppliedToken = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!isValidReportNotificationToken(expectedToken, suppliedToken)) {
     return send({ error: "Not authorized." }, 401);
   }

@@ -61,3 +61,56 @@ export async function settleRepairBuild(
   }
   return { ok: false, reason: "no_credits" };
 }
+
+
+export async function loadRepairPlanUsage(db: any, userId: string): Promise<RepairPlanUsage> {
+  const { data, error } = await db.rpc("get_repair_plan_usage", { p_user: userId });
+  if (error || !data || typeof data !== "object") {
+    throw new Error("Repair plan usage could not be verified.");
+  }
+  return {
+    plan: String(data.plan ?? "free"),
+    active: data.active === true,
+    quota: Math.max(0, Number(data.quota ?? 0)),
+    used: Math.max(0, Number(data.used ?? 0)),
+    remaining: Math.max(0, Number(data.remaining ?? 0)),
+    period_start: typeof data.period_start === "string" ? data.period_start : null
+  };
+}
+
+export async function settleRepairBuildForUser(
+  db: any,
+  userId: string,
+  reference: string
+): Promise<SettlementResult> {
+  return await settleRepairBuild({
+    reservePlan: () => db.rpc("reserve_repair_plan_allowance", {
+      p_user: userId,
+      p_ref: reference
+    }),
+    chargeCredit: () => db.rpc("charge_repair", {
+      p_user: userId,
+      p_ref: reference
+    }),
+    hasPlanReservation: async () => {
+      const { data, error } = await db.from("repair_plan_usage")
+        .select("request_ref")
+        .eq("user_id", userId)
+        .eq("request_ref", reference)
+        .is("refunded_at", null)
+        .maybeSingle();
+      if (error) throw error;
+      return Boolean(data);
+    },
+    hasCreditReservation: async () => {
+      const { data, error } = await db.from("credit_ledger")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("payment_ref", reference)
+        .eq("reason", "reserve")
+        .maybeSingle();
+      if (error) throw error;
+      return Boolean(data);
+    }
+  });
+}

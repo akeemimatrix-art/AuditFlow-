@@ -1,6 +1,6 @@
 # Weekly summary email setup
 
-The worker and scheduler are committed, but they are deliberately not activated until the private sender credentials are provisioned.
+The weekly summary worker is implemented and tested. Its database foundation can be deployed independently; the schedule must remain disabled until the Brevo sender credentials are configured.
 
 ## 1. Configure the mail provider
 
@@ -11,36 +11,35 @@ In Supabase Dashboard → Project Settings → Edge Functions → Secrets, confi
 
 Do not commit these values or paste them into GitHub.
 
-## 2. Create the private scheduler token
+## 2. Apply the private worker foundation
 
-Run this once in the Supabase SQL Editor. It creates a random token directly inside Vault; the secret value is not returned by the query:
+Apply:
 
-\`\`\`sql
-select vault.create_secret(
-  gen_random_uuid()::text || gen_random_uuid()::text,
-  'auditflow_weekly_summary_cron_token',
-  'Private authorization token for the AuditFlow weekly summary cron job'
-);
-\`\`\`
+\`supabase/migrations/20261229213000_weekly_summary_worker_foundation.sql\`
 
-The Edge Function obtains the value only through a service-role-only RPC. The cron job reads the same value from Vault to authenticate its scheduled request.
+This creates the per-user/per-week delivery table, creates a random private token directly inside Supabase Vault, and adds a service-role-only token lookup function. The token value is not returned by the migration.
 
-## 3. Apply the scheduler migration and deploy the function
+The Edge Function uses the token only to authenticate the scheduler. A request with a wrong or missing token is rejected before any account or email lookup.
 
-After the secret exists, apply:
+## 3. Deploy the worker
 
-\`supabase/migrations/20261229200000_weekly_summary_scheduler.sql\`
+Deploy \`supabase/functions/weekly-summary\`. The worker is already committed and CI-tested.
 
-Then deploy \`supabase/functions/weekly-summary\`.
+Until Brevo secrets are present, a valid scheduler token receives HTTP 503 and no email is attempted.
 
-The schedule is Monday 06:00 UTC (09:00 Kampala time if the project cron timezone is UTC).
+## 4. Activate the Monday schedule only after verifying mail delivery configuration
+
+After both Brevo secrets are configured and a controlled test email succeeds, apply:
+
+\`supabase/migrations/20261229213500_weekly_summary_scheduler.sql\`
+
+This schedules the worker for Monday 06:00 UTC (09:00 Kampala when the cron timezone is UTC). The request includes the public Supabase gateway key and the separate private Vault token.
 
 ## Delivery safeguards
 
 - Only accounts with \`weekly_reports = true\` receive a summary.
 - Accounts with no audit activity in the last seven days are skipped.
-- A unique \`(user_id, week_start)\` record prevents duplicate weekly messages.
+- A unique \`(user_id, week_start)\` key prevents duplicate weekly messages.
 - Failed provider sends release the claim so a later retry can send it.
 - The endpoint requires the private Vault token; it is not an open email-sending endpoint.
-
-The worker returns a configuration error until both Brevo secrets, the Vault token, the database migration and the deployed function are present.
+- The schedule is intentionally not activated while the sender credentials are missing.

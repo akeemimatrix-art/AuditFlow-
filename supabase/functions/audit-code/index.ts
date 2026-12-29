@@ -3,7 +3,7 @@ import { unzipSync, strFromU8 } from 'npm:fflate@0.8.3';
 import { packChecks } from './rules.ts';
 import { createRuleFindingBridge } from './rule-bridge.ts';
 import { classifySensitiveZipPath, isIgnoredZipPath, isSafeZipEntryAttributes, isSupportedAuditPath, maxBytesForAuditPath, normalizeZipEntryPath, MAX_ARCHIVE_ENTRIES, MAX_ANALYSED_FILES, MAX_EXPANDED_BYTES } from './zip-safety.ts';
-import { buildCodebaseCacheKey } from './codebase-cache.ts';
+import { buildCodebaseCacheKey, interpretCodebaseClaim } from './codebase-cache.ts';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS' };
 const send = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -86,28 +86,44 @@ Deno.serve(async (req) => {
   const name = buildCodebaseCacheKey(isZip, safeName, fileHash);
 
   const since = new Date(Date.now() - 86400000).toISOString();
-  const { data: cached, error: cacheError } = await db.from('audit_jobs')
-    .select('id,preview,unlocked,status,created_at')
-    .eq('user_id', user.id)
-    .eq('url', name)
-    .in('status', ['preview_ready', 'complete'])
-    .gte('created_at', since)
-    .order('created_at', { ascending: false })
-    .limit(1);
-  if (cacheError) {
-    console.error('Codebase audit cache lookup failed:', cacheError.message);
-    return send({ error: 'Could not load a previous scan. Please retry.' }, 500);
-  }
-  if (cached?.[0]) return send({
-    ...(cached[0].preview ?? {}),
-    job_id: cached[0].id,
-    unlocked: cached[0].unlocked === true,
-    cached: true
-  });
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown';
   const ipHash = await hex(new TextEncoder().encode(ip + Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')));
-  const { data: job, error } = await db.from('audit_jobs').insert({ user_id: user.id, url: name, status: 'running', ip_hash: ipHash }).select('id').single();
-  if (error) return send({ error: 'Could not start the audit.' }, 500);
+  const { data: claimRows, error: claimError } = await db.rpc('claim_codebase_audit', {
+    p_user: user.id,
+    p_url: name,
+    p_ip_hash: ipHash
+  });
+  if (claimError) {
+    console.error('Atomic codebase scan claim failed:', claimError.message);
+    return send({ error: 'Could not claim or reuse this project scan. Please retry.' }, 500);
+  }
+
+  const claim = Array.isArray(claimRows) ? claimRows[0] : claimRows;
+  const claimState = interpretCodebaseClaim(claim);
+  if (!claim || !claimState) {
+    console.error('Atomic codebase scan claim returned an invalid state.');
+    return send({ error: 'The scan service returned an invalid job claim. Please retry.' }, 500);
+  }
+
+  if (claimState.action === 'in_progress') {
+    return send({
+      status: 'running',
+      job_id: claimState.jobId,
+      cached: true,
+      message: 'An identical project scan is already running. Retry shortly to reuse its saved preview.'
+    }, 202);
+  }
+
+  if (claimState.action === 'reuse_preview') {
+    return send({
+      ...((claimState.preview && typeof claimState.preview === 'object') ? claimState.preview as Record<string, unknown> : {}),
+      job_id: claimState.jobId,
+      unlocked: claimState.unlocked,
+      cached: true
+    });
+  }
+
+  const job = { id: claimState.jobId };
   const count = async (col: string, val: string) => (await db.from('audit_jobs').select('id', { count: 'exact', head: true }).eq(col, val).neq('status', 'failed').gte('created_at', since)).count ?? 0;
   const fail = async (message: string, status: number) => { await db.from('audit_jobs').update({ status: 'failed' }).eq('id', job.id); return send({ error: message }, status); };
   try {

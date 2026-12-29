@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { classifyDeveloperApiUsage, DEVELOPER_API_DAILY_LIMIT } from '../developer-api/rate-limit.ts';
 import { classifyPageSpeedFailure, classifyPageSpeedTransportFailure, safeFailureDiagnostics } from './diagnostics.ts';
 import { buildAuditPreview, reuseCachedAuditPreview } from '../_shared/audit-lifecycle.ts';
 import { readTextBodyLimited, validatePublicHttpUrl } from './url-security.ts';
@@ -73,8 +74,9 @@ Deno.serve(async (req) => {
       const passExpiry = passes?.[0]?.expires_at ? Date.parse(passes[0].expires_at) : 0;
       if (Math.max(planExpiry, passExpiry) <= Date.now()) return send({ error: 'Developer API access has expired. Renew Plus/Pro or purchase an API access pass.' }, 403);
       const { data: requestCount, error: usageError } = await db.rpc('consume_developer_api_key', { p_key_id: keyRow.id });
-      if (usageError || !requestCount) return send({ error: 'Developer API key is unavailable.' }, 401);
-      if (requestCount > 120) return send({ error: 'Daily API request limit reached (120 requests per key). Try again tomorrow.' }, 429);
+      const usageDecision = classifyDeveloperApiUsage(requestCount, Boolean(usageError));
+      if (usageDecision === 'unavailable') return send({ error: 'Developer API key is unavailable.' }, 401);
+      if (usageDecision === 'rate_limited') return send({ error: 'Daily API request limit reached (' + DEVELOPER_API_DAILY_LIMIT + ' requests per key). Try again tomorrow.' }, 429);
       user = { id: keyRow.user_id };
     } else {
       const { data: authData, error: authError } = await db.auth.getUser(token);

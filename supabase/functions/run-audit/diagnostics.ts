@@ -37,3 +37,12 @@ export function safeFailureDiagnostics(stage:string, message:string, apiKey=""):
   const code=normalizedStage.toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"")+"_FAILED";
   return {stage:normalizedStage,code:code.slice(0,80),message:safeMessage};
 }
+
+
+export function classifyPageSpeedTransportFailure(error:unknown):PageSpeedFailure {
+  const name=String((error as any)?.name??"");
+  if(name==="TimeoutError"||name==="AbortError"||/deadline|timed out/i.test(String((error as any)?.message??""))){
+    return {code:"PAGESPEED_TIMEOUT",message:"Google PageSpeed took too long to analyse this site. Please retry shortly."};
+  }
+  return {code:"PAGESPEED_CONNECTION_FAILED",message:"AuditFlow could not connect to Google PageSpeed. Please retry shortly."};
+}

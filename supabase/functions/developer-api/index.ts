@@ -93,8 +93,7 @@ Deno.serve(async (req) => {
     }
 
     if (method === 'POST' && path.endsWith('/v1/audits')) {
-      const limited = await consume();
-      if (limited) return limited;
+      // The downstream run-audit function meters Developer API keys once.
       const body = await req.json().catch(() => null);
       if (!body || typeof body.url !== 'string') return send({ error: 'Send JSON with a public website url.' }, 400);
       const response = await fetch(supabaseUrl + '/functions/v1/run-audit', {
@@ -107,8 +106,7 @@ Deno.serve(async (req) => {
     }
 
     if (method === 'POST' && path.endsWith('/v1/audits/codebase')) {
-      const limited = await consume();
-      if (limited) return limited;
+      // The downstream audit-code function meters Developer API keys once.
       const incoming = await req.formData().catch(() => null);
       const file = incoming?.get('file');
       if (!(file instanceof File)) return send({ error: 'Send multipart/form-data with a single file field named file.' }, 400);

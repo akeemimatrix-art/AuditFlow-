@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { unzipSync, strFromU8 } from 'npm:fflate@0.8.3';
 import { packChecks } from './rules.ts';
+import { createRuleFindingBridge } from './rule-bridge.ts';
 import { classifySensitiveZipPath, isIgnoredZipPath, isSafeZipEntryAttributes, isSupportedAuditPath, maxBytesForAuditPath, normalizeZipEntryPath, MAX_ARCHIVE_ENTRIES, MAX_ANALYSED_FILES, MAX_EXPANDED_BYTES } from './zip-safety.ts';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS' };
@@ -236,7 +237,10 @@ Deno.serve(async (req) => {
       });
     }
     // Evidence from pack rules is redacted the same way as line matches.
-    const packs = packChecks(texts, (c, p, t, path, line, s) => add(c, p, t, path, line, secretRules.some((r) => r.test(s)) ? '[redacted]' : s));
+    const packs = packChecks(texts, createRuleFindingBridge(
+      add,
+      (snippet) => secretRules.some((r) => r.test(snippet))
+    ));
 
     let depsChecked = false;
     if (deps.length) {

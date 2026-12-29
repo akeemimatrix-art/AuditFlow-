@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 import { buildCodebaseCacheKey, interpretCodebaseClaim } from './codebase-cache.ts';
+import { classifySensitiveZipPath, isSupportedAuditPath } from './zip-safety.ts';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS' };
 const send = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -59,7 +60,7 @@ Deno.serve(async (req) => {
     if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return send({ error: 'That file is not a valid ZIP archive.' }, 400);
   } else {
     if (classifySensitiveZipPath(safeName)) return send({ error: 'That source file appears to contain credentials or a private key. Remove it before uploading.' }, 400);
-    if (!isSupportedAuditPath(safeName) || !wanted.test(safeName)) {
+    if (!isSupportedAuditPath(safeName)) {
       return send({ error: 'Choose one supported source file, such as JS, TS, Python, HTML, CSS, JSON or requirements.txt.' }, 400);
     }
   }

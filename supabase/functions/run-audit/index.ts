@@ -168,6 +168,10 @@ Deno.serve(async (req) => {
     }
 
     stage = 'parse PageSpeed response';
+    const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
+    if (!contentType.includes('application/json') && !contentType.includes('+json')) {
+      return await fail('Google PageSpeed returned an unexpected response type. Please retry.', 502, 'PAGESPEED_CONTENT_TYPE_INVALID');
+    }
     const payload = JSON.parse(responseText);
     const lighthouse = payload?.lighthouseResult;
     if (!lighthouse?.categories || !lighthouse?.audits) {

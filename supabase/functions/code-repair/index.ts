@@ -112,6 +112,18 @@ Deno.serve(async (req) => {
       });
     };
 
+    const queueOrphanCleanup = async (path: string) => {
+      const { error } = await db.from("repair_outputs").insert({
+        user_id: user.id,
+        idempotency_ref: "orphan:" + crypto.randomUUID(),
+        object_path: path,
+        status: "pending",
+        fix_count: 1,
+        expires_at: new Date().toISOString()
+      });
+      if (error) console.error("Could not queue orphan repair object for cleanup:", error.message);
+    };
+
     if (existingOutput) {
       const expired = Date.parse(existingOutput.expires_at) <= Date.now();
       const charged = await existingChargeForRequest();
@@ -392,7 +404,8 @@ Deno.serve(async (req) => {
     }).select("id, object_path, status, expires_at, fix_count").single();
 
     if (recordError || !outputRecord) {
-      await db.storage.from("repair-outputs").remove([objectPath]);
+      const { error: removeError } = await db.storage.from("repair-outputs").remove([objectPath]);
+      if (removeError) await queueOrphanCleanup(objectPath);
       const { data: racedOutput } = await db.from("repair_outputs")
         .select("id, object_path, status, expires_at, fix_count")
         .eq("idempotency_ref", ref).eq("user_id", user.id).maybeSingle();
@@ -403,14 +416,18 @@ Deno.serve(async (req) => {
         return await signExistingOutput(racedOutput);
       }
       console.error("Could not record repaired ZIP:", recordError?.message || "record missing");
-      return send({ error: "The repaired ZIP could not be registered for secure download. No credit was charged." }, 503);
+      return send({ error: "The repaired ZIP could not be registered for secure download. Retry the same request shortly; no duplicate credit will be charged." }, 503);
     }
 
     const { data: signed, error: signingError } = await db.storage.from("repair-outputs")
       .createSignedUrl(objectPath, 900, { download: "auditflow-code-repaired.zip" });
     if (signingError || !signed?.signedUrl) {
-      await db.storage.from("repair-outputs").remove([objectPath]);
-      await db.from("repair_outputs").delete().eq("id", outputRecord.id);
+      const { error: removeError } = await db.storage.from("repair-outputs").remove([objectPath]);
+      if (removeError) {
+        await db.from("repair_outputs").update({ expires_at: new Date().toISOString() }).eq("id", outputRecord.id);
+      } else {
+        await db.from("repair_outputs").delete().eq("id", outputRecord.id);
+      }
       console.error("Could not create signed repair URL:", signingError?.message || "signed URL missing");
       return send({ error: "The secure download link could not be created. No credit was charged." }, 503);
     }
@@ -419,9 +436,24 @@ Deno.serve(async (req) => {
       p_user: user.id,
       p_ref: ref
     });
-    if (chargeError || !charged) {
-      await db.storage.from("repair-outputs").remove([objectPath]);
-      await db.from("repair_outputs").delete().eq("id", outputRecord.id);
+    let chargeConfirmed = Boolean(charged);
+    if (chargeError || !chargeConfirmed) {
+      const { data: reservation, error: reservationError } = await db.from("credit_ledger")
+        .select("id").eq("payment_ref", ref).eq("user_id", user.id).maybeSingle();
+      if (reservationError) {
+        // The RPC outcome is ambiguous. Keep the pending record for an idempotent retry;
+        // never delete a potentially paid output when settlement cannot be confirmed.
+        return send({ error: "We could not confirm credit settlement. Retry this same repair request shortly." }, 503);
+      }
+      chargeConfirmed = Boolean(reservation);
+    }
+    if (!chargeConfirmed) {
+      const { error: removeError } = await db.storage.from("repair-outputs").remove([objectPath]);
+      if (removeError) {
+        await db.from("repair_outputs").update({ expires_at: new Date().toISOString() }).eq("id", outputRecord.id);
+      } else {
+        await db.from("repair_outputs").delete().eq("id", outputRecord.id);
+      }
       return send({ error: "You need 1 available credit for AI code repair. No credit was charged." }, 402);
     }
 

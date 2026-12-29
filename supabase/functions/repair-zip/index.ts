@@ -90,7 +90,10 @@ Deno.serve(async (req) => {
       let extra = `<link rel="stylesheet" href="${'../'.repeat(depth)}auditflow-theme.css">\n`;
       const changes = ['linked the theme'];
       if (!/name=["']viewport/i.test(html)) { extra = '<meta name="viewport" content="width=device-width, initial-scale=1">\n' + extra; changes.push('added the missing mobile viewport tag'); }
-      files[page] = strToU8(html.replace(/<\/head>/i, () => extra + '</head>'));
+      let logName = root + 'AUDIT_CHANGELOG.md';
+    let logIndex = 2;
+    while (files[logName]) logName = root + 'AUDIT_CHANGELOG_' + logIndex++ + '.md';
+    files[logName] = strToU8(log.join('\\n'));
       log.push(`- ${page}: ${changes.join('; ')}. Check: tags inserted before </head>; not viewed in a browser.`);
     }
     log.push('', '## Check yourself', 'Open each page: your own CSS may override parts of the look, or the look may change something you wanted kept.', 'No JavaScript was changed or run.');

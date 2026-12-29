@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { shouldSendReportReadyEmail } from "./policy.ts";
+import { isValidReportNotificationToken, shouldSendReportReadyEmail } from "./policy.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -16,12 +16,30 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return send({ error: "Use POST." }, 405);
 
-  const key = Deno.env.get("BREVO_API_KEY");
-  const sender = Deno.env.get("BREVO_SENDER");
   const base = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!key || !sender || !base || !serviceKey) {
-    console.error("Report-ready email is not configured. Required mailer or Supabase function settings are missing.");
+  if (!base || !serviceKey) {
+    console.error("Report-ready email is not configured. Supabase function settings are missing.");
+    return send({ error: "Email delivery is not configured." }, 503);
+  }
+
+  const db = createClient(base, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+  });
+  const { data: expectedToken, error: tokenError } = await db.rpc("get_report_notification_token");
+  if (tokenError || typeof expectedToken !== "string" || !expectedToken) {
+    console.error("Report notification trigger token is not configured.");
+    return send({ error: "Report notification is not configured." }, 503);
+  }
+  const suppliedToken = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  if (!isValidReportNotificationToken(expectedToken, suppliedToken)) {
+    return send({ error: "Not authorized." }, 401);
+  }
+
+  const key = Deno.env.get("BREVO_API_KEY");
+  const sender = Deno.env.get("BREVO_SENDER");
+  if (!key || !sender) {
+    console.error("Report-ready email sender settings are missing.");
     return send({ error: "Email delivery is not configured." }, 503);
   }
 
@@ -29,9 +47,6 @@ Deno.serve(async (req) => {
   const jobId = body?.job_id;
   if (typeof jobId !== "string" || !uuid.test(jobId)) return send({ error: "A valid report ID is required." }, 400);
 
-  const db = createClient(base, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
-  });
   const { data: report, error: reportError } = await db.from("audit_reports")
     .select("job_id").eq("job_id", jobId).maybeSingle();
   if (reportError) {

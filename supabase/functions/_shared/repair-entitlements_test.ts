@@ -74,3 +74,20 @@ Deno.test("a user with no plan allowance or prepaid credits is rejected",async()
   });
   if(result.ok||result.reason!=="no_credits")throw new Error("No-credit repair was accepted.");
 });
+
+
+import { getActivePaidPlan } from "./repair-entitlements.ts";
+
+Deno.test("paid plan upload access requires a present valid future expiry",()=>{
+  const now=Date.parse("2026-12-30T00:00:00.000Z");
+  const future="2027-01-30T00:00:00.000Z";
+  const past="2026-12-29T23:59:59.000Z";
+  if(getActivePaidPlan("plus",future,now)!=="plus")throw new Error("Valid Plus subscription was not active.");
+  if(getActivePaidPlan("pro",future,now)!=="pro")throw new Error("Valid Pro subscription was not active.");
+  for(const [plan,expiry] of [
+    ["plus",null],["pro",undefined],["plus",""],["pro","not-a-date"],["plus",past],["pro",now]
+  ] as const){
+    if(getActivePaidPlan(plan,expiry,now)!=="free")throw new Error("Missing, invalid or expired plan was treated as active.");
+  }
+  if(getActivePaidPlan("free",future,now)!=="free")throw new Error("Free plan was escalated.");
+});

@@ -44,9 +44,9 @@ export function validateSourceSyntax(file: string, source: string): SyntaxValida
       sourceType: "unambiguous",
       allowAwaitOutsideFunction: true,
       plugins: isTsx
-        ? [["typescript", { isTSX: true }], "jsx"]
+        ? ["typescript", "jsx"]
         : isTs
-          ? [["typescript", { isTSX: false }]]
+          ? ["typescript"]
           : isJsx ? ["jsx"] : []
     });
     return { ok: true, file, parser: "babel", diagnostics: [] };

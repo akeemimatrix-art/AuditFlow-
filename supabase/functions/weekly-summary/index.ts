@@ -30,10 +30,8 @@ Deno.serve(async (req) => {
 
   const base = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const mailKey = Deno.env.get("BREVO_API_KEY");
-  const sender = Deno.env.get("BREVO_SENDER");
-  if (!base || !serviceKey || !mailKey || !sender) {
-    console.error("Weekly summary service is not configured. Required mailer or Supabase function settings are missing.");
+  if (!base || !serviceKey) {
+    console.error("Weekly summary service is not configured. Supabase function settings are missing.");
     return send({ error: "Weekly email delivery is not configured." }, 503);
   }
 
@@ -50,6 +48,13 @@ Deno.serve(async (req) => {
   const suppliedToken = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!isValidWeeklySummaryCronRequest(expectedSecret, suppliedToken)) {
     return send({ error: "Not authorized." }, 401);
+  }
+
+  const mailKey = Deno.env.get("BREVO_API_KEY");
+  const sender = Deno.env.get("BREVO_SENDER");
+  if (!mailKey || !sender) {
+    console.error("Weekly summary sender settings are missing.");
+    return send({ error: "Weekly email delivery is not configured." }, 503);
   }
 
   const now = new Date();

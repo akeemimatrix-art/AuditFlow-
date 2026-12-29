@@ -8,7 +8,7 @@ export type PatchResult =
 export type SyntaxValidation =
   | { ok: true; file: string; parser: "typescript"; diagnostics: [] }
   | { ok: false; file: string; parser: "typescript"; diagnostics: string[] }
-  | { ok: false; file: string; parser: "typescript"; diagnostics: ["unsupported_file_type"] };
+  | { ok: false; file: string; parser: "typescript"; diagnostics: string[] };
 
 const MAX_PATCH_CHARS = 12000;
 const SUPPORTED = /\.(?:js|jsx|ts|tsx)$/i;

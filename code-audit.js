@@ -799,6 +799,7 @@
         '<button class="btn btn-primary btn-block" id="ai-code-repair" type="button" disabled>Repair supported code issues · 1 credit</button>' +
         '<p id="ai-code-repair-message" class="notice" role="status" aria-live="polite"></p>' +
       '</section>');
+    let pendingCodeRepairRequestId = null;
     $("ai-code-repair")?.addEventListener("click", async () => {
       const button = $("ai-code-repair");
       const file = zipInput?.files?.[0];
@@ -810,24 +811,33 @@
       if (!validation.zip) return say("AI code repair accepts ZIP archives only.", "error");
       if (!window.confirm("Use 1 credit for AI code repair? Only exact patches linked to supported security findings can be applied. The service checks syntax and re-scans the result but does not execute your project. Review the changelog and run your own tests before publishing.")) return;
 
+      if (!pendingCodeRepairRequestId) pendingCodeRepairRequestId = crypto.randomUUID();
       const body = new FormData();
       body.append("file", file, file.name);
+      body.append("request_id", pendingCodeRepairRequestId);
       button.disabled = true;
       say("Scanning supported code findings and preparing safely validated patches…");
       try {
         const { data, error } = await client.functions.invoke("code-repair", { body });
-        if (error) return say(await errorMessage(error, "AI code repair failed. Your credit was not charged."), "error");
-        if (!(data instanceof Blob)) return say("The repair service returned an unexpected ZIP response. Your credit was not charged.", "error");
+        if (error) {
+          const status = Number(error?.context?.status ?? error?.status ?? 0);
+          if (status === 410) pendingCodeRepairRequestId = null;
+          return say(await errorMessage(error, "AI code repair failed. Your credit was not charged."), "error");
+        }
+        if (!data?.ok || typeof data.download_url !== "string") {
+          return say(data?.error || "The repair service did not return a secure download link.", "error");
+        }
 
-        const downloadUrl = URL.createObjectURL(data);
         const link = document.createElement("a");
-        link.href = downloadUrl;
+        link.href = data.download_url;
         link.download = "auditflow-code-repaired.zip";
+        link.rel = "noopener";
         document.body.appendChild(link);
         link.click();
         link.remove();
-        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 30000);
-        say("Your repaired ZIP is ready. Review AUDITFLOW_CODE_REPAIR.md and run your project tests before publishing.", "success");
+        pendingCodeRepairRequestId = null;
+        const fixCount = Number.isFinite(Number(data.fixes)) ? Number(data.fixes) : 0;
+        say("Your repaired ZIP is ready (" + fixCount + " fix(es)). Review AUDITFLOW_CODE_REPAIR.md. The signed link expires in 15 minutes and the stored ZIP is automatically deleted within 24 hours. Run your own tests before publishing.", "success");
 
         const { data: userResult } = await client.auth.getUser();
         if (userResult?.user) {

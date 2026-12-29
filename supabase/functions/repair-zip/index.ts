@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { unzipSync, zipSync, strToU8 } from 'npm:fflate@0.8.3';
-import { classifySensitiveZipPath, isIgnoredZipPath, isSafeZipEntryAttributes, normalizeZipEntryPath, MAX_ARCHIVE_ENTRIES, MAX_ARCHIVE_FILES, MAX_ARCHIVE_EXPANDED_BYTES, MAX_ARCHIVE_ENTRY_BYTES } from '../_shared/zip-safety.ts';
+import { classifySensitiveZipPath, isIgnoredZipPath, isSafeZipEntryAttributes, normalizeZipEntryPath, uniqueArchivePath, MAX_ARCHIVE_ENTRIES, MAX_ARCHIVE_FILES, MAX_ARCHIVE_EXPANDED_BYTES, MAX_ARCHIVE_ENTRY_BYTES } from '../_shared/zip-safety.ts';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS' };
 const send = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -90,15 +90,12 @@ Deno.serve(async (req) => {
       let extra = `<link rel="stylesheet" href="${'../'.repeat(depth)}auditflow-theme.css">\n`;
       const changes = ['linked the theme'];
       if (!/name=["']viewport/i.test(html)) { extra = '<meta name="viewport" content="width=device-width, initial-scale=1">\n' + extra; changes.push('added the missing mobile viewport tag'); }
-      let logName = root + 'AUDIT_CHANGELOG.md';
-    let logIndex = 2;
-    while (files[logName]) logName = root + 'AUDIT_CHANGELOG_' + logIndex++ + '.md';
-    files[logName] = strToU8(log.join('\\n'));
       log.push(`- ${page}: ${changes.join('; ')}. Check: tags inserted before </head>; not viewed in a browser.`);
     }
     log.push('', '## Check yourself', 'Open each page: your own CSS may override parts of the look, or the look may change something you wanted kept.', 'No JavaScript was changed or run.');
     if (left.length) log.push('', '## Sensitive files excluded (contents not read)', ...left.map((item) => `- ${item.path}: ${item.kind}`));
-    files[root + 'AUDIT_CHANGELOG.md'] = strToU8(log.join('\n'));
+    const logName = uniqueArchivePath(Object.keys(files), root + 'AUDIT_CHANGELOG.md');
+    files[logName] = strToU8(log.join('\n'));
     const output = zipSync(files);
 
     // Charge only after the ZIP has been built.

@@ -602,8 +602,42 @@ async function setupSettings() {
     if (signOutError) setNotice(notice, signOutError.message, "error");
     else location.href = "login.html";
   });
-  $("delete-account").addEventListener("click", () => {
-    setNotice($("danger-message"), "Secure account deletion is not enabled yet. This button has not deleted your account.", "error");
+  $("delete-account").addEventListener("click", async () => {
+    const button = $("delete-account");
+    const message = $("danger-message");
+    const confirmation = window.prompt(
+      "This permanently deletes your AuditFlow account, audit history, reports, credits, API keys and account data. This cannot be undone.\n\nType DELETE MY ACCOUNT to confirm."
+    );
+    if (confirmation === null) return;
+    if (confirmation !== "DELETE MY ACCOUNT") {
+      setNotice(message, "Account deletion cancelled. The confirmation phrase did not match.", "info");
+      return;
+    }
+    button.disabled = true;
+    button.textContent = "Deleting account…";
+    setNotice(message, "Verifying your session and deleting your account…", "info");
+    try {
+      const { data, error } = await db.functions.invoke("delete-account", {
+        body: { confirmation: "DELETE MY ACCOUNT" }
+      });
+      if (error || data?.ok !== true) {
+        let detail = data?.error || "Could not delete your account. Please retry or contact support.";
+        try {
+          const provider = await error?.context?.json?.();
+          detail = provider?.error || detail;
+        } catch (_) {}
+        throw new Error(detail);
+      }
+      try { localStorage.removeItem(preferenceKey); } catch (_) {}
+      setNotice(message, "Your account has been deleted. Redirecting to the homepage…", "success");
+      await db.auth.signOut().catch(() => {});
+      window.setTimeout(() => { location.replace("index.html?account=deleted"); }, 900);
+    } catch (error) {
+      console.error("Account deletion request failed:", error);
+      setNotice(message, error?.message || "Could not delete your account. Please retry.", "error");
+      button.disabled = false;
+      button.textContent = "Delete Account";
+    }
   });
 }
 document.addEventListener("DOMContentLoaded", () => {

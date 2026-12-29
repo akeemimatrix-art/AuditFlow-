@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { unzipSync, zipSync, strToU8 } from 'npm:fflate@0.8.3';
 import { findGaps, applyFixes } from './core.js';
-import { classifySensitiveZipPath, isIgnoredZipPath, isSafeZipEntryAttributes, normalizeZipEntryPath, MAX_ARCHIVE_ENTRIES, MAX_ARCHIVE_FILES, MAX_ARCHIVE_EXPANDED_BYTES, MAX_ARCHIVE_ENTRY_BYTES } from '../_shared/zip-safety.ts';
+import { classifySensitiveZipPath, isIgnoredZipPath, isSafeZipEntryAttributes, normalizeZipEntryPath, uniqueArchivePath, MAX_ARCHIVE_ENTRIES, MAX_ARCHIVE_FILES, MAX_ARCHIVE_EXPANDED_BYTES, MAX_ARCHIVE_ENTRY_BYTES } from '../_shared/zip-safety.ts';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const send = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -98,10 +98,9 @@ Deno.serve(async (req) => {
       ...(all.length > found.length ? ['', `${all.length - found.length} more problems were not processed (40 per repair).`] : []),
       ...(left.length ? ['', '## Sensitive files excluded (contents not read)', ...left.map((item) => `- ${item.path}: ${item.kind}`)] : [])
     ];
-    let logName = 'AUDIT_CHANGELOG.md';
-    let logIndex = 2;
-    while (files[logName]) logName = 'AUDIT_CHANGELOG_' + logIndex++ + '.md';
-    files[logName] = strToU8(log.join('\\n'));
+    const logName = uniqueArchivePath(Object.keys(files), 'AUDIT_CHANGELOG.md');
+    files[logName] = strToU8(log.join('\n'));
+
     const output = zipSync(files);
 
     const charge = await db.rpc('charge_repair', { p_user: user.id, p_ref: ref });

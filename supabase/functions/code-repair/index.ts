@@ -12,7 +12,7 @@ import {
   type SecurityIssue
 } from "./repair-policy.ts";
 import { classifyRepairOutputAction } from "./output-policy.ts";
-import { canStartRepairBuild, loadRepairPlanUsage, settleRepairBuildForUser } from "../_shared/repair-entitlements.ts";
+import { canStartRepairBuild, getActivePaidPlan, loadRepairPlanUsage, settleRepairBuildForUser } from "../_shared/repair-entitlements.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -50,10 +50,7 @@ Deno.serve(async (req) => {
     .select("plan, plan_until, credits").eq("id", user.id).maybeSingle();
   if (profileError || !profile) return send({ error: "Could not load your account plan. Please retry." }, 500);
 
-  const candidatePlan = String(profile.plan ?? "free").toLowerCase();
-  const expiry = profile.plan_until ? Date.parse(profile.plan_until) : null;
-  const planIsActive = !profile.plan_until || (Number.isFinite(expiry) && expiry > Date.now());
-  const plan = planIsActive && (candidatePlan === "plus" || candidatePlan === "pro") ? candidatePlan : "free";
+  const plan = getActivePaidPlan(profile.plan, profile.plan_until);
   const maxMb = plan === "pro" ? 50 : plan === "plus" ? 15 : 2;
 
   if (Number(req.headers.get("content-length") ?? 0) > (maxMb + 1) * 1024 * 1024) {

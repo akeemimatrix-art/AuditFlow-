@@ -213,7 +213,7 @@ Deno.serve(async (req) => {
       }));
     const values = Object.values(scores);
     if (!values.length) return await fail('The website audit did not return category scores. Please retry.', 502, 'PAGESPEED_NO_CATEGORY_SCORES');
-    const preview = buildAuditPreview(url.href, scores, findings);
+    const preview = buildAuditPreview(url.href, scores, findings, finalUrlSafety.url);
 
     stage = 'save findings';
     const rawResult = await db.from('audit_raw').insert({ job_id: jobId, findings });

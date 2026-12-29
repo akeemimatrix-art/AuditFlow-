@@ -135,26 +135,30 @@
     const choose = $("repair-choose-project-zip");
     const restyle = $("repair");
     const aiRepair = $("ai-repair");
+    const codeRepair = $("ai-code-repair");
     const suggest = $("suggest");
     if (!file) {
       if (status) status.textContent = "No ZIP selected yet. Choose one here or in the Project step.";
       if (choose) choose.textContent = "Choose project ZIP";
       if (restyle) restyle.disabled = true;
       if (aiRepair) aiRepair.disabled = true;
+      if (codeRepair) codeRepair.disabled = true;
       if (suggest) suggest.disabled = true;
       return;
     }
 
     const zip = isZipFile(file);
     const sizeMb = (file.size / 1048576).toFixed(2);
+    const withinPlanLimit = file.size <= uploadLimitMb * 1024 * 1024;
     let label = file.name + " · " + sizeMb + " MB";
     if (!zip) label += " · A ZIP is required for repair.";
-    else if (file.size > 10 * 1024 * 1024) label += " · AI tools limit: 10 MB.";
+    else if (!withinPlanLimit) label += " · " + activePlan.toUpperCase() + " plan limit: " + uploadLimitMb + " MB.";
     if (status) status.textContent = label;
     if (choose) choose.textContent = "Change project ZIP";
     if (restyle) restyle.disabled = !zip;
-    if (aiRepair) aiRepair.disabled = !zip || file.size > 10 * 1024 * 1024;
-    if (suggest) suggest.disabled = !zip || file.size > 10 * 1024 * 1024;
+    if (aiRepair) aiRepair.disabled = !zip || !withinPlanLimit;
+    if (codeRepair) codeRepair.disabled = !zip || !withinPlanLimit;
+    if (suggest) suggest.disabled = !zip || !withinPlanLimit;
   };
   const updateUploadLabel = () => {
     const planNote = $("code-upload-plan");
@@ -675,7 +679,7 @@
       const say = (message, kind = "info") => updateMessage("ai-repair-message", message, kind);
       if (!await signedIn()) return say("Log in first.", "error");
       if (!file || !isZipFile(file)) return say("Choose a project ZIP using the Choose project ZIP button above.", "error");
-      if (file.size > 10 * 1024 * 1024) return say("AI repair accepts ZIP files up to 10 MB.", "error");
+      if (file.size > uploadLimitMb * 1024 * 1024) return say("Your " + activePlan.toUpperCase() + " plan allows uploads up to " + uploadLimitMb + " MB.", "error");
       const validation = validateFile(file);
       if (!validation.ok) return say(validation.message, "error");
       if (!window.confirm("Use 1 credit for AI accessibility repair? The AI cannot see image pixels. Review the change log before using the ZIP.")) return;
@@ -731,7 +735,7 @@
       const say = (message, kind = "info") => updateMessage("suggest-message", message, kind);
       if (!await signedIn()) return say("Log in first.", "error");
       if (!file || !isZipFile(file)) return say("Choose a project ZIP using the Choose project ZIP button above.", "error");
-      if (file.size > 10 * 1024 * 1024) return say("Security suggestions accept ZIP files up to 10 MB.", "error");
+      if (file.size > uploadLimitMb * 1024 * 1024) return say("Your " + activePlan.toUpperCase() + " plan allows uploads up to " + uploadLimitMb + " MB.", "error");
       const validation = validateFile(file);
       if (!validation.ok) return say(validation.message, "error");
       if (!window.confirm("Use 1 credit for AI security fix suggestions? No files will be changed. If no matching issues are found, you will not be charged.")) return;
@@ -775,6 +779,62 @@
       } catch (error) {
         console.error("Security suggestions failed:", error);
         say(error?.message || "Could not connect to the suggestion service. Please try again.", "error");
+      } finally {
+        button.disabled = false;
+        refreshRepairProjectPicker();
+      }
+    });
+    refreshRepairProjectPicker();
+  }
+
+
+  // AI code repair: apply only exact, scanner-linked JavaScript/TypeScript patches.
+  if (templatesStudioPage && $("ai-credit-tools") && !$("ai-code-repair")) {
+    $("ai-credit-tools").querySelector(".ai-credit-tool-list")?.insertAdjacentHTML("beforeend",
+      '<section class="ai-credit-tool" aria-labelledby="ai-code-repair-title">' +
+        '<div class="ai-credit-tool-heading"><div><span class="studio-cost-pill studio-cost-pill-paid">PAID AI · 1 CREDIT</span><h3 id="ai-code-repair-title">AI code repair</h3></div></div>' +
+        '<p>Finds a small set of supported JavaScript and TypeScript security risks, proposes exact code patches, then checks each change against the original source, syntax and a security re-scan. It does not run your code.</p>' +
+        '<button class="btn btn-primary btn-block" id="ai-code-repair" type="button" disabled>Repair supported code issues · 1 credit</button>' +
+        '<p id="ai-code-repair-message" class="notice" role="status" aria-live="polite"></p>' +
+      '</section>');
+    $("ai-code-repair")?.addEventListener("click", async () => {
+      const button = $("ai-code-repair");
+      const file = zipInput?.files?.[0];
+      const say = (message, kind = "info") => updateMessage("ai-code-repair-message", message, kind);
+      if (!await signedIn()) return say("Log in first.", "error");
+      if (!file || !isZipFile(file)) return say("Choose a project ZIP using the Choose project ZIP button above.", "error");
+      const validation = validateFile(file);
+      if (!validation.ok) return say(validation.message, "error");
+      if (!validation.zip) return say("AI code repair accepts ZIP archives only.", "error");
+      if (!window.confirm("Use 1 credit for AI code repair? Only exact patches linked to supported security findings can be applied. The service checks syntax and re-scans the result but does not execute your project. Review the changelog and run your own tests before publishing.")) return;
+
+      const body = new FormData();
+      body.append("file", file, file.name);
+      button.disabled = true;
+      say("Scanning supported code findings and preparing safely validated patches…");
+      try {
+        const { data, error } = await client.functions.invoke("code-repair", { body });
+        if (error) return say(await errorMessage(error, "AI code repair failed. Your credit was not charged."), "error");
+        if (!(data instanceof Blob)) return say("The repair service returned an unexpected ZIP response. Your credit was not charged.", "error");
+
+        const downloadUrl = URL.createObjectURL(data);
+        const link = document.createElement("a");
+        link.href = downloadUrl;
+        link.download = "auditflow-code-repaired.zip";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 30000);
+        say("Your repaired ZIP is ready. Review AUDITFLOW_CODE_REPAIR.md and run your project tests before publishing.", "success");
+
+        const { data: userResult } = await client.auth.getUser();
+        if (userResult?.user) {
+          const { data: profile } = await client.from("profiles").select("credits").eq("id", userResult.user.id).maybeSingle();
+          if (profile) window.updateAuditFlowCredits?.(profile.credits);
+        }
+      } catch (error) {
+        console.error("AI code repair failed:", error);
+        say(error?.message || "Could not connect to AI code repair. Please try again.", "error");
       } finally {
         button.disabled = false;
         refreshRepairProjectPicker();

@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { unzipSync, zipSync, strFromU8, strToU8 } from 'npm:fflate@0.8.2';
+import { unzipSync, zipSync, strToU8 } from 'npm:fflate@0.8.3';
+import { classifySensitiveZipPath, isIgnoredZipPath, isSafeZipEntryAttributes, normalizeZipEntryPath, MAX_ARCHIVE_ENTRIES, MAX_ARCHIVE_FILES, MAX_ARCHIVE_EXPANDED_BYTES, MAX_ARCHIVE_ENTRY_BYTES } from '../_shared/zip-safety.ts';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS' };
 const send = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -40,20 +41,37 @@ Deno.serve(async (req) => {
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return send({ error: "That file is not a valid ZIP archive." }, 400);
     const ref = 'repair:' + user.id + ':' + look + ':' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
-    const { data: done } = await db.from('credit_ledger').select('id').eq('payment_ref', ref).maybeSingle();
+    const { data: done } = await db.from('credit_ledger').select('id').eq('payment_ref', ref).eq('user_id', user.id).maybeSingle();
     if (!done && !(profile?.credits > 0)) return send({ error: 'You need 1 credit to download a fixed ZIP.' }, 402);
 
-    let total = 0, count = 0, unsafe = false;
-    const left: string[] = [];
+    let total = 0, count = 0, seenEntries = 0, archiveRejected = '';
+    const left: Array<{ path: string; kind: string }> = [];
+    const seenPaths = new Set<string>();
     const files = unzipSync(bytes, { filter: (f) => {
+      seenEntries++;
+      if (seenEntries > MAX_ARCHIVE_ENTRIES) { archiveRejected = 'The ZIP contains too many entries. Limit it to 1,500 files and folders.'; return false; }
+      const safePath = normalizeZipEntryPath(f.name);
+      if (!safePath.ok) { archiveRejected = 'The ZIP contains an unsafe path (' + safePath.reason + ').'; return false; }
+      const path = safePath.path;
+      if (seenPaths.has(path)) { archiveRejected = 'The ZIP contains duplicate paths.'; return false; }
+      seenPaths.add(path);
+      if (!isSafeZipEntryAttributes(f.attrs)) { archiveRejected = 'The ZIP contains a symbolic link or special filesystem entry.'; return false; }
       if (f.name.endsWith('/')) return false;
-      if (f.name.startsWith('/') || f.name.includes('\\') || f.name.split('/').includes('..')) { unsafe = true; return false; }
-      if (/(^|\/)(node_modules|\.git)\/|(^|\/)\.env|\.(pem|key)$/.test(f.name)) { left.push(f.name); return false; }
-      total += f.originalSize; count++;
-      if (total > 40_000_000 || count > 2000) { unsafe = true; return false; }
-      return true;
+      const sensitiveKind = classifySensitiveZipPath(path);
+      if (sensitiveKind) { if (left.length < 50) left.push({ path, kind: sensitiveKind }); return false; }
+      if (isIgnoredZipPath(path)) return false;
+      if (!Number.isSafeInteger(f.originalSize) || f.originalSize < 0 || f.originalSize > MAX_ARCHIVE_ENTRY_BYTES) {
+        archiveRejected = 'A ZIP entry has invalid size metadata or exceeds the 30 MB per-file safety limit.'; return false;
+      }
+      if (count >= MAX_ARCHIVE_FILES || total + f.originalSize > MAX_ARCHIVE_EXPANDED_BYTES) {
+        archiveRejected = 'The ZIP expands beyond the 80 MB / 1,500-file restyling limit.'; return false;
+      }
+      if (f.originalSize > 1_000_000 && f.originalSize / Math.max(1, f.size) > 1000) {
+        archiveRejected = 'The ZIP contains an unusually compressed entry. Rebuild the archive and retry.'; return false;
+      }
+      count++; total += f.originalSize; return true;
     } });
-    if (unsafe) return send({ error: 'That ZIP is too large when opened or has unsafe file paths.' }, 400);
+    if (archiveRejected) return send({ error: archiveRejected + ' You were not charged.' }, 400);
     const pages = Object.keys(files).filter((p) => /\.html?$/i.test(p) && !p.startsWith('__MACOSX'));
     if (!pages.length) return send({ error: 'No HTML pages found. Version 1 restyles plain HTML and CSS sites only. You were not charged.' }, 400);
 
@@ -76,7 +94,7 @@ Deno.serve(async (req) => {
       log.push(`- ${page}: ${changes.join('; ')}. Check: tags inserted before </head>; not viewed in a browser.`);
     }
     log.push('', '## Check yourself', 'Open each page: your own CSS may override parts of the look, or the look may change something you wanted kept.', 'No JavaScript was changed or run.');
-    if (left.length) log.push('', '## Left out of this ZIP for safety', ...left.slice(0, 50).map((p) => '- ' + p));
+    if (left.length) log.push('', '## Sensitive files excluded (contents not read)', ...left.map((item) => `- ${item.path}: ${item.kind}`));
     files[root + 'AUDIT_CHANGELOG.md'] = strToU8(log.join('\n'));
     const output = zipSync(files);
 

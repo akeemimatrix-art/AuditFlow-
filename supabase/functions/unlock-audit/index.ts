@@ -13,7 +13,13 @@ const complete = (list: any[]) => list.map((f) => {
   return {
     title: f.title,
     category: f.category ?? 'Website',
-    severity: f.penalty === undefined ? 'Not rated' : f.penalty >= 15 ? 'High' : f.penalty >= 10 ? 'Medium' : 'Low',
+    severity: f.severity ?? (f.penalty === undefined ? 'Not rated' : f.penalty >= 15 ? 'High' : f.penalty >= 10 ? 'Medium' : 'Low'),
+    rule_id: f.rule_id ?? null,
+    pack: f.pack ?? f.category ?? null,
+    detection: f.detection ?? null,
+    auto_fix_allowed: f.auto_fix_allowed === true,
+    remediation: f.remediation ?? null,
+    rule_version: f.rule_version ?? null,
     occurrences: f.count ?? items.length,
     why: f.description,
     evidence: items.map((i: any) => {

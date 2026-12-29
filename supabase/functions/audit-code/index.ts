@@ -115,13 +115,47 @@ Deno.serve(async (req) => {
     if (!files) return fail('No readable source files were found in the upload.', 400);
 
     const found = new Map<string, any>();
-    const add = (category: string, penalty: number, title: string, path: string, line: number, snippet: string) => {
-      const f = found.get(title) ?? { category, penalty, title, count: 0, value: `${path}:${line}`, description: `${category} check: ${title}.`, details: { items: [] } };
+    const add = (
+      category: string,
+      penalty: number,
+      title: string,
+      path: string,
+      line: number,
+      snippet: string,
+      metadata?: {
+        rule_id: string;
+        pack: string;
+        severity: "low" | "medium" | "high";
+        detection: "deterministic" | "heuristic";
+        auto_fix_allowed: boolean;
+        remediation: string;
+        rule_version: string;
+      }
+    ) => {
+      const key = metadata?.rule_id || title;
+      const f = found.get(key) ?? {
+        category,
+        penalty,
+        title,
+        count: 0,
+        value: `${path}:${line}`,
+        description: `${category} check: ${title}.`,
+        details: { items: [] }
+      };
       f.count++;
+      if (metadata) {
+        f.rule_id = metadata.rule_id;
+        f.pack = metadata.pack;
+        f.severity = metadata.severity;
+        f.detection = metadata.detection;
+        f.auto_fix_allowed = metadata.auto_fix_allowed;
+        f.remediation = metadata.remediation;
+        f.rule_version = metadata.rule_version;
+        f.description = metadata.remediation;
+      }
       if (f.details.items.length < 3) f.details.items.push({ file: path, line, snippet });
-      found.set(title, f);
+      found.set(key, f);
     };
-    if (envFile) add('Security', 20, 'Environment file included in the upload', envFile, 1, '[not read]');
     const deps: { package: { name: string; ecosystem: string }; version: string }[] = [];
     const texts: Record<string, string> = {};
     for (const [path, data] of Object.entries(entries)) {

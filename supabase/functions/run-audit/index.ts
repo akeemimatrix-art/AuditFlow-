@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { classifyPageSpeedFailure, classifyPageSpeedTransportFailure, safeFailureDiagnostics } from './diagnostics.ts';
-import { buildAuditPreview } from '../_shared/audit-lifecycle.ts';
+import { buildAuditPreview, reuseCachedAuditPreview } from '../_shared/audit-lifecycle.ts';
 import { readTextBodyLimited, validatePublicHttpUrl } from './url-security.ts';
 
 const cors = {
@@ -101,10 +101,16 @@ Deno.serve(async (req) => {
     stage = 'cache lookup';
     const since = new Date(Date.now() - 86400000).toISOString();
     const { data: cached, error: cacheError } = await db.from('audit_jobs')
-      .select('id,preview').eq('user_id', user.id).eq('url', url.href)
-      .eq('status', 'preview_ready').gte('created_at', since).limit(1);
+      .select('id,user_id,preview,status,unlocked')
+      .eq('user_id', user.id)
+      .eq('url', url.href)
+      .in('status', ['preview_ready', 'complete'])
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(1);
     if (cacheError) throw cacheError;
-    if (cached?.[0]) return send({ ...(cached[0].preview ?? {}), job_id: cached[0].id });
+    const reusable = reuseCachedAuditPreview(cached?.[0], user.id);
+    if (reusable) return send(reusable);
 
     stage = 'request tracking';
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown';

@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
     };
     const signExistingOutput = async (record: any) => {
       const { data: signed, error } = await db.storage.from("repair-outputs")
-        .createSignedUrl(record.object_path, 900);
+        .createSignedUrl(record.object_path, 900, { download: "auditflow-code-repaired.zip" });
       if (error || !signed?.signedUrl) {
         console.error("Could not sign existing repair output:", error?.message || "signed URL missing");
         return send({ error: "The repaired ZIP is temporarily unavailable. Please retry." }, 503);
@@ -407,7 +407,7 @@ Deno.serve(async (req) => {
     }
 
     const { data: signed, error: signingError } = await db.storage.from("repair-outputs")
-      .createSignedUrl(objectPath, 900);
+      .createSignedUrl(objectPath, 900, { download: "auditflow-code-repaired.zip" });
     if (signingError || !signed?.signedUrl) {
       await db.storage.from("repair-outputs").remove([objectPath]);
       await db.from("repair_outputs").delete().eq("id", outputRecord.id);

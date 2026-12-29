@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { unzipSync, strFromU8 } from 'npm:fflate@0.8.3';
 import { scan } from './core.js';
-import { classifySensitiveZipPath, isIgnoredZipPath, isSafeZipEntryAttributes, normalizeZipEntryPath, isSupportedScriptPath, MAX_ARCHIVE_ENTRIES, MAX_ARCHIVE_FILES, MAX_ARCHIVE_EXPANDED_BYTES } from '../_shared/zip-safety.ts';
+import { classifySensitiveZipPath, isIgnoredZipPath, isSafeZipEntryAttributes, normalizeZipEntryPath, isSupportedScriptPath, MAX_ARCHIVE_ENTRIES } from '../_shared/zip-safety.ts';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const send = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -34,7 +34,9 @@ Deno.serve(async (req) => {
     if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return send({ error: 'That file is not a valid ZIP archive.' }, 400);
     const ref = 'suggest:' + user.id + ':' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
     const { data: paid } = await db.from('credit_ledger').select('id').eq('payment_ref', ref).eq('user_id', user.id).maybeSingle();
-    if (!paid && !(profile.credits > 0)) return send({ error: 'You need 1 c    let total = 0, count = 0, seenEntries = 0, archiveRejected = '';
+    if (!paid && !(profile.credits > 0)) return send({ error: 'You need 1 credit for fix suggestions.' }, 402);
+
+    let total = 0, count = 0, seenEntries = 0, archiveRejected = '';
     const skippedSensitive: Array<{ path: string; kind: string }> = [];
     const seenPaths = new Set<string>();
     const entries = unzipSync(bytes, { filter: (f) => {

@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { scanCodebaseBytes } from "../audit-code/codebase-scanner.ts";
+import { processCodebaseWorkerJob } from "./pipeline.ts";
 import { shouldCleanupCodebaseObject, timingSafeEqual } from "./worker-policy.ts";
 
 const send = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -99,88 +99,48 @@ Deno.serve(async (req) => {
     return send({ ok: true, processed: 0, uploads_failed: uploadsFailed });
   }
 
-  let stage = "download input";
-  try {
-    if (!job.object_path || typeof job.lock_token !== "string") {
-      throw new Error("Queued codebase scan has no valid storage path or lease.");
-    }
-
-    const { data: download, error: downloadError } = await db.storage.from("codebase-inputs").download(job.object_path);
-    if (downloadError || !download) {
-      throw new Error("Could not retrieve the stored project upload: " + (downloadError?.message || "object not found"));
-    }
-
-    stage = "scan uploaded project";
-    const bytes = new Uint8Array(await download.arrayBuffer());
-    const result = await scanCodebaseBytes(
-      bytes,
-      job.is_zip === true,
-      String(job.original_name || "upload"),
-      String(job.cache_key || "")
-    );
-
-    stage = "save scan findings";
-    const { data: completed, error: completeError } = await db.rpc("complete_codebase_scan", {
-      p_job_id: job.job_id,
-      p_lock_token: job.lock_token,
-      p_preview: result.preview,
-      p_findings: result.findings
-    });
-    if (completeError || completed !== true) {
-      throw new Error("The scan result could not be committed: " + (completeError?.message || "job lease was lost"));
-    }
-
-    const { error: removeError } = await db.storage.from("codebase-inputs").remove([job.object_path]);
-    if (!removeError) {
-      await db.from("codebase_scan_queue").update({
+  const result = await processCodebaseWorkerJob(job, {
+    download: async (path) => {
+      const { data: download, error } = await db.storage.from("codebase-inputs").download(path);
+      if (error || !download) {
+        throw new Error("Could not retrieve the stored project upload: " + (error?.message || "object not found"));
+      }
+      return new Uint8Array(await download.arrayBuffer());
+    },
+    complete: async (claimedJob, scan) => {
+      const { data, error } = await db.rpc("complete_codebase_scan", {
+        p_job_id: claimedJob.job_id,
+        p_lock_token: claimedJob.lock_token,
+        p_preview: scan.preview,
+        p_findings: scan.findings
+      });
+      if (error) throw error;
+      return data === true;
+    },
+    fail: async (claimedJob, message, retryable) => {
+      const { data, error } = await db.rpc("fail_codebase_scan", {
+        p_job_id: claimedJob.job_id,
+        p_lock_token: claimedJob.lock_token,
+        p_message: message,
+        p_retryable: retryable
+      });
+      if (error) throw error;
+      return data;
+    },
+    remove: async (path) => {
+      const { error } = await db.storage.from("codebase-inputs").remove([path]);
+      if (error) console.error("Could not remove codebase input:", error.message);
+      return !error;
+    },
+    clearObjectPath: async (jobId, status, path) => {
+      const { error } = await db.from("codebase_scan_queue").update({
         object_path: null,
         updated_at: new Date().toISOString()
-      }).eq("job_id", job.job_id).eq("status", "complete");
-    } else {
-      console.error("Codebase scan completed but the input ZIP could not be deleted:", removeError.message);
-    }
+      }).eq("job_id", jobId).eq("status", status).eq("object_path", path);
+      if (error) console.error("Could not clear removed codebase input path:", error.message);
+    },
+    onError: (stage, message) => console.error("Codebase worker failed at " + stage + ":", message)
+  });
 
-    return send({
-      ok: true,
-      processed: 1,
-      job_id: job.job_id,
-      status: "preview_ready",
-      findings: result.findings.length,
-      uploads_failed: uploadsFailed
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown codebase worker error";
-    console.error("Codebase worker failed at " + stage + ":", message);
-
-    const retryable = stage !== "scan uploaded project";
-    const { data: failure, error: failureError } = await db.rpc("fail_codebase_scan", {
-      p_job_id: job.job_id,
-      p_lock_token: job.lock_token,
-      p_message: message,
-      p_retryable: retryable
-    });
-    if (failureError) {
-      console.error("Could not record codebase worker failure:", failureError.message);
-      return send({ error: "The scan failed and its retry state could not be saved." }, 500);
-    }
-
-    if (failure?.status === "failed" && job.object_path) {
-      const { error: removeError } = await db.storage.from("codebase-inputs").remove([job.object_path]);
-      if (!removeError) {
-        await db.from("codebase_scan_queue").update({ object_path: null, updated_at: new Date().toISOString() })
-          .eq("job_id", job.job_id).eq("status", "failed").eq("object_path", job.object_path);
-      } else {
-        console.error("Terminally failed codebase input remains queued for cleanup:", removeError.message);
-      }
-    }
-
-    return send({
-      ok: false,
-      processed: 1,
-      job_id: job.job_id,
-      retry: failure?.status === "queued",
-      status: failure?.status || "unknown",
-      uploads_failed: uploadsFailed
-    }, 200);
-  }
+  return send(result.body, result.status);
 });

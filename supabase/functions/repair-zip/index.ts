@@ -31,6 +31,10 @@ Deno.serve(async (req) => {
   if (Number(req.headers.get('content-length') ?? 0) > (maxMb + 1) * 1024 * 1024) return tooBig();
   const form = await req.formData().catch(() => null);
   const file = form?.get('file'), look = String(form?.get('look'));
+  const requestId = String(form?.get('request_id') ?? '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    return send({ error: 'A valid repair request ID is required. Retry the action.' }, 400);
+  }
   if (!(file instanceof File)) return send({ error: 'Upload a project ZIP.' }, 400);
   if (!/\.zip$/i.test(file.name)) return send({ error: 'Fix & Restyle accepts ZIP archives only.' }, 400);
   if (file.size === 0) return send({ error: 'The selected ZIP is empty.' }, 400);
@@ -41,7 +45,7 @@ Deno.serve(async (req) => {
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return send({ error: "That file is not a valid ZIP archive." }, 400);
-    const ref = 'repair:' + user.id + ':' + look + ':' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
+    const ref = 'repair:' + user.id + ':' + look + ':' + requestId + ':' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
     const [{ data: done, error: creditError }, { data: previousPlan, error: planError }] = await Promise.all([
       db.from('credit_ledger').select('id').eq('payment_ref', ref).eq('user_id', user.id).eq('reason', 'reserve').maybeSingle(),
       db.from('repair_plan_usage').select('id').eq('request_ref', ref).eq('user_id', user.id).is('refunded_at', null).maybeSingle()

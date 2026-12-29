@@ -29,9 +29,9 @@ export function safeFailureDiagnostics(stage:string, message:string, apiKey=""):
   const normalizedStage=String(stage||"unknown")
     .replace(/[^a-z0-9 _-]/gi,"")
     .slice(0,80)||"unknown";
-  const safeMessage=String(message||"The website audit failed.")
-    .replaceAll(apiKey,"[redacted]")
-    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi,"Bearer [redacted]")
+  const rawMessage=String(message||"The website audit failed.");
+  const safeMessage=(apiKey ? rawMessage.replaceAll(apiKey,"[redacted]") : rawMessage)
+    .replace(/Bearer\\s+[A-Za-z0-9._-]+/gi,"Bearer [redacted]")
     .replace(/(?:AIza)[A-Za-z0-9_-]{20,}/g,"[redacted]")
     .slice(0,500);
   const code=normalizedStage.toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"")+"_FAILED";

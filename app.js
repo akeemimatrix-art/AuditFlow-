@@ -340,6 +340,13 @@ function renderAuditResult(data) {
     `<div class="preference-row"><span class="preference-label">${escapeHtml(name)}</span><strong>${escapeHtml(value)}/100</strong></div>`).join("");
   const findings = (data?.top || []).map((finding) =>
     `<div class="preference-row"><span class="preference-label">${escapeHtml(finding.title)}</span><span>${escapeHtml(finding.value || "")}</span></div>`).join("");
+  const requestedUrl = String(data?.requested_url || data?.url || "");
+  const auditedUrl = String(data?.audited_url || data?.url || "");
+  const urlNotice = data?.redirected === true && requestedUrl && auditedUrl
+    ? `<p class="key-note">PageSpeed followed a redirect. Submitted address: ${escapeHtml(requestedUrl)}. Audited destination: ${escapeHtml(auditedUrl)}.</p>`
+    : auditedUrl
+      ? `<p class="key-note">Audited website: ${escapeHtml(auditedUrl)}</p>`
+      : "";
   const alreadyUnlocked = data?.unlocked === true;
   const unlockLabel = alreadyUnlocked
     ? "View saved full report · no extra charge"
@@ -354,6 +361,7 @@ function renderAuditResult(data) {
     <p class="eyebrow">Audit preview</p>
     <h2>Overall score: ${escapeHtml(data?.overall ?? "—")}/100</h2>
     <p style="margin:8px 0 14px">${escapeHtml(data?.total ?? 0)} issues found.</p>
+    ${urlNotice}
     <h3>Audit scores</h3>${scoreMarkup}
     <h3 style="margin-top:16px">Top findings</h3>${findings || "<p>No findings were returned.</p>"}
     ${unlockMarkup}
@@ -398,6 +406,13 @@ async function unlockAuditReport(jobId, button, alreadyUnlocked = false) {
 function renderFullAuditReport(report) {
   const target = $("audit-result");
   if (!target) return;
+  const reportRequestedUrl = String(report?.requested_url || "");
+  const reportAuditedUrl = String(report?.audited_url || reportRequestedUrl);
+  const reportUrlNotice = report?.redirected === true && reportRequestedUrl && reportAuditedUrl
+    ? `<p class="key-note">Requested address: ${escapeHtml(reportRequestedUrl)}. PageSpeed audited the final destination: ${escapeHtml(reportAuditedUrl)}.</p>`
+    : reportAuditedUrl
+      ? `<p class="key-note">Audited website: ${escapeHtml(reportAuditedUrl)}</p>`
+      : "";
   const roadmap = report.roadmap.map((item, index) =>
     `<article class="report-roadmap-item">
       <div class="report-roadmap-head"><span class="eyebrow">Priority ${escapeHtml(item.priority ?? index + 1)}</span><h4>${escapeHtml(item.title || `Action ${index + 1}`)}</h4></div>
@@ -408,6 +423,7 @@ function renderFullAuditReport(report) {
   target.innerHTML = `<div class="card page-panel full-audit-report">
     <p class="eyebrow">Full report unlocked</p>
     <h2>Website audit report</h2>
+    ${reportUrlNotice}
     <div class="full-report-summary"><h3>Executive summary</h3><p>${escapeHtml(report.summary)}</p></div>
     <h3 class="report-roadmap-title">Prioritized action plan</h3>
     <div class="report-roadmap">${roadmap || "<p>No roadmap items were returned.</p>"}</div>

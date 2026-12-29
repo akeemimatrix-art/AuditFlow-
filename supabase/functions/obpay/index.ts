@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { verifyProviderTransaction } from './payment-verification.ts';
+import { lookupObPayTransaction } from './payment-adapter.ts';
 
 const API = 'https://obpay.online/api/public/v1';
 const FX_API = 'https://v6.exchangerate-api.com/v6/latest/USD';
@@ -154,15 +154,8 @@ const quoteApiFor = async (db: any, method: string, country: string, days: numbe
   return { price, currency, currency_name: currencyNames[currency] ?? currency, source: 'exchange-rate', exchange_rate: rate, rate_updated_at: new Date(rates.updatedAt).toISOString(), developer_api_days: days };
 };
 
-const providerPayment = async (order: any, apiKey: string) => {
-  const res = await fetch(`${API}/transactions/${encodeURIComponent(order.reference)}`, {
-    headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
-    signal: AbortSignal.timeout(20000)
-  }).catch(() => null);
-  if (!res?.ok) return { paid: false, failed: false, status: 'unavailable' };
-  const payload: unknown = await res.json().catch(() => null);
-  return verifyProviderTransaction(order, payload);
-};
+const providerPayment = async (order: any, apiKey: string) =>
+  await lookupObPayTransaction(order, apiKey, API);
 
 const settleOrder = async (db: any, order: any, kind: 'credit' | 'plan' | 'api', apiKey: string) => {
   const verified = await providerPayment(order, apiKey);

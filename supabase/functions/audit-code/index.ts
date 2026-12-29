@@ -4,6 +4,7 @@ import { classifyDeveloperApiUsage, DEVELOPER_API_DAILY_LIMIT } from '../develop
 import { buildCodebaseCacheKey, interpretCodebaseClaim } from './codebase-cache.ts';
 import { classifySensitiveZipPath, isSupportedAuditPath } from './zip-safety.ts';
 import { getActivePaidPlan } from '../_shared/repair-entitlements.ts';
+import { persistCodebaseUpload } from './upload-pipeline.ts';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS' };
 const send = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -130,52 +131,56 @@ Deno.serve(async (req) => {
     }
 
     const objectPath=user.id+'/'+job.id+'/'+safeName;
-    const {error:queueInsertError}=await db.from('codebase_scan_queue').insert({
-      job_id:job.id,
-      user_id:user.id,
-      cache_key:name,
-      original_name:safeName,
-      is_zip:isZip,
-      object_path:objectPath,
-      status:'uploading'
+    const persisted=await persistCodebaseUpload({
+      jobId:job.id,
+      userId:user.id,
+      cacheKey:name,
+      originalName:safeName,
+      isZip,
+      objectPath,
+      bytes
+    },{
+      insertQueue:async(row)=>{
+        const {error}=await db.from('codebase_scan_queue').insert(row);
+        if(error)console.error('Could not create durable codebase queue record:',error.message);
+        return !error;
+      },
+      upload:async(path,uploadBytes,zip)=>{
+        const {error}=await db.storage.from('codebase-inputs').upload(path,uploadBytes,{
+          contentType:zip?'application/zip':'application/octet-stream',
+          cacheControl:'1800',
+          upsert:false
+        });
+        if(error)console.error('Could not store codebase input:',error.message);
+        return !error;
+      },
+      activateQueue:async(jobId)=>{
+        const {error}=await db.from('codebase_scan_queue').update({
+          status:'queued',
+          available_at:new Date().toISOString(),
+          updated_at:new Date().toISOString()
+        }).eq('job_id',jobId).eq('status','uploading');
+        if(error)console.error('Could not activate codebase queue record:',error.message);
+        return !error;
+      },
+      remove:async(path)=>{
+        const {error}=await db.storage.from('codebase-inputs').remove([path]);
+        if(error)console.error('Could not remove failed codebase input:',error.message);
+        return !error;
+      },
+      markFailed:async(jobId,message,objectRemoved)=>{
+        await db.from('codebase_scan_queue').update({
+          status:'failed',
+          object_path:objectRemoved?null:objectPath,
+          last_error:message,
+          processed_at:new Date().toISOString(),
+          updated_at:new Date().toISOString()
+        }).eq('job_id',jobId);
+      }
     });
-    if(queueInsertError) {
-      console.error('Could not create durable codebase queue record:',queueInsertError.message);
-      return await failJob('Could not queue the project scan. Please retry.',503,'CODEBASE_QUEUE_INSERT_FAILED');
-    }
-
-    const {error:uploadError}=await db.storage.from('codebase-inputs').upload(objectPath,bytes,{
-      contentType:isZip?'application/zip':'application/octet-stream',
-      cacheControl:'1800',
-      upsert:false
-    });
-    if(uploadError) {
-      await db.from('codebase_scan_queue').update({
-        status:'failed',
-        last_error:'The private source upload could not be stored.',
-        processed_at:new Date().toISOString(),
-        updated_at:new Date().toISOString()
-      }).eq('job_id',job.id);
-      console.error('Could not store codebase input:',uploadError.message);
-      return await failJob('Could not store the project upload securely. Please retry.',503,'CODEBASE_INPUT_STORAGE_FAILED');
-    }
-
-    const {error:queueUpdateError}=await db.from('codebase_scan_queue').update({
-      status:'queued',
-      available_at:new Date().toISOString(),
-      updated_at:new Date().toISOString()
-    }).eq('job_id',job.id).eq('status','uploading');
-
-    if(queueUpdateError) {
-      await db.storage.from('codebase-inputs').remove([objectPath]);
-      await db.from('codebase_scan_queue').update({
-        status:'failed',
-        last_error:'The stored upload could not be moved into the queue.',
-        processed_at:new Date().toISOString(),
-        updated_at:new Date().toISOString()
-      }).eq('job_id',job.id);
-      console.error('Could not activate codebase queue record:',queueUpdateError.message);
-      return await failJob('Could not start the background project scan. Please retry.',503,'CODEBASE_QUEUE_ACTIVATION_FAILED');
+    if(!persisted.ok){
+      console.error('Codebase upload handoff failed:',persisted.code);
+      return await failJob(persisted.message,503,persisted.code);
     }
 
     await db.from('audit_jobs').update({status_at:new Date().toISOString()}).eq('id',job.id);

@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { unzipSync, zipSync, strToU8 } from 'npm:fflate@0.8.3';
 import { findGaps, applyFixes } from './core.js';
 import { classifySensitiveZipPath, isIgnoredZipPath, isSafeZipEntryAttributes, normalizeZipEntryPath, uniqueArchivePath, MAX_ARCHIVE_ENTRIES, MAX_ARCHIVE_FILES, MAX_ARCHIVE_EXPANDED_BYTES, MAX_ARCHIVE_ENTRY_BYTES } from '../_shared/zip-safety.ts';
+import { canStartRepairBuild, loadRepairPlanUsage, settleRepairBuildForUser } from '../_shared/repair-entitlements.ts';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const send = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -33,8 +34,17 @@ Deno.serve(async (req) => {
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return send({ error: 'That file is not a valid ZIP archive.' }, 400);
     const ref = 'airepair:' + user.id + ':' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
-    const { data: paid } = await db.from('credit_ledger').select('id').eq('payment_ref', ref).eq('user_id', user.id).maybeSingle();
-    if (!paid && !(profile.credits > 0)) return send({ error: 'You need 1 credit for an AI repair.' }, 402);
+    const [{ data: paid, error: paidError }, { data: planReservation, error: planReservationError }] = await Promise.all([
+      db.from('credit_ledger').select('id').eq('payment_ref', ref).eq('user_id', user.id).eq('reason', 'reserve').maybeSingle(),
+      db.from('repair_plan_usage').select('id').eq('request_ref', ref).eq('user_id', user.id).is('refunded_at', null).maybeSingle()
+    ]);
+    if (paidError || planReservationError) return send({ error: 'Could not verify your previous repair reservation. Please retry.' }, 503);
+    let repairUsage;
+    try { repairUsage = await loadRepairPlanUsage(db, user.id); }
+    catch { return send({ error: 'Could not verify your monthly repair allowance. Please retry.' }, 503); }
+    if (!canStartRepairBuild(repairUsage, profile.credits, Boolean(paid || planReservation)).allowed) {
+      return send({ error: 'Your included monthly repair allowance is used, and you have no prepaid credits. Add credits or wait for your next monthly allowance.' }, 402);
+    }
 
     let total = 0, count = 0, seenEntries = 0, archiveRejected = '';
     const left: Array<{ path: string; kind: string }> = [];
@@ -103,9 +113,19 @@ Deno.serve(async (req) => {
 
     const output = zipSync(files);
 
-    const charge = await db.rpc('charge_repair', { p_user: user.id, p_ref: ref });
-    if (charge.error || !charge.data) return send({ error: 'You need 1 credit for an AI repair.' }, 402);
-    return new Response(output, { headers: { ...cors, 'Content-Type': 'application/octet-stream' } });
+    const settlement = await settleRepairBuildForUser(db, user.id, ref);
+    if (!settlement.ok) {
+      if (settlement.reason === 'no_credits') return send({ error: 'Your included monthly repair allowance is used, and you have no prepaid credits.' }, 402);
+      return send({ error: 'Could not confirm your monthly repair allowance or credit reservation. Retry the same repair request.' }, 503);
+    }
+    let remaining = 0;
+    try { remaining = (await loadRepairPlanUsage(db, user.id)).remaining; } catch {}
+    return new Response(output, { headers: {
+      ...cors,
+      'Content-Type': 'application/octet-stream',
+      'X-AuditFlow-Repair-Source': settlement.source,
+      'X-AuditFlow-Repair-Remaining': String(remaining)
+    } });
   } catch (e) {
     console.error(e);
     return send({ error: 'Could not repair that ZIP. You were not charged.' }, 400);

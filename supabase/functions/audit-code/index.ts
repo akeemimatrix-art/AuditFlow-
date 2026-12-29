@@ -3,6 +3,7 @@ import { unzipSync, strFromU8 } from 'npm:fflate@0.8.3';
 import { packChecks } from './rules.ts';
 import { createRuleFindingBridge } from './rule-bridge.ts';
 import { classifySensitiveZipPath, isIgnoredZipPath, isSafeZipEntryAttributes, isSupportedAuditPath, maxBytesForAuditPath, normalizeZipEntryPath, MAX_ARCHIVE_ENTRIES, MAX_ANALYSED_FILES, MAX_EXPANDED_BYTES } from './zip-safety.ts';
+import { buildCodebaseCacheKey } from './codebase-cache.ts';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS' };
 const send = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -82,15 +83,27 @@ Deno.serve(async (req) => {
     }
   }
   const fileHash = await hex(bytes);
-  const name = (isZip ? 'zip' : 'file') + ':' + safeName + ' (' + fileHash.slice(0, 12) + ')';
+  const name = buildCodebaseCacheKey(isZip, safeName, fileHash);
 
   const since = new Date(Date.now() - 86400000).toISOString();
-  const { data: cached, error: cacheError } = await db.from('audit_jobs').select('id,preview').eq('user_id', user.id).eq('url', name).eq('status', 'preview_ready').gte('created_at', since).limit(1);
+  const { data: cached, error: cacheError } = await db.from('audit_jobs')
+    .select('id,preview,unlocked,status,created_at')
+    .eq('user_id', user.id)
+    .eq('url', name)
+    .in('status', ['preview_ready', 'complete'])
+    .gte('created_at', since)
+    .order('created_at', { ascending: false })
+    .limit(1);
   if (cacheError) {
     console.error('Codebase audit cache lookup failed:', cacheError.message);
     return send({ error: 'Could not load a previous scan. Please retry.' }, 500);
   }
-  if (cached?.[0]) return send({ ...(cached[0].preview ?? {}), job_id: cached[0].id });
+  if (cached?.[0]) return send({
+    ...(cached[0].preview ?? {}),
+    job_id: cached[0].id,
+    unlocked: cached[0].unlocked === true,
+    cached: true
+  });
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown';
   const ipHash = await hex(new TextEncoder().encode(ip + Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')));
   const { data: job, error } = await db.from('audit_jobs').insert({ user_id: user.id, url: name, status: 'running', ip_hash: ipHash }).select('id').single();

@@ -4,12 +4,12 @@ import {
 } from "./zip-safety.ts";
 
 Deno.test("ZIP paths reject traversal, absolute paths and Windows escapes",()=>{
-  for(const path of ["../secrets.js","..\\secrets.js","/etc/passwd","C:\\temp\\a.js","\\\\server\\share\\x.js","safe/../../x.js","safe/\u0000bad.js"])
+  for(const path of ["../secrets.js","..\\secrets.js","src\\components\\Button.tsx","/etc/passwd","C:\\temp\\a.js","\\\\server\\share\\x.js","safe/../../x.js","safe/\u0000bad.js"])
     if(normalizeZipEntryPath(path).ok)throw new Error("Unsafe ZIP path accepted: "+JSON.stringify(path));
 });
 Deno.test("ZIP paths allow safe nested project paths and normalize separators",()=>{
-  const r=normalizeZipEntryPath("src\\components\\Button.tsx");
-  if(!r.ok||r.path!=="src/components/Button.tsx")throw new Error("Safe path was not normalized.");
+  const r=normalizeZipEntryPath("src/components/Button.tsx");
+  if(!r.ok||r.path!=="src/components/Button.tsx")throw new Error("Safe POSIX path was rejected.");
 });
 Deno.test("ZIP path length and depth are bounded",()=>{
   if(normalizeZipEntryPath(Array(22).fill("folder").join("/")+"/file.js").ok)throw new Error("Overly deep path accepted.");

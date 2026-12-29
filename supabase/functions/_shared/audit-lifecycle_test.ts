@@ -41,3 +41,42 @@ Deno.test("only a ready and not-yet-unlocked audit can reserve an unlock",()=>{
   }
   if(classifyUnlockJob({...ready,user_id:"other-user"},"owner-1")!=="not_found")throw new Error("Foreign audit was eligible.");
 });
+
+
+import { reuseCachedAuditPreview } from "./audit-lifecycle.ts";
+
+Deno.test("repeat website audits reuse the saved unlocked report without charging again",()=>{
+  const reused=reuseCachedAuditPreview({
+    id:"job-complete",user_id:"owner-1",status:"complete",unlocked:true,
+    preview:{url:"https://example.com/",overall:88,scores:{Performance:88},total:2,top:[]}
+  },"owner-1");
+  if(!reused||reused.job_id!=="job-complete"||reused.unlocked!==true||reused.cached!==true) {
+    throw new Error("An already-unlocked URL audit was not reused.");
+  }
+  if(reused.overall!==88)throw new Error("Saved preview data was not preserved.");
+});
+
+Deno.test("repeat website audits reuse saved previews that have not been unlocked",()=>{
+  const reused=reuseCachedAuditPreview({
+    id:"job-preview",user_id:"owner-1",status:"preview_ready",unlocked:false,
+    preview:{url:"https://example.com/",overall:81,scores:{Performance:81},total:3,top:[]}
+  },"owner-1");
+  if(!reused||reused.unlocked!==false||reused.cached!==true) {
+    throw new Error("A saved preview was not reused.");
+  }
+});
+
+Deno.test("website audit cache does not reuse failed, active or foreign jobs",()=>{
+  const base={id:"job",user_id:"owner-1",unlocked:false,preview:{overall:80}};
+  for(const status of ["running","unlocking","failed","complete"]){
+    if(reuseCachedAuditPreview({...base,status}, "owner-1")) {
+      throw new Error("An ineligible status was reused: "+status);
+    }
+  }
+  if(reuseCachedAuditPreview({...base,status:"complete",unlocked:true},"other-user")) {
+    throw new Error("A foreign user's report was reused.");
+  }
+  if(reuseCachedAuditPreview({...base,status:"preview_ready",preview:null},"owner-1")) {
+    throw new Error("A job without preview data was reused.");
+  }
+});

@@ -1,4 +1,4 @@
-import { classifyPageSpeedFailure, safeFailureDiagnostics } from "./diagnostics.ts";
+import { classifyPageSpeedFailure, classifyPageSpeedTransportFailure, safeFailureDiagnostics } from "./diagnostics.ts";
 
 Deno.test("PageSpeed API key failures are classified without exposing provider text",()=>{
   const result=classifyPageSpeedFailure(400,'{"error":{"status":"PERMISSION_DENIED","message":"API key not valid. Key=AIzaEXAMPLESECRET"}}');
@@ -18,4 +18,11 @@ Deno.test("safe diagnostics redact API keys and bearer tokens and bound lengths"
   if(result.code!=="PAGESPEED_REQUEST_FAILED")throw new Error("Unexpected diagnostic code.");
   if(/SECRET123|abc\.def\.ghi/.test(result.message))throw new Error("Credential was not redacted.");
   if(result.message.length>500||result.stage.length>80||result.code.length>80)throw new Error("Diagnostic field exceeded its allowed length.");
+});
+
+Deno.test("PageSpeed network errors are classified separately from API HTTP errors",()=>{
+  const timeout=classifyPageSpeedTransportFailure({name:"TimeoutError",message:"The operation timed out"});
+  if(timeout.code!=="PAGESPEED_TIMEOUT")throw new Error("Timeout was not classified.");
+  const connection=classifyPageSpeedTransportFailure(new TypeError("fetch failed"));
+  if(connection.code!=="PAGESPEED_CONNECTION_FAILED")throw new Error("Connection failure was not classified.");
 });

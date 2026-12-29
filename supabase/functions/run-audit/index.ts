@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { classifyPageSpeedFailure, classifyPageSpeedTransportFailure, safeFailureDiagnostics } from './diagnostics.ts';
+import { buildAuditPreview } from '../_shared/audit-lifecycle.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -185,13 +186,7 @@ Deno.serve(async (req) => {
       }));
     const values = Object.values(scores);
     if (!values.length) return await fail('The website audit did not return category scores. Please retry.', 502, 'PAGESPEED_NO_CATEGORY_SCORES');
-    const preview = {
-      url: url.href,
-      overall: Math.round(values.reduce((sum, score) => sum + score, 0) / values.length),
-      scores,
-      total: findings.length,
-      top: findings.slice(0, 3).map(f => ({ title: f.title, value: f.value }))
-    };
+    const preview = buildAuditPreview(url.href, scores, findings);
 
     stage = 'save findings';
     const rawResult = await db.from('audit_raw').insert({ job_id: jobId, findings });

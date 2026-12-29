@@ -1,4 +1,4 @@
-import ts from "npm:typescript@5.7.3";
+import { parse } from "npm:@babel/parser@7.26.2";
 
 export type ExactPatch = { original: string; replacement: string };
 export type PatchResult =
@@ -6,7 +6,7 @@ export type PatchResult =
   | { ok: false; reason: "empty_patch" | "too_large" | "missing_original" | "ambiguous_original" | "unchanged" };
 
 export type SyntaxValidation =
-  | { ok: true; file: string; parser: "typescript"; diagnostics: [] }
+  | { ok: true; file: string; parser: "babel"; diagnostics: [] }
   | { ok: false; file: string; parser: "typescript"; diagnostics: string[] }
   | { ok: false; file: string; parser: "typescript"; diagnostics: string[] };
 
@@ -37,27 +37,20 @@ export function validateSourceSyntax(file: string, source: string): SyntaxValida
   if (!SUPPORTED.test(file)) return { ok: false, file, parser: "typescript", diagnostics: ["unsupported_file_type"] };
 
   const extension = file.toLowerCase().split(".").pop();
-  const jsx = extension === "jsx" || extension === "tsx";
-  const result = ts.transpileModule(source, {
-    fileName: file,
-    reportDiagnostics: true,
-    compilerOptions: {
-      allowJs: true,
-      checkJs: false,
-      jsx: jsx ? ts.JsxEmit.Preserve : ts.JsxEmit.None,
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.ESNext,
-      isolatedModules: true,
-      noEmit: false
-    }
-  });
-
-  const diagnostics = (result.diagnostics || [])
-    .filter(item => item.category === ts.DiagnosticCategory.Error)
-    .slice(0, 20)
-    .map(item => ts.flattenDiagnosticMessageText(item.messageText, " ").slice(0, 240));
-
-  return diagnostics.length
-    ? { ok: false, file, parser: "typescript", diagnostics }
-    : { ok: true, file, parser: "typescript", diagnostics: [] };
+  const isTs = extension === "ts" || extension === "tsx";
+  const isTsx = extension === "tsx";
+  try {
+    parse(source, {
+      sourceType: "unambiguous",
+      allowAwaitOutsideFunction: true,
+      plugins: [
+        "jsx",
+        ...(isTs ? [["typescript", { isTSX: isTsx, allExtensions: true }] as any] : [])
+      ]
+    });
+    return { ok: true, file, parser: "babel", diagnostics: [] };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { ok: false, file, parser: "babel", diagnostics: [message.slice(0, 240)] };
+  }
 }

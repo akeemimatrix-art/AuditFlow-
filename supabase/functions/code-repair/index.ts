@@ -11,6 +11,7 @@ import {
   patchReducesTargetIssue, validateGeneratedCodePatch,
   type SecurityIssue
 } from "./repair-policy.ts";
+import { classifyRepairOutputAction } from "./output-policy.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -125,12 +126,13 @@ Deno.serve(async (req) => {
     };
 
     if (existingOutput) {
-      const expired = Date.parse(existingOutput.expires_at) <= Date.now();
-      if (!expired) {
+      const existingCharge = await existingChargeForRequest();
+      const outputAction = classifyRepairOutputAction(existingOutput.expires_at, existingCharge);
+      if (outputAction === "resume_or_sign") {
         // A pending file may have been stored just before a request/response
         // interruption. Resume the idempotent credit reservation instead of
         // deleting and rebuilding the already validated ZIP.
-        let charged = await existingChargeForRequest();
+        let charged = existingCharge;
         if (!charged) {
           const { data: chargeResult, error: chargeError } = await db.rpc("charge_repair", {
             p_user: user.id,
@@ -166,8 +168,9 @@ Deno.serve(async (req) => {
 
       // Expired charged outputs are never regenerated under the same idempotency
       // key, because that could turn a retry into a free second repair.
-      const charged = await existingChargeForRequest();
-      if (charged) return send({ error: "The previous download expired. Start a new repair request to generate a fresh download." }, 410);
+      if (outputAction === "expired_charged") {
+        return send({ error: "The previous download expired. Start a new repair request to generate a fresh download." }, 410);
+      }
 
       const { error: removeError } = await db.storage.from("repair-outputs").remove([existingOutput.object_path]);
       if (removeError) return send({ error: "A previous expired repair is still being cleaned up. Retry shortly." }, 503);

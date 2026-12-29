@@ -97,6 +97,7 @@ Deno.serve(async (req) => {
       ...fixed.changes.map((c: any) => `- ${c.path}, line ${c.line}: added ${c.kind} ${JSON.stringify(c.text)}`),
       ...(all.length > found.length ? ['', `${all.length - found.length} more problems were not processed (40 per repair).`] : []),
       ...(left.length ? ['', '## Sensitive files excluded (contents not read)', ...left.map((item) => `- ${item.path}: ${item.kind}`)] : [])
+    ];
     files[files['AUDIT_CHANGELOG.md'] ? 'AUDIT_CHANGELOG_AI.md' : 'AUDIT_CHANGELOG.md'] = strToU8(log.join('\n'));
     const output = zipSync(files);
 

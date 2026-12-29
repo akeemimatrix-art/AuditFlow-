@@ -648,6 +648,14 @@
         updateMessage("code-message", data.error, "error");
         return;
       }
+      if (data?.status === "running" && data?.job_id) {
+        updateMessage(
+          "code-message",
+          "An identical project scan is already running. AuditFlow is reusing that job instead of starting a duplicate. Check your saved audits in a moment, then retry to open its preview.",
+          "info"
+        );
+        return;
+      }
       if (!data || typeof data.overall !== "number" || !data.scores || !Array.isArray(data.top)) {
         console.error("Unexpected audit-code response:", data);
         updateMessage("code-message", "The scan service returned an incomplete response. No report was unlocked or charged.", "error");
@@ -655,7 +663,12 @@
       }
 
       renderCodePreview(data);
-      updateMessage("code-message", "Codebase scan complete. Your free preview is saved; use “Unlock full report” to create the detailed report for 1 credit.", "success");
+      const statusMessage = data.unlocked
+        ? "This exact project scan already has an unlocked full report. Open it without another charge."
+        : data.cached
+          ? "Reused the exact saved project scan from the last 24 hours. No duplicate scan was started."
+          : "Codebase scan complete. Your free preview is saved; use “Unlock full report” to create the detailed report for 1 credit.";
+      updateMessage("code-message", statusMessage, "success");
       try {
         await list(true);
       } catch (refreshError) {

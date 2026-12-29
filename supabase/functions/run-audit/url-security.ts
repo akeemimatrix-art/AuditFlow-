@@ -44,15 +44,15 @@ export async function validatePublicHttpUrl(
 
   if (!["http:", "https:"].includes(url.protocol) ||
       url.username || url.password ||
-      (url.port !== "" && url.port !== "80" && url.port !== "443") ||
+      (url.protocol === "http:" && url.port !== "" && url.port !== "80") ||
+      (url.protocol === "https:" && url.port !== "" && url.port !== "443") ||
       url.href.length > 500) {
     return { ok: false, code: "URL_SCHEME_OR_PORT_REJECTED", message: "Use a public HTTP or HTTPS website on port 80 or 443." };
   }
 
   const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
   if (!hostname || BLOCKED_HOSTS.has(hostname) ||
-      BLOCKED_SUFFIXES.some(suffix => hostname.endsWith(suffix)) ||
-      !hostname.includes(".")) {
+      BLOCKED_SUFFIXES.some(suffix => hostname.endsWith(suffix))) {
     return { ok: false, code: "URL_PRIVATE_HOST_REJECTED", message: "Private, local and reserved hostnames cannot be audited." };
   }
 
@@ -63,7 +63,7 @@ export async function validatePublicHttpUrl(
     return { ok: true, url: url.href, hostname, addresses: [ipaddr.process(hostname).toString()] };
   }
 
-  if (hostname.includes(":") || /^\d+(?:\.\d+)*$/.test(hostname)) {
+  if (!hostname.includes(".") || hostname.includes(":") || /^\d+(?:\.\d+)*$/.test(hostname)) {
     return { ok: false, code: "URL_IP_FORMAT_REJECTED", message: "The website hostname is not a valid public address." };
   }
 

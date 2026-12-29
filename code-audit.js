@@ -735,6 +735,7 @@
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 30000);
         say("AI accessibility ZIP downloaded. Review AUDIT_CHANGELOG.md (or AUDIT_CHANGELOG_AI.md) and check every change.", "success");
+        await refreshRepairPlanUsage();
 
         const { data: userResult } = await client.auth.getUser();
         if (userResult?.user) {
@@ -869,6 +870,7 @@
         pendingCodeRepairRequestId = null;
         const fixCount = Number.isFinite(Number(data.fixes)) ? Number(data.fixes) : 0;
         say("Your repaired ZIP is ready (" + fixCount + " fix(es)). Review AUDITFLOW_CODE_REPAIR.md. The signed link expires in 15 minutes and the stored ZIP is automatically deleted within 24 hours. Run your own tests before publishing.", "success");
+        await refreshRepairPlanUsage();
 
         const { data: userResult } = await client.auth.getUser();
         if (userResult?.user) {
@@ -935,6 +937,7 @@
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 30000);
       updateMessage("repair-message", "Your fixed ZIP is ready. Review AUDIT_CHANGELOG.md and test the site before publishing.", "success");
+      await refreshRepairPlanUsage();
 
       const { data: userResult } = await client.auth.getUser();
       if (userResult?.user) {
@@ -946,7 +949,7 @@
       updateMessage("repair-message", error?.message || "Repair failed. Please try again.", "error");
     } finally {
       button.disabled = false;
-      button.textContent = "Restyle & download ZIP · 1 credit";
+      button.textContent = "Restyle & download ZIP · included build or 1 credit";
     }
   });
 

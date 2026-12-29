@@ -13,7 +13,8 @@ export function normalizeZipEntryPath(input:string):SafePathResult {
   if (typeof input !== "string" || input.length === 0) return {ok:false,reason:"empty path"};
   if (input.length > MAX_PATH_LENGTH) return {ok:false,reason:"path too long"};
   if (/[\u0000-\u001f\u007f]/.test(input)) return {ok:false,reason:"control character in path"};
-  const slash = input.replace(/\\/g,"/");
+  if (input.includes("\\")) return {ok:false,reason:"non-portable backslash separator"};
+  const slash = input;
   if (slash.startsWith("/") || /^[a-z]:/i.test(slash) || slash.startsWith("//")) return {ok:false,reason:"absolute path"};
   const core = slash.replace(/\/+$/,"");
   if (!core) return {ok:false,reason:"empty path"};
@@ -45,7 +46,7 @@ export function classifySensitiveZipPath(path:string):SensitivePathKind|null {
 }
 
 export function isIgnoredZipPath(path:string):boolean {
-  return path.split("/").some(part=>/^(?:node_modules|\.git|dist|build|vendor|venv|__pycache__|\.next|coverage|\.turbo)$/i.test(part));
+  return path.split("/").some(part=>/^(?:node_modules|\.git|dist|build|vendor|venv|__pycache__|\.next|__MACOSX|coverage|\.turbo)$/i.test(part));
 }
 
 export function isSupportedAuditPath(path:string):boolean {

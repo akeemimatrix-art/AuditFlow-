@@ -125,6 +125,7 @@ Deno.serve(async (req) => {
       metadata?: {
         rule_id: string;
         pack: string;
+        description: string;
         severity: "low" | "medium" | "high";
         detection: "deterministic" | "heuristic";
         auto_fix_allowed: boolean;
@@ -151,7 +152,7 @@ Deno.serve(async (req) => {
         f.auto_fix_allowed = metadata.auto_fix_allowed;
         f.remediation = metadata.remediation;
         f.rule_version = metadata.rule_version;
-        f.description = metadata.remediation;
+        f.description = metadata.description;
       }
       if (f.details.items.length < 3) f.details.items.push({ file: path, line, snippet });
       found.set(key, f);

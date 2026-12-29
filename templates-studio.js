@@ -89,7 +89,9 @@
   const uploadSlot = $("codebase-slot");
   const designSlot = $("design-step-slot");
   const repairCard = uploadSlot?.querySelector("#template-section");
+  const aiToolsCard = uploadSlot?.querySelector("#ai-credit-tools");
   if (repairCard && designSlot) designSlot.append(repairCard);
+  if (aiToolsCard && designSlot) designSlot.append(aiToolsCard);
   const reportCard = uploadSlot?.querySelector(".report-picker-card");
   const historySlot = $("workflow-history-slot");
   if (reportCard && historySlot) historySlot.append(reportCard);

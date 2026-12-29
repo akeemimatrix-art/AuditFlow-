@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261229-6">
+<link rel="stylesheet" href="styles.css?v=20261229-7">
 </head>
 <body class="templates-studio-page app-viewport">
 <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -48,6 +48,7 @@
         <h2 id="workflow-step-1-title">Start with your project</h2>
         <p>Upload a project so AI can analyse its structure, or start blank to create a new design. You can run the code audit before moving on.</p>
       </div>
+      <div class="studio-included-note"><span class="studio-cost-pill">INCLUDED · NO EXTRA CREDITS</span><p>The quick code scan preview is included. Unlocking the full detailed report costs 1 credit.</p></div>
       <div class="workflow-upload-guidance"><span class="workflow-guidance-icon" aria-hidden="true">↥</span><span>Upload a project ZIP (up to your plan limit) or one source file. Supported: ZIP, JS, JSX, TS, TSX, Python, PHP, Go, Java, HTML, CSS, JSON, YAML and more.</span></div>
       <div id="codebase-slot" class="templates-workspace" aria-label="Project upload and code audit"></div>
       <div class="workflow-actions">
@@ -66,13 +67,14 @@
         <span class="workflow-eyebrow">STEP 2 · DESIGN</span>
         <h2 id="workflow-step-2-title">Build your design direction</h2>
         <p>Complete one small section at a time. Your answers are combined into the final coding prompt.</p>
+        <div class="studio-included-note"><span class="studio-cost-pill">INCLUDED · NO EXTRA CREDITS</span><p>Your design brief and visual reference library are included once Studio access is unlocked. Using them does not deduct credits.</p></div>
       </div>
 
       <div class="design-mini-stepper" aria-label="Design sections">
         <button class="design-mini-chip is-current" type="button" data-design-mini-go="1" aria-current="step"><span>1</span><b>Describe</b></button>
         <button class="design-mini-chip" type="button" data-design-mini-go="2" disabled><span>2</span><b>Colors &amp; type</b></button>
         <button class="design-mini-chip" type="button" data-design-mini-go="3" disabled><span>3</span><b>Layout &amp; screens</b></button>
-        <button class="design-mini-chip" type="button" data-design-mini-go="4" disabled><span>4</span><b>References</b></button>
+        <button class="design-mini-chip" type="button" data-design-mini-go="4" disabled><span>4</span><b>Tools &amp; refs</b></button>
       </div>
       <div class="design-mini-progress-meta">
         <p id="design-mini-status" aria-live="polite">Design section 1 of 4 · Description</p>
@@ -164,9 +166,9 @@
 
       <section class="design-mini-panel" id="design-mini-step-4" aria-labelledby="design-mini-step-4-title" hidden>
         <div class="design-mini-heading">
-          <span class="workflow-eyebrow">DESIGN 4 OF 4 · OPTIONAL</span>
-          <h3 id="design-mini-step-4-title">Visual references</h3>
-          <p>Choose a built-in style or a reference image for extra visual guidance. You can skip this section and continue to your prompt.</p>
+          <span class="workflow-eyebrow">DESIGN 4 OF 4 · REFERENCES OPTIONAL</span>
+          <h3 id="design-mini-step-4-title">Project tools &amp; visual references</h3>
+          <p>Use the separate non-AI and paid AI tools below when needed. Visual references are optional and do not use credits.</p>
         </div>
         <div id="design-step-slot"></div>
         <section class="card template-library-card" id="template-library" aria-labelledby="template-library-title">
@@ -213,6 +215,7 @@
         <span class="workflow-eyebrow">STEP 3</span>
         <h2 id="workflow-step-3-title">Tell your AI assistant what to build</h2>
         <p>Choose your AI coding assistant and describe the build task. AuditFlow combines the project context and design brief into a tailored prompt.</p>
+        <div class="studio-included-note"><span class="studio-cost-pill">PROMPT BUILDER · NO EXTRA CREDITS</span><p>Prompt Studio assembles and copies instructions; it does not run the selected AI model. Your external AI provider may have its own charges.</p></div>
       </div>
       <section class="card prompt-studio-card" id="prompt-studio" aria-labelledby="prompt-studio-title">
         <div class="prompt-layout">
@@ -269,7 +272,7 @@
   <script src="supabase-client.js?v=20261227-1"></script>
   <script src="require-template-access.js?v=20261229-1"></script>
   <script src="site-search.js?v=20261227-8"></script>
-  <script src="code-audit.js?v=20261229-3"></script>
-  <script src="templates-studio.js?v=20261229-6"></script>
+  <script src="code-audit.js?v=20261229-4"></script>
+  <script src="templates-studio.js?v=20261229-7"></script>
 </body>
 </html>

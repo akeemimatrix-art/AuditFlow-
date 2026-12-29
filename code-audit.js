@@ -32,9 +32,9 @@
     <section class="card audit-card repair-zip-card look-panel" id="template-section" aria-labelledby="repair-title">
       <div class="card-head">
         <span class="icon-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 4h10M6 7l1 14h10l1-14M9 11v6m6-6v6"/></svg></span>
-        <div class="card-heading-copy"><span class="card-label template-section-label">Templates</span><h2 id="repair-title">Fix &amp; Restyle</h2></div>
+        <div class="card-heading-copy"><span class="card-label template-section-label">NON-AI TOOL · 1 CREDIT</span><h2 id="repair-title">Fix &amp; Restyle</h2></div>
       </div>
-      <p class="card-desc">Choose a project ZIP here or in the Project step. You can use either action below on the same ZIP.</p>
+      <p class="card-desc">Applies a selected visual theme to supported plain HTML/CSS pages without using AI. A successfully built ZIP costs 1 credit.</p>
       <div class="repair-project-picker">
         <div class="repair-project-picker-copy">
           <strong>Project ZIP</strong>
@@ -42,7 +42,7 @@
         </div>
         <button class="btn btn-secondary" id="repair-choose-project-zip" type="button">Choose project ZIP</button>
       </div>
-      <p class="repair-action-note"><strong>Restyle:</strong> applies the selected visual theme to supported HTML/CSS pages. This action does not use AI.</p>
+      <p class="repair-action-note"><strong>Non-AI:</strong> this uses predefined HTML/CSS transformations. It still costs 1 credit after the ZIP is built successfully.</p>
       <div class="field">
         <label for="look">Choose a look</label>
         <select id="look" class="look-select">
@@ -61,14 +61,29 @@
       <button class="btn btn-primary btn-block" id="repair" type="button" disabled>Restyle &amp; download ZIP · 1 credit</button>
       <p id="repair-message" class="notice" role="status" aria-live="polite"></p>
     </section>
+    <section class="card audit-card ai-credit-tools-card" id="ai-credit-tools" aria-labelledby="ai-credit-tools-title">
+      <div class="card-head">
+        <span class="icon-box" aria-hidden="true">AI</span>
+        <div class="card-heading-copy">
+          <span class="card-label">PAID AI TOOLS · 1 CREDIT EACH</span>
+          <h2 id="ai-credit-tools-title">AI-powered services</h2>
+        </div>
+      </div>
+      <p class="card-desc">These tools send your selected project ZIP for AI analysis. Each successful action costs 1 credit. If no eligible issue is found or the service fails, you are not charged.</p>
+      <div class="ai-credit-tool-list">
+        <div id="ai-accessibility-tool-slot"></div>
+        <div id="ai-security-tool-slot"></div>
+      </div>
+    </section>
     <section class="card audit-card report-picker-card findings-card" aria-labelledby="full-report-title">
       <div class="card-head card-top">
         <div class="icon-circle small" aria-hidden="true">📄</div>
         <div>
           <p class="label">Your findings</p>
-          <h3 id="full-report-title">Full report</h3>
+          <h3 id="full-report-title">Full report · 1 credit</h3>
         </div>
       </div>
+      <p class="card-desc">The quick scan preview is included. Unlocking the full detailed report uses 1 credit; AI assistance is used when the model service is available.</p>
       <div class="empty-box" id="report-empty-state">
         <p class="empty-title" id="report-empty-title">No reports yet</p>
         <p class="empty-text" id="report-empty-text">Run your first audit to see insights and a prioritized fix plan.</p>
@@ -91,7 +106,10 @@
   }
 
   const templatesStudioPage = location.pathname.toLowerCase().endsWith("/templates.html");
-  if (!templatesStudioPage) $("template-section")?.remove();
+  if (!templatesStudioPage) {
+    $("template-section")?.remove();
+    $("ai-credit-tools")?.remove();
+  }
 
   const zipInput = $("code-zip");
   const signedIn = async () => {
@@ -627,13 +645,13 @@
   // AI repair: fill missing accessible text in eligible HTML pages.
   // This uses AI for suggestions but inserts only the missing text types supported by the backend.
   if (templatesStudioPage && $("repair") && !$("ai-repair")) {
-    $("repair").insertAdjacentHTML("afterend",
-      '<div class="ai-repair-panel" style="margin-top:18px">' +
-        '<h3>AI repair: accessibility</h3>' +
+    $("ai-accessibility-tool-slot")?.insertAdjacentHTML("beforeend",
+      '<section class="ai-credit-tool" aria-labelledby="ai-repair-title">' +
+        '<div class="ai-credit-tool-heading"><div><span class="studio-cost-pill studio-cost-pill-paid">PAID AI · 1 CREDIT</span><h3 id="ai-repair-title">Accessibility repair</h3></div></div>' +
         '<p>Adds missing image descriptions, page titles, language tags and form labels to eligible HTML pages. The AI cannot see image pixels, so review image descriptions in the changelog.</p>' +
         '<button class="btn btn-primary btn-block" id="ai-repair" type="button" disabled>Run AI accessibility repair · 1 credit</button>' +
         '<p id="ai-repair-message" class="notice" role="status" aria-live="polite"></p>' +
-      '</div>');
+      '</section>');
     $("ai-repair")?.addEventListener("click", async () => {
       const button = $("ai-repair");
       const file = zipInput.files?.[0];
@@ -681,14 +699,14 @@
 
   // Security review: return explanations and suggestions; never modify the uploaded ZIP.
   if (templatesStudioPage && $("ai-repair") && !$("suggest")) {
-    $("ai-repair").insertAdjacentHTML("afterend",
-      '<div class="ai-repair-panel" style="margin-top:18px">' +
-        '<h3>Security fix suggestions</h3>' +
+    $("ai-security-tool-slot")?.insertAdjacentHTML("beforeend",
+      '<section class="ai-credit-tool" aria-labelledby="security-suggestions-title">' +
+        '<div class="ai-credit-tool-heading"><div><span class="studio-cost-pill studio-cost-pill-paid">PAID AI · 1 CREDIT</span><h3 id="security-suggestions-title">Security fix suggestions</h3></div></div>' +
         '<p>Checks JavaScript and TypeScript for common security risks. It gives suggestions only; it does not change your files. Some findings may be false alarms.</p>' +
         '<button class="btn btn-primary btn-block" id="suggest" type="button" disabled>Get security suggestions · 1 credit</button>' +
         '<p id="suggest-message" class="notice" role="status" aria-live="polite"></p>' +
         '<div id="suggest-result" class="suggest-result" style="overflow-wrap:anywhere"></div>' +
-      '</div>');
+      '</section>');
     $("suggest")?.addEventListener("click", async () => {
       const button = $("suggest");
       const box = $("suggest-result");

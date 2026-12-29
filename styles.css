@@ -5630,3 +5630,121 @@ td{border-color:#e2e8f0!important;color:#334155!important}
 .developer-api-key-row code,.developer-api-docs code{color:#2563eb!important}
 .danger-card{border-color:#fecaca!important}
 .danger-card h2{color:#b91c1c!important}
+
+
+/* Templates Studio: make included tools, paid AI, and paid non-AI actions distinct. */
+.studio-included-note {
+  display:flex;
+  align-items:flex-start;
+  flex-wrap:wrap;
+  gap:8px 12px;
+  margin:12px 0 18px;
+  padding:12px 14px;
+  border:1px solid #bfdbfe;
+  border-radius:11px;
+  background:#f8fbff;
+}
+.studio-included-note p {
+  flex:1 1 220px;
+  min-width:0;
+  margin:0;
+  color:#475569;
+  font-size:12px;
+  line-height:1.55;
+}
+.studio-cost-pill {
+  display:inline-flex;
+  align-items:center;
+  min-height:23px;
+  width:max-content;
+  max-width:100%;
+  padding:4px 8px;
+  border:1px solid #bfdbfe;
+  border-radius:999px;
+  background:#eff6ff;
+  color:#1d4ed8;
+  font-size:9px;
+  line-height:1.2;
+  font-weight:800;
+  letter-spacing:.045em;
+}
+.studio-cost-pill-paid {
+  border-color:#fecaca;
+  background:#fff1f2;
+  color:#b91c1c;
+}
+.templates-studio-page .repair-zip-card .card-label {
+  color:#1d4ed8!important;
+}
+.templates-studio-page .repair-action-note {
+  padding:10px 12px;
+  border:1px solid #dbeafe;
+  border-radius:9px;
+  background:#f8fbff;
+  color:#475569;
+}
+.ai-credit-tools-card {
+  width:100%;
+  max-width:800px;
+  margin:16px 0 0;
+  padding:clamp(16px,2.5vw,24px);
+  border-color:#fecaca!important;
+  background:#fff!important;
+  color:#0f172a!important;
+}
+.ai-credit-tools-card .card-head { margin-bottom:10px; }
+.ai-credit-tools-card .card-label { color:#b91c1c!important; }
+.ai-credit-tools-card > .card-desc {
+  margin:0 0 16px;
+  color:#475569!important;
+}
+.ai-credit-tool-list {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+}
+.ai-credit-tool {
+  min-width:0;
+  padding:15px;
+  border:1px solid #fecaca;
+  border-radius:12px;
+  background:#fffafa;
+}
+.ai-credit-tool-heading {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:8px;
+}
+.ai-credit-tool h3 {
+  margin:7px 0 0;
+  color:#0f172a!important;
+  font-size:15px;
+}
+.ai-credit-tool > p {
+  margin:0 0 13px;
+  color:#475569!important;
+  font-size:12px;
+  line-height:1.6;
+}
+.ai-credit-tool .notice { margin-top:10px; }
+.ai-credit-tool .suggest-result {
+  display:grid;
+  gap:8px;
+  margin-top:12px;
+  color:#334155;
+}
+.ai-credit-tool .suggest-result h4 { margin:8px 0 0; color:#1e293b; }
+.ai-credit-tool .suggest-result p { margin:0; color:#475569; }
+.ai-credit-tool .suggest-result pre {
+  max-width:100%;
+  overflow-x:auto;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+@media(max-width:560px) {
+  .studio-included-note { gap:7px; }
+  .ai-credit-tools-card { padding:15px; }
+  .ai-credit-tool { padding:13px; }
+}

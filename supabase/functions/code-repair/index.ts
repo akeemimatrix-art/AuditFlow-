@@ -12,6 +12,7 @@ import {
   type SecurityIssue
 } from "./repair-policy.ts";
 import { classifyRepairOutputAction } from "./output-policy.ts";
+import { canStartRepairBuild, loadRepairPlanUsage, settleRepairBuildForUser } from "../_shared/repair-entitlements.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -89,12 +90,17 @@ Deno.serve(async (req) => {
       .eq("idempotency_ref", ref).eq("user_id", user.id).maybeSingle();
     if (existingOutputError) return send({ error: "Could not check the previous repair request." }, 500);
 
-    const existingChargeForRequest = async () => {
-      const { data, error } = await db.from("credit_ledger").select("id")
-        .eq("payment_ref", ref).eq("user_id", user.id).maybeSingle();
-      if (error) throw error;
-      return Boolean(data);
+    const existingReservationForRequest = async () => {
+      const [{ data: credit, error: creditError }, { data: plan, error: planError }] = await Promise.all([
+        db.from("credit_ledger").select("id")
+          .eq("payment_ref", ref).eq("user_id", user.id).eq("reason", "reserve").maybeSingle(),
+        db.from("repair_plan_usage").select("id")
+          .eq("request_ref", ref).eq("user_id", user.id).is("refunded_at", null).maybeSingle()
+      ]);
+      if (creditError || planError) throw new Error("Could not verify the previous repair reservation.");
+      return Boolean(credit || plan);
     };
+
     const signExistingOutput = async (record: any) => {
       const { data: signed, error } = await db.storage.from("repair-outputs")
         .createSignedUrl(record.object_path, 900, { download: "auditflow-code-repaired.zip" });
@@ -126,13 +132,18 @@ Deno.serve(async (req) => {
     };
 
     if (existingOutput) {
-      const existingCharge = await existingChargeForRequest();
+      const existingCharge = await existingReservationForRequest();
       const outputAction = classifyRepairOutputAction(existingOutput.expires_at, existingCharge);
       if (outputAction === "resume_or_sign") {
         // A pending file may have been stored just before a request/response
         // interruption. Resume the idempotent credit reservation instead of
         // deleting and rebuilding the already validated ZIP.
-        let charged = existingCharge;
+        const settlement = await settleRepairBuildForUser(db, user.id, ref);
+        if (!settlement.ok && settlement.reason !== "no_credits") {
+          return send({ error: "We could not confirm the repair allowance or credit reservation. Retry the same repair request shortly." }, 503);
+        }
+        const charged = settlement.ok;
+
         if (!charged) {
           const { data: chargeResult, error: chargeError } = await db.rpc("charge_repair", {
             p_user: user.id,
@@ -141,7 +152,7 @@ Deno.serve(async (req) => {
           charged = Boolean(chargeResult);
           if (chargeError || !charged) {
             try {
-              charged = await existingChargeForRequest();
+              charged = await existingReservationForRequest();
             } catch (lookupError) {
               console.error("Could not reconcile pending repair credit:", lookupError instanceof Error ? lookupError.message : "lookup failed");
               return send({ error: "We could not confirm credit settlement. Retry the same repair request shortly." }, 503);
@@ -154,33 +165,21 @@ Deno.serve(async (req) => {
           if (removeError) {
             await db.from("repair_outputs").update({ expires_at: new Date().toISOString() }).eq("id", existingOutput.id);
           } else {
-            await db.from("repair_outputs").delete().eq("id", existingOutput.id);
-          }
-          return send({ error: "You need 1 available credit for AI code repair. No credit was charged." }, 402);
-        }
-
-        if (existingOutput.status !== "ready") {
-          const { error } = await db.from("repair_outputs").update({ status: "ready" }).eq("id", existingOutput.id);
-          if (error) return send({ error: "Your repaired ZIP is being finalized. Retry shortly." }, 503);
-        }
-        return await signExistingOutput(existingOutput);
-      }
-
-      // Expired charged outputs are never regenerated under the same idempotency
-      // key, because that could turn a retry into a free second repair.
-      if (outputAction === "expired_charged") {
-        return send({ error: "The previous download expired. Start a new repair request to generate a fresh download." }, 410);
-      }
-
-      const { error: removeError } = await db.storage.from("repair-outputs").remove([existingOutput.object_path]);
-      if (removeError) return send({ error: "A previous expired repair is still being cleaned up. Retry shortly." }, 503);
-      const { error: deleteRecordError } = await db.from("repair_outputs").delete().eq("id", existingOutput.id);
-      if (deleteRecordError) return send({ error: "A previous repair record could not be cleared. Retry shortly." }, 503);
-    } else {
       // Cleanup may already have removed an expired object and row while the
-      // ledger reservation remains. Never reuse an already charged idempotency key.
-      const charged = await existingChargeForRequest();
-      if (charged) return send({ error: "The previous download expired. Start a new repair request to generate a fresh download." }, 410);
+      // credit or subscription reservation remains. Never reuse that idempotency key.
+      const reserved = await existingReservationForRequest();
+      if (reserved) return send({ error: "The previous download expired. Start a new repair request to generate a fresh download." }, 410);
+    }
+
+    let repairUsage;
+    try {
+      repairUsage = await loadRepairPlanUsage(db, user.id);
+    } catch (usageError) {
+      console.error("Could not load repair plan usage:", usageError instanceof Error ? usageError.message : "unknown error");
+      return send({ error: "Could not verify your monthly repair allowance. Please retry." }, 503);
+    }
+    if (!canStartRepairBuild(repairUsage, profile.credits).allowed) {
+      return send({ error: "Your included monthly repair allowance is used, and you have no prepaid credits. Add credits or wait for your next monthly allowance." }, 402);
     }
 
     const seenPaths = new Set<string>();
@@ -437,7 +436,7 @@ Deno.serve(async (req) => {
       const { data: racedOutput } = await db.from("repair_outputs")
         .select("id, object_path, status, expires_at, fix_count")
         .eq("idempotency_ref", ref).eq("user_id", user.id).maybeSingle();
-      if (racedOutput && Date.parse(racedOutput.expires_at) > Date.now() && await existingChargeForRequest()) {
+      if (racedOutput && Date.parse(racedOutput.expires_at) > Date.now() && await existingReservationForRequest()) {
         if (racedOutput.status !== "ready") {
           await db.from("repair_outputs").update({ status: "ready" }).eq("id", racedOutput.id);
         }
@@ -460,29 +459,19 @@ Deno.serve(async (req) => {
       return send({ error: "The secure download link could not be created. No credit was charged." }, 503);
     }
 
-    const { data: charged, error: chargeError } = await db.rpc("charge_repair", {
-      p_user: user.id,
-      p_ref: ref
-    });
-    let chargeConfirmed = Boolean(charged);
-    if (chargeError || !chargeConfirmed) {
-      const { data: reservation, error: reservationError } = await db.from("credit_ledger")
-        .select("id").eq("payment_ref", ref).eq("user_id", user.id).maybeSingle();
-      if (reservationError) {
-        // The RPC outcome is ambiguous. Keep the pending record for an idempotent retry;
-        // never delete a potentially paid output when settlement cannot be confirmed.
-        return send({ error: "We could not confirm credit settlement. Retry this same repair request shortly." }, 503);
-      }
-      chargeConfirmed = Boolean(reservation);
+    const settlement = await settleRepairBuildForUser(db, user.id, ref);
+    if (!settlement.ok && settlement.reason !== "no_credits") {
+      // Keep the pending object for an idempotent retry if settlement is ambiguous.
+      return send({ error: "We could not confirm repair allowance or credit settlement. Retry this same request shortly." }, 503);
     }
-    if (!chargeConfirmed) {
+    if (!settlement.ok) {
       const { error: removeError } = await db.storage.from("repair-outputs").remove([objectPath]);
       if (removeError) {
         await db.from("repair_outputs").update({ expires_at: new Date().toISOString() }).eq("id", outputRecord.id);
       } else {
         await db.from("repair_outputs").delete().eq("id", outputRecord.id);
       }
-      return send({ error: "You need 1 available credit for AI code repair. No credit was charged." }, 402);
+      return send({ error: "You need an available monthly repair allowance or 1 prepaid credit. No credit was charged." }, 402);
     }
 
     const { error: readyError } = await db.from("repair_outputs")

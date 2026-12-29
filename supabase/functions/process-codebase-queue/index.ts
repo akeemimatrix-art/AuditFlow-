@@ -1,19 +1,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { scanCodebaseBytes } from "../audit-code/codebase-scanner.ts";
+import { timingSafeEqual } from "./worker-policy.ts";
 
 const send = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
 });
-
-function timingSafeEqual(expected: string, supplied: string): boolean {
-  if (!expected || !supplied || expected.length !== supplied.length) return false;
-  let difference = 0;
-  for (let i = 0; i < expected.length; i++) {
-    difference |= expected.charCodeAt(i) ^ supplied.charCodeAt(i);
-  }
-  return difference === 0;
-}
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return send({ error: "Use POST." }, 405);

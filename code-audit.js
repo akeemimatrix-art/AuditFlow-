@@ -507,9 +507,26 @@
         const heading = add(top, "h4", `${index + 1}. ${finding.title || "Finding"}`);
         heading.style.minWidth = "0";
         add(top, "span", finding.severity || "Unrated", severityTone(finding.severity));
-        const meta = [finding.category, finding.occurrences ? `${finding.occurrences} occurrence(s)` : ""].filter(Boolean).join(" · ");
+        const detectionLabel = finding.detection === "heuristic"
+          ? "Heuristic · review recommended"
+          : finding.detection === "deterministic"
+            ? "Deterministic check"
+            : "";
+        const meta = [
+          finding.rule_id,
+          finding.pack || finding.category,
+          detectionLabel,
+          finding.occurrences ? `${finding.occurrences} occurrence(s)` : ""
+        ].filter(Boolean).join(" · ");
         if (meta) add(card, "p", meta, "report-finding-meta");
         if (finding.why) add(card, "p", finding.why, "report-finding-why");
+        if (finding.remediation) {
+          add(card, "p", "Suggested remediation", "report-prompt-label");
+          add(card, "p", finding.remediation, "report-finding-why");
+          if (finding.auto_fix_allowed === false) {
+            add(card, "p", "This finding is guidance only; AuditFlow did not modify this code automatically.", "report-finding-meta");
+          }
+        }
         const evidence = safeEvidence(finding);
         if (evidence.length) {
           const evidenceBox = add(card, "details", "", "report-evidence");

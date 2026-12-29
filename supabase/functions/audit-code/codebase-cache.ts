@@ -26,3 +26,30 @@ export function shouldReuseCodebaseJob(
   return (status === "preview_ready" || (status === "complete" && unlocked === true)) &&
     isCodebaseCacheFresh(createdAt, now);
 }
+
+
+export type CodebaseClaimState =
+  | { action: "started"; jobId: string }
+  | { action: "in_progress"; jobId: string }
+  | { action: "reuse_preview"; jobId: string; unlocked: boolean; preview: unknown };
+
+export function interpretCodebaseClaim(value: unknown): CodebaseClaimState | null {
+  if (!value || typeof value !== "object") return null;
+  const claim = value as Record<string, unknown>;
+  const jobId = typeof claim.job_id === "string" ? claim.job_id : "";
+  if (!jobId) return null;
+
+  const cached = claim.cached === true;
+  const status = String(claim.status ?? "");
+  if (!cached) return status === "running" ? { action: "started", jobId } : null;
+  if (status === "running") return { action: "in_progress", jobId };
+  if (status === "preview_ready" || status === "complete") {
+    return {
+      action: "reuse_preview",
+      jobId,
+      unlocked: claim.unlocked === true,
+      preview: claim.preview ?? null
+    };
+  }
+  return null;
+}

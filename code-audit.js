@@ -186,6 +186,7 @@
       activePlan = "free";
       uploadLimitMb = 2;
       updateUploadLabel();
+      refreshRepairProjectPicker();
       return;
     }
     const { data: userResult } = await client.auth.getUser();
@@ -202,6 +203,7 @@
     activePlan = plan;
     uploadLimitMb = plan === "pro" ? 50 : plan === "plus" ? 15 : 2;
     updateUploadLabel();
+    refreshRepairProjectPicker();
   }
   const validateFile = file => {
     if (!file) return { ok: false, message: "Choose a ZIP or one source file first." };

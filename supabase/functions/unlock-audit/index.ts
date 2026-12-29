@@ -45,20 +45,38 @@ const deterministicFix = (finding: any) => {
 };
 
 const buildEvidenceReport = (job: any, findings: any[]) => {
+  const requestedUrl = String(job.url || "");
+  const auditedUrl = typeof job.preview?.audited_url === "string" && job.preview.audited_url
+    ? job.preview.audited_url
+    : requestedUrl;
+  const redirected = auditedUrl !== requestedUrl;
   const top = findings.slice(0, 8);
+  const targetDescription = redirected
+    ? requestedUrl + " (redirected to " + auditedUrl + ")"
+    : auditedUrl;
   const summary = findings.length
-    ? 'The audit identified ' + findings.length + ' finding type(s) in ' + job.url + '. The highest-priority items are ' + top.slice(0, 3).map(f => f.title).join('; ') + '. Review the evidence for each item, address high-severity issues first, and rerun the audit after making changes.'
-    : 'The audit did not identify any matching issues in ' + job.url + '. This is a scan result, not a guarantee that the project is free of defects. Continue with normal testing and review the scope of the checks that were run.';
+    ? 'The audit identified ' + findings.length + ' finding type(s) on ' + targetDescription + '. The highest-priority items are ' + top.slice(0, 3).map(f => f.title).join('; ') + '. Review the evidence for each item, address high-severity issues first, and rerun the audit after making changes.'
+    : 'The audit did not identify any matching issues on ' + targetDescription + '. This is a scan result, not a guarantee that the project is free of defects. Continue with normal testing and review the scope of the checks that were run.';
   const roadmap = top.map((finding, index) => ({
     priority: index + 1,
     title: finding.title,
     why: finding.why || (finding.category + ' finding identified by the audit. Review the listed evidence to understand its impact in this project.'),
     fix: deterministicFix(finding),
-    prompt: 'Review the audit finding "' + finding.title + '" in ' + job.url + '. Use only the supplied evidence: ' +
+    prompt: 'Review the audit finding "' + finding.title + '" on ' + auditedUrl + '. Use only the supplied evidence: ' +
       ((finding.evidence ?? []).slice(0, 3).join(' | ') || 'No file-level evidence was provided.') +
       '. Implement the smallest safe fix, preserve existing behavior, add or update a regression test, and do not introduce or expose secrets.'
   }));
-  return { summary, overall: job.preview?.overall, scores: job.preview?.scores, roadmap, findings, report_mode: 'evidence-based' };
+  return {
+    summary,
+    requested_url: requestedUrl,
+    audited_url: auditedUrl,
+    redirected,
+    overall: job.preview?.overall,
+    scores: job.preview?.scores,
+    roadmap,
+    findings,
+    report_mode: 'evidence-based'
+  };
 };
 
 const requestModelReport = async (model: string, key: string, target: string, findings: any[]) => {
@@ -159,9 +177,19 @@ Deno.serve(async (req) => {
       const models = [...new Set([preferredModel, 'gemini-3.5-flash-lite'].filter(Boolean))];
       for (const model of models) {
         try {
-          const ai = await requestModelReport(model, key, job.url, findings);
+          const auditedUrl = typeof job.preview?.audited_url === 'string' && job.preview.audited_url
+            ? job.preview.audited_url
+            : job.url;
+          const ai = await requestModelReport(model, key, auditedUrl, findings);
           report = {
             summary: ai.summary,
+            requested_url: job.url,
+            audited_url: typeof job.preview?.audited_url === 'string' && job.preview.audited_url
+              ? job.preview.audited_url
+              : job.url,
+            redirected: (typeof job.preview?.audited_url === 'string' && job.preview.audited_url
+              ? job.preview.audited_url
+              : job.url) !== job.url,
             overall: job.preview?.overall,
             scores: job.preview?.scores,
             roadmap: ai.roadmap.slice(0, 8),

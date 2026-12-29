@@ -2,7 +2,7 @@
 export const RULE_PACK_VERSION = "1.0.0";
 export type DetectionKind = "deterministic" | "heuristic";
 export type RuleMetadata = {
-  rule_id: string; pack: string; severity: "low" | "medium" | "high";
+  rule_id: string; pack: string; description: string; severity: "low" | "medium" | "high";
   detection: DetectionKind; auto_fix_allowed: boolean; remediation: string; rule_version: string;
 };
 type Signal = { path: string; line: number; snippet: string };
@@ -100,7 +100,7 @@ export function packChecks(files:Record<string,string>,add:Add):string[] {
     let hit:Signal|null=null;
     try{hit=r.check(c);}catch(error){console.warn("Rule check skipped:",r.rule_id,String(error));}
     if(!hit)continue;
-    const meta:RuleMetadata={rule_id:r.rule_id,pack:r.pack,severity:r.severity,detection:r.detection,auto_fix_allowed:r.auto_fix_allowed,remediation:r.remediation,rule_version:r.rule_version};
+    const meta:RuleMetadata={rule_id:r.rule_id,pack:r.pack,description:r.description,severity:r.severity,detection:r.detection,auto_fix_allowed:r.auto_fix_allowed,remediation:r.remediation,rule_version:r.rule_version};
     add(r.pack,r.penalty,r.title,hit.path,hit.line,hit.snippet,meta);
   }
   return [UI,LC,UX];

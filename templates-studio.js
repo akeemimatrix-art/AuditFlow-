@@ -9,6 +9,7 @@
   let currentUser = null;
   let activeStep = 1;
   let highestUnlockedStep = 1;
+  const completedSteps = new Set();
   let startingFromScratch = false;
   let styleChosen = false;
 
@@ -44,19 +45,111 @@
     return node;
   };
 
+  const getWorkflowStepSummary = number => {
+    if (number === 1) {
+      const file = $("code-zip")?.files?.[0];
+      if (startingFromScratch) return "New project from scratch";
+      return file ? file.name + " · " + (file.size / 1048576).toFixed(2) + " MB" : "Project selected";
+    }
+    if (number === 2) {
+      const parts = [
+        $("design-description")?.value.trim(),
+        $("design-colors")?.value.trim(),
+        $("design-typography")?.value.trim(),
+        $("design-layout")?.value.trim(),
+        $("design-screens")?.value.trim()
+      ].filter(Boolean);
+      if (selectedTemplate?.name) parts.push("Reference: " + selectedTemplate.name);
+      else if (styleChosen) parts.push($("look")?.selectedOptions?.[0]?.textContent || "Style selected");
+      const joined = parts.join(" · ");
+      return joined.length > 145 ? joined.slice(0,142) + "…" : (joined || "Design direction saved");
+    }
+    if (number === 3) {
+      const assistant = $("prompt-assistant")?.selectedOptions?.[0]?.textContent || "AI assistant";
+      const project = $("prompt-project")?.value.trim() || "Project brief";
+      return assistant + " · " + project;
+    }
+    return "Prompt copied and ready to use";
+  };
+
+  const renderWorkflowStack = current => {
+    const host = $("workflow-completed-stack");
+    if (!host) return;
+    host.replaceChildren();
+    const completed = steps.filter(number => number < current && completedSteps.has(number));
+    const allDone = current === 4 && completedSteps.has(4);
+    if (!completed.length && !allDone) {
+      host.hidden = true;
+      return;
+    }
+    host.hidden = false;
+    const heading = document.createElement("div");
+    heading.className = "workflow-stack-heading";
+    heading.textContent = "Your progress";
+    host.append(heading);
+    completed.forEach(number => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "workflow-stack-card";
+      button.setAttribute("aria-label", "Reopen completed step " + number);
+      const marker = document.createElement("span");
+      marker.className = "workflow-stack-check";
+      marker.setAttribute("aria-hidden", "true");
+      marker.textContent = "✓";
+      const copy = document.createElement("span");
+      copy.className = "workflow-stack-copy";
+      const title = document.createElement("strong");
+      title.textContent = "Step " + number + " · " + ["", "Project", "Design", "Prompt", "Finish"][number];
+      const summary = document.createElement("small");
+      summary.textContent = getWorkflowStepSummary(number);
+      copy.append(title, summary);
+      const edit = document.createElement("span");
+      edit.className = "workflow-stack-edit";
+      edit.textContent = "Edit";
+      button.append(marker, copy, edit);
+      button.addEventListener("click", () => showStep(number));
+      host.append(button);
+    });
+    if (allDone) {
+      const done = document.createElement("div");
+      done.className = "workflow-complete-banner";
+      done.textContent = "All steps complete · Your prompt has been copied.";
+      host.append(done);
+    }
+  };
+
+  const invalidateWorkflowFrom = number => {
+    steps.forEach(step => { if (step >= number) completedSteps.delete(step); });
+    highestUnlockedStep = Math.min(highestUnlockedStep, number);
+    if (activeStep > highestUnlockedStep) {
+      showStep(highestUnlockedStep);
+      return;
+    }
+    document.querySelectorAll("[data-workflow-go]").forEach(button => {
+      const step = Number(button.dataset.workflowGo);
+      button.disabled = step > highestUnlockedStep;
+      button.classList.toggle("is-current", step === activeStep);
+      button.classList.toggle("is-complete", completedSteps.has(step) && step !== activeStep);
+    });
+    renderWorkflowStack(activeStep);
+  };
+
   const showStep = step => {
     if (!steps.includes(step) || step > highestUnlockedStep) return;
     activeStep = step;
     steps.forEach(number => {
       const panel = $("workflow-step-" + number);
-      if (panel) panel.hidden = number !== step;
+      if (panel) {
+        panel.hidden = number !== step;
+        panel.classList.toggle("is-active", number === step);
+      }
     });
     document.querySelectorAll("[data-workflow-go]").forEach(button => {
       const number = Number(button.dataset.workflowGo);
       const unlocked = number <= highestUnlockedStep;
       button.disabled = !unlocked;
       button.classList.toggle("is-current", number === step);
-      button.classList.toggle("is-complete", number < step);
+      button.classList.toggle("is-complete", completedSteps.has(number) && number !== step);
       if (number === step) button.setAttribute("aria-current", "step");
       else button.removeAttribute("aria-current");
     });
@@ -69,6 +162,7 @@
     if (percentLabel) percentLabel.textContent = percent + "%";
     if (progressTrack) progressTrack.setAttribute("aria-valuenow", String(percent));
     if (progressFill) progressFill.style.width = percent + "%";
+    renderWorkflowStack(step);
     const shell = $("main-content");
     if (shell) shell.scrollIntoView({ block: "start", behavior: "smooth" });
   };
@@ -151,9 +245,11 @@
   };
   uploadInput?.addEventListener("change", () => {
     if (uploadInput.files?.[0]) startingFromScratch = false;
+    invalidateWorkflowFrom(1);
     refreshProjectStep();
   });
   $("workflow-start-from-scratch")?.addEventListener("click", () => {
+    invalidateWorkflowFrom(1);
     startingFromScratch = true;
     if (uploadInput) {
       uploadInput.value = "";
@@ -166,6 +262,7 @@
     if (startingFromScratch && $("prompt-project") && !$("prompt-project").value.trim()) {
       $("prompt-project").value = "New project";
     }
+    completedSteps.add(1);
     unlockAndShow(2);
   });
 
@@ -242,6 +339,49 @@
     });
   };
 
+  const renderDesignMiniStack = current => {
+    const host = $("design-mini-completed-stack");
+    if (!host) return;
+    host.replaceChildren();
+    const completed = [1,2,3].filter(number => number < current && canContinueDesignMiniStep(number));
+    if (!completed.length) {
+      host.hidden = true;
+      return;
+    }
+    host.hidden = false;
+    const heading = document.createElement("div");
+    heading.className = "design-mini-stack-heading";
+    heading.textContent = "Completed design sections";
+    host.append(heading);
+    completed.forEach(number => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "design-mini-stack-card";
+      const marker = document.createElement("span");
+      marker.className = "workflow-stack-check";
+      marker.textContent = "✓";
+      marker.setAttribute("aria-hidden", "true");
+      const copy = document.createElement("span");
+      copy.className = "workflow-stack-copy";
+      const title = document.createElement("strong");
+      title.textContent = "Design " + number + " · " + designMiniStepNames[number];
+      const summary = document.createElement("small");
+      const value = number === 1
+        ? $("design-description")?.value.trim()
+        : number === 2
+          ? [$("design-colors")?.value.trim(), $("design-typography")?.value.trim()].filter(Boolean).join(" · ")
+          : [$("design-layout")?.value.trim(), $("design-screens")?.value.trim()].filter(Boolean).join(" · ");
+      summary.textContent = value.length > 130 ? value.slice(0,127) + "…" : (value || "Completed");
+      copy.append(title, summary);
+      const edit = document.createElement("span");
+      edit.className = "workflow-stack-edit";
+      edit.textContent = "Edit";
+      button.append(marker, copy, edit);
+      button.addEventListener("click", () => showDesignMiniStep(number));
+      host.append(button);
+    });
+  };
+
   const showDesignMiniStep = step => {
     const prerequisitesComplete = step === 1
       || (step === 2 && canContinueDesignMiniStep(1))
@@ -264,13 +404,20 @@
     if (progress) progress.setAttribute("aria-valuenow", String(percent));
     if (fill) fill.style.width = percent + "%";
     refreshDesignMiniStep();
+    renderDesignMiniStack(step);
     const panel = $("design-mini-step-" + step);
     panel?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
 
   ["design-description","design-colors","design-typography","design-layout","design-screens"].forEach(id => {
-    $(id)?.addEventListener("input", refreshDesignMiniStep);
-    $(id)?.addEventListener("change", refreshDesignMiniStep);
+    $(id)?.addEventListener("input", () => {
+      invalidateWorkflowFrom(2);
+      refreshDesignMiniStep();
+    });
+    $(id)?.addEventListener("change", () => {
+      invalidateWorkflowFrom(2);
+      refreshDesignMiniStep();
+    });
   });
 
   document.querySelectorAll("[data-design-mini-go]").forEach(button => {
@@ -297,6 +444,7 @@
   });
 
   const selectTemplate = id => {
+    invalidateWorkflowFrom(2);
     selectedTemplate = templates.find(item => item.id === id) || null;
     const promptSelect = $("prompt-template");
     if (promptSelect) promptSelect.value = selectedTemplate?.id || "";
@@ -315,6 +463,7 @@
   };
 
   $("look")?.addEventListener("change", () => {
+    invalidateWorkflowFrom(2);
     const look = $("look");
     styleChosen = Boolean(look?.value);
     if (selectedTemplate) selectTemplate("");
@@ -340,6 +489,7 @@
     if ($("prompt-project") && !$("prompt-project").value.trim() && startingFromScratch) {
       $("prompt-project").value = "New project";
     }
+    completedSteps.add(2);
     unlockAndShow(3);
   });
 
@@ -524,6 +674,7 @@
       summary.textContent = "Included: " + summaryParts.join(" · ");
     }
     if ($("regenerate-prompt")) $("regenerate-prompt").disabled = false;
+    completedSteps.add(3);
     highestUnlockedStep = 4;
     promptMessage("Prompt generated. Review or edit it, then copy it into " + assistantName + ".", "success");
     unlockAndShow(4);
@@ -534,6 +685,14 @@
   const runPromptGeneration = () => generate().catch(error => {
     console.error("Prompt generation failed:", error);
     promptMessage("Could not generate the prompt. Please try again.", "error");
+  });
+  ["prompt-detail","prompt-assistant","prompt-project","prompt-type","prompt-stack","prompt-current","prompt-goal","prompt-requirements","prompt-constraints"].forEach(id => {
+    $(id)?.addEventListener("input", () => invalidateWorkflowFrom(3));
+    $(id)?.addEventListener("change", () => invalidateWorkflowFrom(3));
+  });
+  $("prompt-output")?.addEventListener("input", () => {
+    completedSteps.delete(4);
+    renderWorkflowStack(activeStep);
   });
   $("generate-prompt").addEventListener("click", runPromptGeneration);
   $("regenerate-prompt")?.addEventListener("click", runPromptGeneration);
@@ -549,6 +708,8 @@
         copyButton.textContent = "Copied!";
         window.setTimeout(() => { if (copyButton.isConnected) copyButton.textContent = originalLabel; }, 1800);
       }
+      completedSteps.add(4);
+      renderWorkflowStack(4);
       promptMessage("Copied! Your prompt is ready to paste into your AI assistant.", "success");
     } catch (_) {
       $("prompt-output").focus();
@@ -558,6 +719,8 @@
   });
   $("workflow-start-over")?.addEventListener("click", () => {
     selectedTemplate = null;
+    completedSteps.clear();
+    highestUnlockedStep = 1;
     startingFromScratch = false;
     if (uploadInput) uploadInput.value = "";
     if ($("prompt-output")) $("prompt-output").value = "";

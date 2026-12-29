@@ -46,3 +46,33 @@ export function classifyUnlockJob(
   if (job.status === "preview_ready") return "reserve_and_build";
   return "not_ready";
 }
+
+
+export type CachedAuditJob = {
+  id: string;
+  user_id: string;
+  preview: unknown;
+  status: string;
+  unlocked: boolean;
+};
+
+export function reuseCachedAuditPreview(
+  job: CachedAuditJob | null | undefined,
+  userId: string
+): Record<string, unknown> | null {
+  if (!job || !userId || job.user_id !== userId || !job.id ||
+      !job.preview || typeof job.preview !== "object" || Array.isArray(job.preview)) {
+    return null;
+  }
+
+  const isSavedPreview = job.status === "preview_ready";
+  const isUnlockedReport = job.status === "complete" && job.unlocked === true;
+  if (!isSavedPreview && !isUnlockedReport) return null;
+
+  return {
+    ...(job.preview as Record<string, unknown>),
+    job_id: job.id,
+    unlocked: job.unlocked === true,
+    cached: true
+  };
+}

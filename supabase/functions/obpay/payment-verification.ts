@@ -9,7 +9,7 @@ export type ProviderVerificationResult = {
   failed: boolean;
   status: string;
   matches: boolean;
-  reason: "verified" | "provider_rejected" | "reference_mismatch" | "amount_mismatch" | "currency_mismatch" | "unrecognised_status";
+  reason: "verified" | "provider_rejected" | "provider_unavailable" | "invalid_response" | "reference_mismatch" | "amount_mismatch" | "currency_mismatch" | "unrecognised_status";
 };
 
 const FAILED_STATUSES = new Set(["failed", "failure", "cancelled", "canceled", "expired", "rejected"]);

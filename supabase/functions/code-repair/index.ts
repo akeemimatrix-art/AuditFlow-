@@ -132,43 +132,50 @@ Deno.serve(async (req) => {
     };
 
     if (existingOutput) {
-      const existingCharge = await existingReservationForRequest();
-      const outputAction = classifyRepairOutputAction(existingOutput.expires_at, existingCharge);
+      const existingReservation = await existingReservationForRequest();
+      const outputAction = classifyRepairOutputAction(existingOutput.expires_at, existingReservation);
+
       if (outputAction === "resume_or_sign") {
-        // A pending file may have been stored just before a request/response
-        // interruption. Resume the idempotent credit reservation instead of
-        // deleting and rebuilding the already validated ZIP.
+        // The ZIP may have been stored just before a request/response interruption.
+        // Resume the same idempotent plan/credit reservation, never build a second ZIP.
         const settlement = await settleRepairBuildForUser(db, user.id, ref);
         if (!settlement.ok && settlement.reason !== "no_credits") {
           return send({ error: "We could not confirm the repair allowance or credit reservation. Retry the same repair request shortly." }, 503);
         }
-        const charged = settlement.ok;
 
-        if (!charged) {
-          const { data: chargeResult, error: chargeError } = await db.rpc("charge_repair", {
-            p_user: user.id,
-            p_ref: ref
-          });
-          charged = Boolean(chargeResult);
-          if (chargeError || !charged) {
-            try {
-              charged = await existingReservationForRequest();
-            } catch (lookupError) {
-              console.error("Could not reconcile pending repair credit:", lookupError instanceof Error ? lookupError.message : "lookup failed");
-              return send({ error: "We could not confirm credit settlement. Retry the same repair request shortly." }, 503);
-            }
-          }
-        }
-
-        if (!charged) {
+        if (!settlement.ok) {
           const { error: removeError } = await db.storage.from("repair-outputs").remove([existingOutput.object_path]);
           if (removeError) {
             await db.from("repair_outputs").update({ expires_at: new Date().toISOString() }).eq("id", existingOutput.id);
           } else {
-      // Cleanup may already have removed an expired object and row while the
-      // credit or subscription reservation remains. Never reuse that idempotency key.
+            await db.from("repair_outputs").delete().eq("id", existingOutput.id);
+          }
+          return send({ error: "Your included monthly repair allowance is used and no prepaid credit is available." }, 402);
+        }
+
+        if (existingOutput.status !== "ready") {
+          const { error } = await db.from("repair_outputs").update({ status: "ready" }).eq("id", existingOutput.id);
+          if (error) return send({ error: "Your repaired ZIP is being finalized. Retry shortly." }, 503);
+        }
+        return await signExistingOutput(existingOutput);
+      }
+
+      // Expired reservations cannot be reused for a free second repair.
+      if (outputAction === "expired_charged") {
+        return send({ error: "The previous download expired. Start a new repair request to generate a fresh download." }, 410);
+      }
+
+      const { error: removeError } = await db.storage.from("repair-outputs").remove([existingOutput.object_path]);
+      if (removeError) return send({ error: "A previous expired repair is still being cleaned up. Retry shortly." }, 503);
+      const { error: deleteRecordError } = await db.from("repair_outputs").delete().eq("id", existingOutput.id);
+      if (deleteRecordError) return send({ error: "A previous repair record could not be cleared. Retry shortly." }, 503);
+    } else {
+      // Cleanup may already have removed the expired object and row while its
+      // credit or subscription reservation remains.
       const reserved = await existingReservationForRequest();
-      if (reserved) return send({ error: "The previous download expired. Start a new repair request to generate a fresh download." }, 410);
+      if (reserved) {
+        return send({ error: "The previous download expired. Start a new repair request to generate a fresh download." }, 410);
+      }
     }
 
     let repairUsage;

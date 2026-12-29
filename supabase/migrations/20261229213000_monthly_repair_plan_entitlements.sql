@@ -48,7 +48,7 @@ BEGIN
 
   IF v_active THEN
     v_quota := CASE v_profile.plan WHEN 'plus' THEN 3 WHEN 'pro' THEN 15 ELSE 0 END;
-    v_period_start := greatest(
+    v_period_start := GREATEST(
       coalesce(v_profile.plan_started, pg_catalog.date_trunc('month', pg_catalog.now())),
       pg_catalog.date_trunc('month', pg_catalog.now())
     );
@@ -65,7 +65,7 @@ BEGIN
     'active', v_active,
     'quota', v_quota,
     'used', v_used,
-    'remaining', greatest(v_quota - v_used, 0),
+    'remaining', GREATEST(v_quota - v_used, 0),
     'period_start', v_period_start
   );
 END;
@@ -84,7 +84,7 @@ DECLARE
   v_period_start timestamptz;
   v_existing public.repair_plan_usage%rowtype;
 BEGIN
-  IF p_user IS NULL OR pg_catalog.coalesce(p_ref, '') = '' THEN
+  IF p_user IS NULL OR coalesce(p_ref, '') = '' THEN
     RETURN false;
   END IF;
 
@@ -129,7 +129,7 @@ BEGIN
     RETURN false;
   END IF;
 
-  v_period_start := greatest(
+  v_period_start := GREATEST(
     coalesce(v_profile.plan_started, pg_catalog.date_trunc('month', pg_catalog.now())),
     pg_catalog.date_trunc('month', pg_catalog.now())
   );
@@ -169,7 +169,7 @@ AS $function$
 DECLARE
   v_user uuid;
 BEGIN
-  IF pg_catalog.coalesce(p_ref, '') = '' THEN
+  IF coalesce(p_ref, '') = '' THEN
     RETURN false;
   END IF;
 

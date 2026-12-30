@@ -526,7 +526,58 @@
       choose.className = "btn btn-secondary";
       choose.textContent = "Select this image";
       choose.addEventListener("click", () => selectTemplate(item.id));
-      actions.append(choose);
+
+      const download = document.createElement("button");
+      download.type = "button";
+      download.className = "btn btn-secondary";
+      download.textContent = "Download image";
+      download.setAttribute("aria-label", "Download " + item.name + " reference image");
+      download.disabled = !item.image_path;
+      download.addEventListener("click", async () => {
+        if (!item.image_path) return;
+        const extensionMatch = String(item.image_path).match(/\\.(png|jpe?g|webp)$/i);
+        const extension = extensionMatch ? extensionMatch[1].toLowerCase() : "png";
+        const safeName = String(item.name || "template")
+          .normalize("NFKD")
+          .replace(/[\\u0300-\\u036f]/g, "")
+          .replace(/[^a-z0-9]+/gi, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 72)
+          .toLowerCase() || "auditflow-template";
+        const filename = safeName + "." + extension;
+
+        download.disabled = true;
+        download.textContent = "Preparing…";
+        try {
+          const { data: signed, error: signedError } = await client.storage
+            .from("templates")
+            .createSignedUrl(item.image_path, 60, { download: filename });
+          if (signedError || !signed?.signedUrl) {
+            throw signedError || new Error("A download link could not be created.");
+          }
+
+          const link = document.createElement("a");
+          link.href = signed.signedUrl;
+          link.download = filename;
+          link.rel = "noopener";
+          link.hidden = true;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          download.textContent = "Download started";
+          designStatus("Downloading " + item.name + "…");
+        } catch (downloadError) {
+          console.error("Template image download failed:", downloadError);
+          download.textContent = "Try again";
+          designStatus("Could not download " + item.name + ". Please try again.");
+        } finally {
+          window.setTimeout(() => {
+            download.disabled = false;
+            download.textContent = "Download image";
+          }, 1800);
+        }
+      });
+      actions.append(choose, download);
       if (currentUser?.app_metadata?.role === "admin") {
         const remove = document.createElement("button");
         remove.type = "button";

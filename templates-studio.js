@@ -535,11 +535,10 @@
       download.disabled = !item.image_path;
       download.addEventListener("click", async () => {
         if (!item.image_path) return;
-        const extensionMatch = String(item.image_path).match(/\\.(png|jpe?g|webp)$/i);
-        const extension = extensionMatch ? extensionMatch[1].toLowerCase() : "png";
+        const pathExtension = String(item.image_path).split(".").pop().toLowerCase();
+        const extension = ["png", "jpg", "jpeg", "webp"].includes(pathExtension) ? pathExtension : "png";
         const safeName = String(item.name || "template")
           .normalize("NFKD")
-          .replace(/[\\u0300-\\u036f]/g, "")
           .replace(/[^a-z0-9]+/gi, "-")
           .replace(/^-+|-+$/g, "")
           .slice(0, 72)

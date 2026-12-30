@@ -106,9 +106,19 @@
   }
 
   const templatesStudioPage = location.pathname.toLowerCase().endsWith("/templates.html");
-  if (!templatesStudioPage) {
+  const dashboardCodePage = location.pathname.toLowerCase().endsWith("/portal.html");
+  if (!templatesStudioPage && !dashboardCodePage) {
     $("template-section")?.remove();
     $("ai-credit-tools")?.remove();
+  } else if (dashboardCodePage) {
+    // Keep the AI code-repair ZIP action beside the main dashboard code upload.
+    // The visual restyling tool remains in Templates Studio.
+    $("template-section")?.remove();
+    const repairTitle = $("ai-credit-tools-title");
+    if (repairTitle) repairTitle.textContent = "Fix code & download ZIP";
+    const repairDescription = $("ai-credit-tools")?.querySelector(".card-desc");
+    if (repairDescription) repairDescription.textContent =
+      "Upload a project ZIP in Codebase Audit, then run AI code repair to apply up to five supported JavaScript/TypeScript security fixes. AuditFlow returns a separate repaired ZIP with AUDITFLOW_CODE_REPAIR.md; your original upload is unchanged. Included monthly builds are used first, then 1 prepaid credit. Unsupported or unsafe repairs are not charged. Review the changelog and run your own tests before publishing.";
   }
 
   const zipInput = $("code-zip");
@@ -884,12 +894,12 @@
 
 
   // AI code repair: apply only exact, scanner-linked JavaScript/TypeScript patches.
-  if (templatesStudioPage && $("ai-credit-tools") && !$("ai-code-repair")) {
+  if ((templatesStudioPage || dashboardCodePage) && $("ai-credit-tools") && !$("ai-code-repair")) {
     $("ai-credit-tools").querySelector(".ai-credit-tool-list")?.insertAdjacentHTML("beforeend",
       '<section class="ai-credit-tool" aria-labelledby="ai-code-repair-title">' +
-        '<div class="ai-credit-tool-heading"><div><span class="studio-cost-pill studio-cost-pill-paid">MONTHLY ALLOWANCE OR CREDIT</span><h3 id="ai-code-repair-title">AI code repair</h3></div></div>' +
-        '<p>Finds a small set of supported JavaScript and TypeScript security risks, proposes exact code patches, then checks each change against the original source, syntax and a security re-scan. It does not run your code.</p>' +
-        '<button class="btn btn-primary btn-block" id="ai-code-repair" type="button" disabled>Repair supported code issues · included build or 1 credit</button>' +
+        '<div class="ai-credit-tool-heading"><div><span class="studio-cost-pill studio-cost-pill-paid">MONTHLY ALLOWANCE OR CREDIT</span><h3 id="ai-code-repair-title">Fix code &amp; download ZIP</h3></div></div>' +
+        '<p>Repairs up to five supported JavaScript/TypeScript security findings and returns a separate downloadable project ZIP with a change log. Each patch must match the detected finding, pass syntax checks and reduce the issue on a security re-scan. Your code is never executed; review the changes and run your own tests before publishing.</p>' +
+        '<button class="btn btn-primary btn-block" id="ai-code-repair" type="button" disabled>Fix supported code issues &amp; download ZIP</button>' +
         '<p id="ai-code-repair-message" class="notice" role="status" aria-live="polite"></p>' +
       '</section>');
     let pendingCodeRepairRequestId = null;

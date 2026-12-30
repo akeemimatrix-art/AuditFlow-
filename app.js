@@ -36,6 +36,48 @@ function updateAuditFlowCredits(value) {
 }
 window.updateAuditFlowCredits = updateAuditFlowCredits;
 
+function updateDashboardPlanStatus(profile) {
+  const card = $("dashboard-plan-card");
+  if (!card) return;
+  if (!profile) {
+    card.hidden = false;
+    card.dataset.plan = "unknown";
+    $("dashboard-plan-title").textContent = "Plan details unavailable";
+    $("dashboard-plan-note").textContent = "We couldn't load your plan status. You can still compare the available plans.";
+    $("dashboard-plan-link").textContent = "View plans";
+    return;
+  }
+
+  const plan = String(profile.plan || "free").toLowerCase();
+  const expiry = profile.plan_until ? new Date(profile.plan_until) : null;
+  const hasExpiry = expiry && Number.isFinite(expiry.getTime());
+  const paidTier = ["plus", "pro"].includes(plan);
+  const activePaid = paidTier && hasExpiry && expiry.getTime() > Date.now();
+  card.hidden = false;
+
+  if (activePaid) {
+    card.dataset.plan = plan;
+    $("dashboard-plan-title").textContent = plan.toUpperCase() + " plan";
+    $("dashboard-plan-note").textContent = "Your plan is active until " +
+      new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" }).format(expiry) + ".";
+    $("dashboard-plan-link").textContent = "View plan details";
+    return;
+  }
+
+  card.dataset.plan = "free";
+  $("dashboard-plan-title").textContent = "Free plan";
+  if (paidTier && hasExpiry) {
+    $("dashboard-plan-note").textContent = "Your previous " + plan.toUpperCase() +
+      " access expired on " + new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" }).format(expiry) +
+      ". You're now on Free: 3 previews per day. Upgrade to unlock full reports and higher limits.";
+  } else if (paidTier) {
+    $("dashboard-plan-note").textContent = "Your paid plan is not currently active. You're on Free: 3 previews per day. Upgrade to unlock full reports and higher limits.";
+  } else {
+    $("dashboard-plan-note").textContent = "You're on Free: 3 previews per day, with preview reports and code uploads up to 2 MB. Upgrade for full reports, fix guidance and higher limits.";
+  }
+  $("dashboard-plan-link").textContent = "See plans & upgrade";
+}
+
 function scoreClass(score) {
   if (score >= 85) return "score-good";
   if (score >= 60) return "score-mid";
@@ -193,13 +235,15 @@ async function loadDashboard() {
   const user = userResult?.user;
   if (!user) {
     updateAuditFlowCredits(0);
+    updateDashboardPlanStatus(null);
     $("total-audits") && ($("total-audits").textContent = "0");
     $("average-score") && ($("average-score").textContent = "—");
     renderRecentAudits([]);
     renderHistoryAudits([]);
     return;
   }
-  const { data: profile } = await db.from("profiles").select("credits").eq("id", user.id).maybeSingle();
+  const { data: profile } = await db.from("profiles").select("credits,plan,plan_until").eq("id", user.id).maybeSingle();
+  updateDashboardPlanStatus(profile);
   if (profile) updateAuditFlowCredits(profile.credits);
 
   const [countResult, auditsResult] = await Promise.all([

@@ -757,7 +757,7 @@ async function setupSettings() {
     const button = $("delete-account");
     const message = $("danger-message");
     const confirmation = window.prompt(
-      "This permanently deletes your WebVeriq account, audit history, reports, credits, API keys and account data. This cannot be undone.\n\nType DELETE MY ACCOUNT to confirm."
+      "This permanently deletes your WebVeriq account, audit history, reports, credits and account data. This cannot be undone.\n\nType DELETE MY ACCOUNT to confirm."
     );
     if (confirmation === null) return;
     if (confirmation !== "DELETE MY ACCOUNT") {

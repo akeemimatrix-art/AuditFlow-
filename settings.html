@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="theme-color" content="#ffffff"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<title>WebVeriq — Settings & API</title>
+<title>WebVeriq — Profile</title>
 <link rel="icon" type="image/svg+xml" href="assets/webveriq-mantis.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -87,7 +87,7 @@
   <div class="drawer-footer"><a href="login.html">Log in</a><a href="signup.html">Create account</a></div>
 </aside>
 <main class="app-shell" id="settings-page" tabindex="-1">
-  <div class="page-intro"><h1>Profile</h1><p class="page-subtitle">Your account, preferences and API access.</p></div>
+  <div class="page-intro"><h1>Profile</h1><p class="page-subtitle">Your account details and preferences.</p></div>
   <p id="settings-message" class="notice" role="status"></p>
   <div id="login-required" class="card page-panel" hidden><p>Please <a href="login.html">log in</a> to manage your profile.</p></div>
   <section class="card profile-summary" id="profile-summary" hidden aria-label="Your profile">
@@ -103,7 +103,7 @@
     <section class="settings-cluster" aria-labelledby="settings-access-title">
       <div class="settings-cluster-heading">
         <h2 id="settings-access-title">Account &amp; access</h2>
-        <p>Keep your profile details and API credentials together.</p>
+        <p>Manage your personal details and preferences.</p>
       </div>
       <div class="settings-cluster-grid">
     <section class="card settings-card">
@@ -113,42 +113,7 @@
       <button class="btn btn-primary" id="save-profile" type="submit">Save Changes</button>
     </section>
 
-    <section class="card settings-card developer-api-card">
-      <div class="card-title"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg></span><h2>Developer API</h2></div>
-      <p class="key-note">Use WebVeriq from your own applications. Active Plus and Pro plans include Developer API access for the plan period. You can also buy a one-time access pass.</p>
-      <div class="developer-api-status" id="api-access-status" aria-live="polite">Checking Developer API access…</div>
-      <div class="field">
-        <label for="developer-api-key-name">Key name</label>
-        <input id="developer-api-key-name" type="text" maxlength="80" value="My application" placeholder="e.g. Production app">
-      </div>
-      <button class="btn btn-primary" id="create-developer-api-key" type="button">Generate Developer API Key</button>
-      <div class="developer-api-reveal" id="developer-api-reveal" hidden>
-        <label for="developer-api-key-value">Your new key — copy it now; it will not be shown again</label>
-        <div class="inline-control"><input id="developer-api-key-value" type="password" readonly autocomplete="off"><button class="btn btn-secondary" id="copy-developer-api-key" type="button">Copy</button></div>
-      </div>
-      <p id="developer-api-message" class="notice" role="status"></p>
-      <div class="developer-api-key-list" id="developer-api-key-list"></div>
-      <div class="developer-api-docs">
-        <h3>API connection</h3>
-        <p>Base URL: <code>https://ectjbtxbydmpxciqsfvy.supabase.co/functions/v1/developer-api</code></p>
-        <p>Example website audit request:</p>
-        <pre><code>curl -X POST "https://ectjbtxbydmpxciqsfvy.supabase.co/functions/v1/developer-api/v1/audits" \
-  -H "Authorization: Bearer YOUR_WEBVERIQ_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"url":"https://example.com"}'</code></pre>
-        <h3>API endpoints</h3>
-        <p><code>GET /functions/v1/developer-api/v1/me</code> — account and access status.</p>
-        <p><code>POST /functions/v1/developer-api/v1/audits</code> — submit a website audit with JSON: <code>{"url":"https://example.com"}</code>.</p>
-        <p><code>POST /functions/v1/developer-api/v1/audits/codebase</code> — submit multipart form data with a <code>file</code> field.</p>
-        <p><code>GET /functions/v1/developer-api/v1/audits</code> — list audits. <code>GET /functions/v1/developer-api/v1/audits/{job_id}</code> — get an audit and unlocked report.</p>
-        <p class="key-note">Send your key in the header <code>Authorization: Bearer YOUR_KEY</code>. Limit: 120 requests per key per day.</p>
-      </div>
-      <div class="developer-api-purchase-links" id="developer-api-purchase-links">
-        <a href="credits.html?purchase=api&amp;days=30">Buy 30 days · $9</a>
-        <a href="credits.html?purchase=api&amp;days=90">Buy 90 days · $24</a>
-        <a href="credits.html?purchase=api&amp;days=365">Buy 1 year · $79</a>
-      </div>
-    </section>
+    
 
       </div>
     </section>
@@ -178,7 +143,6 @@
 <script src="supabase-client.js?v=20261227-1"></script>
   <script src="require-auth.js?v=20261228-1"></script>
 <script src="app.js?v=20261231-2"></script>
-<script src="api-keys.js?v=20261228-1"></script>
 <script src="ui-behavior.js"></script>
 <script src="site-search.js?v=20261231-1"></script>
 <script>navCurrent("settings");</script>

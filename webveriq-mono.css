@@ -93,3 +93,48 @@ body.app-viewport.light-mode .topbar .btn-add,body.app-viewport.light-mode .btn-
 @media(max-width:959px){body.app-viewport .topbar-inner{flex-wrap:wrap!important;row-gap:7px!important}body.app-viewport .brand-group{flex:1 1 auto!important}body.app-viewport .topbar-actions{order:2!important}body.app-viewport .site-search{order:3!important;flex:1 0 100%!important;max-width:none!important}body.app-viewport>.nav-drawer{display:block!important;width:min(420px,calc(100% - 24px))!important;max-height:min(74dvh,620px)!important}body.app-viewport>.nav-drawer[hidden]{display:none!important}body.app-viewport>.app-shell.dashboard-shell{width:100%!important;max-width:600px!important;margin-inline:auto!important;padding:17px 14px 112px!important}}
 @media(max-width:430px){body.app-viewport .topbar-inner{padding:8px 11px!important}body.app-viewport .brand{font-size:15px!important}body.app-viewport .brand-mark{width:35px!important;height:35px!important;flex-basis:35px!important}body.app-viewport .brand-mark img{width:27px!important;height:27px!important}body.app-viewport .topbar-actions{gap:4px!important}body.app-viewport .topbar-actions .pill{padding:4px 7px!important;font-size:10px!important}body.app-viewport .topbar .btn-add{padding:5px 8px!important;font-size:10px!important}body.app-viewport .icon-button,body.app-viewport .account-button,body.app-viewport .hamburger{width:33px!important;min-width:33px!important;height:33px!important;min-height:33px!important}body.app-viewport>nav.bottom-nav{width:calc(100% - 16px)!important;bottom:calc(6px + env(safe-area-inset-bottom))!important;min-height:60px!important;border-radius:19px!important}body.app-viewport>nav.bottom-nav a{min-height:48px!important;font-size:9px!important}body.app-viewport>nav.bottom-nav a.bottom-nav-new{width:44px!important;height:44px!important;min-height:44px!important}body.app-viewport .wv-shortcuts{gap:8px!important}body.app-viewport .wv-shortcut-card{padding:10px!important}body.app-viewport .drawer-quick-actions a,body.app-viewport .drawer-quick-actions button{min-height:43px!important;font-size:11px!important}}
 @media(prefers-reduced-motion:reduce){body.app-viewport>.nav-drawer,body.app-viewport>nav.bottom-nav,body.app-viewport .wv-shortcut-card{transition:none!important}}
+
+/* Keep the dock clear of long settings, checkout and Templates Studio content. */
+body.app-viewport>main.app-shell,
+body.app-viewport>main.templates-shell,
+body.app-viewport>main.checkout-shell {
+  padding-bottom: calc(112px + env(safe-area-inset-bottom)) !important;
+}
+body.app-viewport>.templates-shell {
+  width: min(1120px,100%) !important;
+  margin-inline: auto !important;
+}
+body.app-viewport .marketing-mobile-menu { position: relative !important; z-index: 75 !important; }
+body.app-viewport .marketing-mobile-menu>summary {
+  display: grid !important;
+  width: 42px !important;
+  height: 42px !important;
+  align-content: center !important;
+  justify-items: center !important;
+  gap: 5px !important;
+  border: 1px solid var(--wv-line2) !important;
+  border-radius: 12px !important;
+  background: var(--wv-card2) !important;
+}
+body.app-viewport .marketing-mobile-menu>summary span { background: var(--wv-text) !important; }
+body.app-viewport .marketing-mobile-panel {
+  z-index: 120 !important;
+  border: 1px solid var(--wv-line2) !important;
+  border-radius: 17px !important;
+  background: #0e0e10 !important;
+  box-shadow: var(--wv-shadow) !important;
+}
+body.app-viewport .marketing-mobile-panel a {
+  min-height: 42px !important;
+  display: flex !important;
+  align-items: center !important;
+  padding: 10px 12px !important;
+  border-radius: 10px !important;
+  color: #fff !important;
+  font-size: 13px !important;
+}
+body.app-viewport .marketing-mobile-panel a:hover,
+body.app-viewport .marketing-mobile-panel a[aria-current="page"] {
+  background: #29292c !important;
+  color: #fff !important;
+}

@@ -4,16 +4,16 @@
 <meta name="color-scheme" content="light">
 <title>WebVeriq — Audit Engine Dashboard</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="icon" type="image/svg+xml" href="assets/auditflow-insect.svg">
+<link rel="icon" type="image/svg+xml" href="assets/webveriq-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261230-1">
+<link rel="stylesheet" href="styles.css?v=20261230-1">\n<link rel="stylesheet" href="webveriq-ui.css?v=20261231-1">
 </head><body class="app-viewport app-dashboard-viewport">
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="topbar"><div class="topbar-inner">
   <div class="brand-group">
-    <a class="brand" href="index.html" aria-label="WebVeriq home"><span class="brand-mark"><img src="assets/auditflow-insect.svg" alt=""></span><span class="brand-name">Web<span class="brand-flow">Veriq</span></span></a>
+    <a class="brand" href="index.html" aria-label="WebVeriq home"><span class="brand-mark"><img src="assets/webveriq-mark.svg" alt=""></span><span class="brand-name">Web<span class="brand-flow">Veriq</span></span></a>
   </div>
   <form class="site-search" id="global-search-form" role="search" autocomplete="off">
   <label class="visually-hidden" for="global-search-input">Find a page or tool</label>
@@ -47,7 +47,7 @@
     <div class="nav-submenu" id="dashboard-nav-submenu">
       <a href="portal.html#dashboard" data-nav="dashboard" data-drawer-link>Overview</a>
       <a href="portal.html#explore" data-nav="explore" data-drawer-link>Explore</a>
-      <a href="portal.html?focus=website#explore" data-nav="website" data-drawer-link>Website audit</a>
+      <a href="portal.html?focus=website#dashboard" data-nav="website" data-drawer-link>Website audit</a>
       <a href="portal.html?focus=code#explore" data-nav="code" data-drawer-link>Codebase audit</a>
       <a href="portal.html?focus=report#dashboard" data-nav="report" data-drawer-link>Full reports</a>
       <a href="portal.html#history" data-nav="history" data-drawer-link>Audit history</a>
@@ -98,9 +98,10 @@
 </aside>
 <main class="app-shell dashboard-shell" id="main-content" tabindex="-1">
   <section id="dashboard" class="page dashboard-home" aria-labelledby="dashboard-title">
-    <div class="page-header dashboard-page-intro">
-      <h1 id="dashboard-title">Dashboard</h1>
-      <p class="subtitle">Your audits, findings and project activity</p>
+    <div class="wv-dashboard-heading dashboard-page-intro">
+      <p class="wv-eyebrow">YOUR WEBVERIQ WORKSPACE</p>
+      <h1 id="dashboard-title">Home</h1>
+      <p class="subtitle">Audit websites, inspect code, review findings and move from problems to practical fixes.</p>
     </div>
 
     <section class="card dashboard-plan-card" id="dashboard-plan-card" hidden aria-labelledby="dashboard-plan-title" aria-live="polite">
@@ -121,6 +122,37 @@
     </div>
 
     <p id="credits-message" class="notice dashboard-notice" role="status"></p>
+    <section class="wv-home-url" aria-labelledby="wv-url-audit-title">
+      <div class="wv-dashboard-heading">
+        <p class="wv-eyebrow">START WITH A WEBSITE</p>
+        <h1 id="wv-url-audit-title">Check your website.</h1>
+        <p class="subtitle">Enter a public URL to review performance, page quality and the issues that deserve attention.</p>
+      </div>
+      <div class="audit-tool-panel website-tool-panel">
+        <form class="card audit-card" id="audit-form">
+          <div class="card-head"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3M8 10.8h5.6M10.8 8v5.6"/></svg></span><div><span class="card-label">Website audit</span><h2>Analyze URL</h2></div></div>
+          <div class="field"><label for="audit-url">Website address</label><input id="audit-url" type="url" placeholder="https://example.com" required></div>
+          <button class="btn btn-primary btn-block audit-submit" type="submit">Run website audit</button>
+          <p id="audit-message" class="notice" role="status"></p>
+        </form>
+        <div id="audit-result" class="audit-result-panel" aria-live="polite" aria-atomic="false"></div>
+      </div>
+      <p class="wv-url-footnote">WebVeriq checks public HTTP/HTTPS addresses. Private network, local and reserved addresses are rejected by the audit service.</p>
+    </section>
+    <section class="wv-shortcuts" aria-label="More WebVeriq tools">
+      <a class="wv-shortcut-card" href="portal.html?focus=code#explore">
+        <span class="wv-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></span>
+        <span><strong>Codebase audit</strong><small>Scan a ZIP or source file</small></span>
+      </a>
+      <a class="wv-shortcut-card" href="templates.html">
+        <span class="wv-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5h6l2 2h8v11H4z"/><path d="M8 12h8M8 15.5h5"/></svg></span>
+        <span><strong>Templates Studio</strong><small>Design direction and prompts</small></span>
+      </a>
+      <a class="wv-shortcut-card" href="portal.html?focus=report#dashboard">
+        <span class="wv-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V21H6z"/><path d="M14 3.5V8h4M9 12h6M9 15.5h6"/></svg></span>
+        <span><strong>Full reports</strong><small>Roadmaps and fix guidance</small></span>
+      </a>
+    </section>
 
     <section class="card action-card" aria-label="Quick action">
       <div class="action-content">
@@ -166,31 +198,13 @@
   </section>
 
   <section id="explore" class="page explore-page" hidden>
-    <section class="explore-hero" aria-labelledby="explore-hero-title">
-      <p class="hero-brand">WebVeriq</p>
-      <h1 id="explore-hero-title">Clarity for every release.</h1>
-      <p class="hero-desc">Find what needs attention. Get a prioritized plan to fix it.</p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#audit-form">Start an audit</a>
-        <a class="btn btn-secondary" href="#audit-tools">Explore tools</a>
-      </div>
-    </section>
-
-    <div class="page-intro explore-page-intro">
-      <h2>Analyze and audit</h2>
-      <p class="page-subtitle">Choose a website or codebase to review.</p>
+    <div class="wv-explore-heading">
+      <p class="wv-eyebrow">EXPLORE WEBVERIQ</p>
+      <h1 id="explore-hero-title">Go deeper with your code.</h1>
+      <p>Scan a project ZIP or source file, review security findings and choose supported repair options.</p>
     </div>
 
     <section class="audit-tools-grid" id="audit-tools" aria-label="Audit tools">
-      <div class="audit-tool-panel website-tool-panel">
-        <form class="card audit-card" id="audit-form">
-          <div class="card-head"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.3 4.3M8 10.8h5.6M10.8 8v5.6"/></svg></span><div><span class="card-label">Website audit</span><h2>Analyze URL</h2></div></div>
-          <div class="field"><label for="audit-url">Website address</label><input id="audit-url" type="url" placeholder="https://example.com" required></div>
-          <button class="btn btn-primary btn-block audit-submit" type="submit">Run website audit</button>
-          <p id="audit-message" class="notice" role="status"></p>
-        </form>
-        <div id="audit-result" class="audit-result-panel" aria-live="polite" aria-atomic="false"></div>
-      </div>
       <div class="audit-tool-panel codebase-tool-panel" id="codebase-slot" aria-label="Codebase audit"></div>
     </section>
   </section>
@@ -210,7 +224,7 @@
   <section id="docs" class="page" hidden>
     <div class="page-intro"><h1>Documentation</h1><p class="page-subtitle">Learn how previews, full reports and credits work.</p></div>
     <div class="docs-link-grid">
-      <a class="docs-link-card" href="portal.html?focus=website#explore"><strong>Website audit</strong><span>Check performance, SEO and user experience.</span></a>
+      <a class="docs-link-card" href="portal.html?focus=website#dashboard"><strong>Website audit</strong><span>Check performance, SEO and user experience.</span></a>
       <a class="docs-link-card" href="portal.html?focus=code#explore"><strong>Codebase audit</strong><span>Upload a ZIP and scan source files.</span></a>
       <a class="docs-link-card" href="portal.html?focus=report#dashboard"><strong>Full reports</strong><span>Unlock action plans and IDE prompts.</span></a>
       <a class="docs-link-card" href="credits.html"><strong>Credits</strong><span>Buy one-time audit credits.</span></a>
@@ -220,15 +234,25 @@
   </section>
 </main>
 <nav class="bottom-nav" aria-label="Main navigation">
-  <a href="portal.html#dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v12h13V9M9 21v-6h6v6"/></svg><span>Home</span></a>
-  <a href="portal.html#explore" data-nav="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.5 5-5 2.5 2.5-5z"/></svg><span>Explore</span></a>
-  <a href="templates.html" data-nav="templates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h6l2 2h9v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-11Z"/><path d="M3.5 10.5h17"/></svg><span>Templates</span></a>
-  <a href="portal.html#history" data-nav="history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Activity</span></a>
-  <a href="settings.html" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>Profile</span></a>
+  <a href="portal.html#dashboard" data-nav="dashboard">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5.5 9v12h13V9M9 21v-6h6v6"/></svg><span>Home</span>
+  </a>
+  <a href="portal.html#explore" data-nav="explore">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Explore</span>
+  </a>
+  <a class="bottom-nav-new" href="portal.html?focus=website#dashboard" aria-label="Start a new website audit">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New</span>
+  </a>
+  <a href="portal.html#history" data-nav="history">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Activity</span>
+  </a>
+  <a href="settings.html" data-nav="settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>Profile</span>
+  </a>
 </nav><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.121.0'"></script>
 <script src="supabase-client.js?v=20261227-1"></script>
   <script src="require-auth.js?v=20261228-1"></script>
-<script src="app.js?v=20261231-1"></script>
+<script src="app.js?v=20261231-2"></script>
 <script src="ui-behavior.js"></script>
 <script src="site-search.js?v=20261231-1"></script>
 <script src="code-audit.js?v=20261231-1"></script>

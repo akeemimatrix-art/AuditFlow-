@@ -214,6 +214,7 @@ function restoreRequestedFocus() {
     if (request === "report") target.focus({ preventScroll: true });
     const url = new URL(location.href);
     url.searchParams.delete("focus");
+    if (request === "website") url.hash = "#dashboard";
     history.replaceState({}, "", url);
   }, 180);
 }
@@ -222,7 +223,12 @@ function setupDashboardRouter() {
   const sections = ["dashboard", "explore", "history", "docs"];
   if (!sections.some((id) => $(id))) return;
   const route = () => {
-    const page = sections.includes(location.hash.slice(1)) ? location.hash.slice(1) : "dashboard";
+    const requestedFocus = new URLSearchParams(location.search).get("focus");
+    // The website URL form now lives on Home. Keep old ?focus=website#explore
+    // links working by routing them to the dashboard before focusing the form.
+    const page = requestedFocus === "website"
+      ? "dashboard"
+      : (sections.includes(location.hash.slice(1)) ? location.hash.slice(1) : "dashboard");
     sections.forEach((id) => { if ($(id)) $(id).hidden = id !== page; });
     navCurrent(page);
   };

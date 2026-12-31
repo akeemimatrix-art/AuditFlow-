@@ -1,0 +1,895 @@
+/* WebVeriq — Apple-inspired black & white mobile app shell. */
+:root {
+  color-scheme: light;
+  --app-white: #ffffff;
+  --app-canvas: #f5f5f7;
+  --app-grouped: #f2f2f7;
+  --app-black: #111111;
+  --app-ink: #171717;
+  --app-secondary: #6e6e73;
+  --app-tertiary: #8e8e93;
+  --app-separator: #d9d9de;
+  --app-separator-soft: #e8e8ed;
+  --app-shadow: 0 8px 24px rgba(0,0,0,.055);
+  --app-radius: 18px;
+}
+
+/* App viewport: the header and navigation stay put; only the main panel scrolls. */
+html { min-height: 100%; height: 100%; background: var(--app-canvas); color-scheme: light !important; }
+body.app-viewport {
+  display: flex !important;
+  width: 100% !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  background: var(--app-canvas) !important;
+  color: var(--app-ink) !important;
+  color-scheme: light !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+}
+body.app-viewport *,
+body.app-viewport *::before,
+body.app-viewport *::after { box-sizing: border-box; }
+body.app-viewport button,
+body.app-viewport input,
+body.app-viewport select,
+body.app-viewport textarea { font: inherit; }
+body.app-viewport :focus-visible {
+  outline: 3px solid rgba(0,0,0,.28) !important;
+  outline-offset: 3px !important;
+}
+
+/* Persistent top app bar. Main content scrolls independently below it. */
+body.app-viewport > header.topbar {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 100 !important;
+  display: block !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--app-separator) !important;
+  border-radius: 0 !important;
+  background: rgba(255,255,255,.94) !important;
+  color: var(--app-ink) !important;
+  box-shadow: 0 1px 0 rgba(255,255,255,.9), 0 3px 14px rgba(0,0,0,.035) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(22px) !important;
+  backdrop-filter: saturate(180%) blur(22px) !important;
+}
+body.app-viewport > header.topbar .topbar-inner {
+  display: flex !important;
+  width: min(1180px,100%) !important;
+  min-height: 68px !important;
+  align-items: center !important;
+  gap: 16px !important;
+  margin-inline: auto !important;
+  padding: max(9px,env(safe-area-inset-top)) 22px 9px !important;
+}
+body.app-viewport .brand {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  gap: 10px !important;
+  color: var(--app-ink) !important;
+  font-size: 19px !important;
+  font-weight: 760 !important;
+  letter-spacing: -.045em !important;
+  text-decoration: none !important;
+}
+body.app-viewport .brand-mark {
+  display: grid !important;
+  width: 44px !important;
+  height: 44px !important;
+  flex: 0 0 44px !important;
+  place-items: center !important;
+  overflow: hidden !important;
+  border: 1px solid #d7d7dc !important;
+  border-radius: 14px !important;
+  background: #fff !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06) !important;
+}
+body.app-viewport .brand-mark img {
+  display: block !important;
+  width: 36px !important;
+  height: 36px !important;
+  object-fit: contain !important;
+  filter: grayscale(1) contrast(1.22) !important;
+}
+body.app-viewport .brand-name { color: #111 !important; }
+body.app-viewport .brand-flow { color: #555 !important; }
+body.app-viewport .site-search {
+  display: flex !important;
+  flex: 1 1 270px !important;
+  min-width: 140px !important;
+  max-width: 440px !important;
+  min-height: 42px !important;
+  align-items: center !important;
+  gap: 9px !important;
+  margin: 0 auto !important;
+  padding: 0 13px !important;
+  border: 1px solid var(--app-separator) !important;
+  border-radius: 13px !important;
+  background: #f5f5f7 !important;
+  box-shadow: none !important;
+}
+body.app-viewport .site-search:focus-within {
+  border-color: #8e8e93 !important;
+  background: #fff !important;
+  box-shadow: 0 0 0 3px rgba(0,0,0,.055) !important;
+}
+body.app-viewport .site-search input {
+  min-width: 0 !important;
+  min-height: 38px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  color: #171717 !important;
+  box-shadow: none !important;
+  font: 14px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif !important;
+}
+body.app-viewport .site-search input::placeholder { color: #8e8e93 !important; }
+body.app-viewport .site-search-icon { width: 18px !important; height: 18px !important; flex: 0 0 18px !important; color: #6e6e73 !important; }
+body.app-viewport .site-search kbd { border-color: var(--app-separator) !important; background: #fff !important; color: #6e6e73 !important; }
+body.app-viewport .topbar-actions {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-left: 0 !important;
+}
+body.app-viewport .pill {
+  display: inline-flex !important;
+  min-height: 35px !important;
+  align-items: center !important;
+  padding: 6px 12px !important;
+  border: 1px solid var(--app-separator) !important;
+  border-radius: 999px !important;
+  background: #f5f5f7 !important;
+  color: #222 !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+  white-space: nowrap !important;
+}
+body.app-viewport .btn-add,
+body.app-viewport .topbar .btn-add {
+  min-height: 38px !important;
+  padding: 8px 14px !important;
+  border: 1px solid #111 !important;
+  border-radius: 12px !important;
+  background: #111 !important;
+  color: #fff !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+  box-shadow: none !important;
+}
+body.app-viewport .icon-button,
+body.app-viewport .account-button,
+body.app-viewport .hamburger,
+body.app-viewport .drawer-close {
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  padding: 0 !important;
+  border: 1px solid var(--app-separator) !important;
+  border-radius: 13px !important;
+  background: #fff !important;
+  color: #111 !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,.035) !important;
+}
+body.app-viewport .icon-button svg,
+body.app-viewport .hamburger svg,
+body.app-viewport .drawer-close svg {
+  width: 19px !important;
+  height: 19px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+}
+body.app-viewport .hamburger { display: inline-grid !important; }
+body.app-viewport .topbar-actions .hamburger[hidden] { display: none !important; }
+
+/* The main viewport is a scrollable form/workspace region, not the whole page. */
+body.app-viewport > main.app-shell,
+body.app-viewport > main.checkout-shell,
+body.app-viewport > main.templates-shell {
+  position: relative !important;
+  display: block !important;
+  flex: 1 1 auto !important;
+  width: min(1120px,100%) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin-inline: auto !important;
+  padding: 22px 20px calc(106px + env(safe-area-inset-bottom)) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: #b7b7bd transparent !important;
+  background: var(--app-canvas) !important;
+  color: var(--app-ink) !important;
+}
+body.app-viewport > main.app-shell.dashboard-shell { width: min(900px,100%) !important; }
+body.app-viewport > main.app-shell::-webkit-scrollbar,
+body.app-viewport > main.checkout-shell::-webkit-scrollbar,
+body.app-viewport > main.templates-shell::-webkit-scrollbar { width: 5px; }
+body.app-viewport > main.app-shell::-webkit-scrollbar-thumb,
+body.app-viewport > main.checkout-shell::-webkit-scrollbar-thumb,
+body.app-viewport > main.templates-shell::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #c7c7cc;
+}
+
+/* Clean form cards and clear horizontal separators between form rows. */
+body.app-viewport .card,
+body.app-viewport .audit-card,
+body.app-viewport .settings-card,
+body.app-viewport .checkout-section,
+body.app-viewport .checkout-plan,
+body.app-viewport .stat-card,
+body.app-viewport .audit-row,
+body.app-viewport .docs-link-card,
+body.app-viewport .report-picker-card,
+body.app-viewport .code-audit-card,
+body.app-viewport .repair-zip-card,
+body.app-viewport .ai-credit-tools-card,
+body.app-viewport .action-card,
+body.app-viewport .workflow-panel,
+body.app-viewport .prompt-result-panel {
+  border: 1px solid var(--app-separator) !important;
+  border-radius: var(--app-radius) !important;
+  background: #fff !important;
+  color: var(--app-ink) !important;
+  box-shadow: var(--app-shadow) !important;
+}
+body.app-viewport .card h1,
+body.app-viewport .card h2,
+body.app-viewport .card h3,
+body.app-viewport .card h4,
+body.app-viewport .workflow-panel-heading h2,
+body.app-viewport .design-mini-heading h3,
+body.app-viewport .page-intro h1,
+body.app-viewport .checkout-heading h1,
+body.app-viewport .wv-dashboard-heading h1,
+body.app-viewport .wv-explore-heading h1 {
+  color: #111 !important;
+  letter-spacing: -.035em !important;
+}
+body.app-viewport p,
+body.app-viewport li,
+body.app-viewport .subtitle,
+body.app-viewport .page-subtitle,
+body.app-viewport .card-desc,
+body.app-viewport .field-help,
+body.app-viewport .key-note,
+body.app-viewport .workflow-panel-heading p,
+body.app-viewport .design-mini-heading p {
+  color: #6e6e73 !important;
+}
+body.app-viewport .wv-dashboard-heading .wv-eyebrow,
+body.app-viewport .wv-explore-heading .wv-eyebrow,
+body.app-viewport .card-label,
+body.app-viewport .eyebrow,
+body.app-viewport .workflow-eyebrow,
+body.app-viewport .templates-kicker,
+body.app-viewport .templates-section-kicker {
+  color: #555 !important;
+  font-weight: 800 !important;
+  letter-spacing: .11em !important;
+}
+body.app-viewport .page-intro h1,
+body.app-viewport .checkout-heading h1,
+body.app-viewport .wv-dashboard-heading h1,
+body.app-viewport .wv-explore-heading h1 {
+  font-size: clamp(27px,4vw,36px) !important;
+  font-weight: 780 !important;
+  line-height: 1.12 !important;
+}
+body.app-viewport .page-intro,
+body.app-viewport .checkout-heading,
+body.app-viewport .wv-dashboard-heading,
+body.app-viewport .wv-explore-heading {
+  margin-bottom: 18px !important;
+  padding-bottom: 15px !important;
+  border-bottom: 1px solid var(--app-separator) !important;
+}
+
+/* Grouped settings form. Each group and each field is visibly separated. */
+body.app-viewport .settings-grid { display: grid !important; grid-template-columns: minmax(0,1fr) !important; gap: 20px !important; }
+body.app-viewport .settings-cluster {
+  min-width: 0 !important;
+  padding: 16px !important;
+  border: 1px solid var(--app-separator) !important;
+  border-radius: 20px !important;
+  background: #f0f0f3 !important;
+}
+body.app-viewport .settings-cluster-heading {
+  margin: 0 0 13px !important;
+  padding: 0 2px 12px !important;
+  border-bottom: 1px solid #d6d6dc !important;
+}
+body.app-viewport .settings-cluster-heading h2 {
+  margin: 0 !important;
+  color: #111 !important;
+  font-size: 17px !important;
+  font-weight: 760 !important;
+}
+body.app-viewport .settings-cluster-heading p { margin: 4px 0 0 !important; color: #6e6e73 !important; font-size: 12px !important; }
+body.app-viewport .settings-cluster-grid { display: grid !important; grid-template-columns: minmax(0,1fr) !important; gap: 14px !important; }
+body.app-viewport .settings-card { padding: 17px !important; border-radius: 16px !important; background: #fff !important; }
+body.app-viewport .settings-card .card-title {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 0 12px !important;
+  padding: 0 0 12px !important;
+  border-bottom: 1px solid var(--app-separator-soft) !important;
+}
+body.app-viewport .settings-card .card-title h2 { color: #111 !important; font-size: 16px !important; font-weight: 760 !important; }
+body.app-viewport .settings-card .field,
+body.app-viewport .checkout-section .field,
+body.app-viewport .audit-card .field,
+body.app-viewport .templates-studio-page .field {
+  margin: 0 0 13px !important;
+  padding: 0 0 13px !important;
+  border-bottom: 1px solid var(--app-separator-soft) !important;
+}
+body.app-viewport .settings-card .field:last-of-type,
+body.app-viewport .checkout-section .field:last-of-type,
+body.app-viewport .audit-card .field:last-of-type { border-bottom: 0 !important; }
+body.app-viewport label {
+  display: block !important;
+  margin: 0 0 7px !important;
+  color: #343438 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+body.app-viewport input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+body.app-viewport select,
+body.app-viewport textarea {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 47px !important;
+  padding: 11px 13px !important;
+  border: 1px solid #d5d5da !important;
+  border-radius: 12px !important;
+  background: #f8f8fa !important;
+  color: #171717 !important;
+  font-size: 14px !important;
+  box-shadow: none !important;
+}
+body.app-viewport textarea { min-height: 104px !important; resize: vertical !important; }
+body.app-viewport input::placeholder,
+body.app-viewport textarea::placeholder { color: #99999f !important; }
+body.app-viewport input:focus,
+body.app-viewport select:focus,
+body.app-viewport textarea:focus {
+  border-color: #77777d !important;
+  background: #fff !important;
+  box-shadow: 0 0 0 3px rgba(0,0,0,.06) !important;
+  outline: 0 !important;
+}
+body.app-viewport input[type="checkbox"],
+body.app-viewport input[type="radio"] { accent-color: #111 !important; }
+body.app-viewport .field-help,
+body.app-viewport .key-note { color: #77777d !important; font-size: 12px !important; line-height: 1.5 !important; }
+body.app-viewport .settings-card .btn { margin-top: 7px !important; }
+
+/* Black primary buttons, white secondary controls, no coloured interface fragments. */
+body.app-viewport .btn,
+body.app-viewport .btn-primary,
+body.app-viewport .btn-primary-sm,
+body.app-viewport .btn-secondary,
+body.app-viewport .btn-danger,
+body.app-viewport .btn-ghost,
+body.app-viewport .audit-submit,
+body.app-viewport .checkout-submit,
+body.app-viewport .workflow-step-chip,
+body.app-viewport .design-mini-chip {
+  min-height: 43px !important;
+  padding: 10px 16px !important;
+  border: 1px solid #c9c9ce !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  color: #111 !important;
+  font-size: 13px !important;
+  font-weight: 720 !important;
+  box-shadow: none !important;
+}
+body.app-viewport .btn-primary,
+body.app-viewport .btn-primary-sm,
+body.app-viewport .btn-add,
+body.app-viewport .audit-submit,
+body.app-viewport .checkout-submit,
+body.app-viewport #generate-prompt,
+body.app-viewport #copy-prompt,
+body.app-viewport #workflow-start-over {
+  border-color: #111 !important;
+  background: #111 !important;
+  color: #fff !important;
+}
+body.app-viewport .btn-primary:hover,
+body.app-viewport .btn-primary-sm:hover,
+body.app-viewport .btn-add:hover,
+body.app-viewport .audit-submit:hover,
+body.app-viewport .checkout-submit:hover { background: #303035 !important; }
+body.app-viewport .btn-secondary:hover,
+body.app-viewport .btn-ghost:hover { background: #f2f2f4 !important; }
+body.app-viewport .notice {
+  border: 1px solid var(--app-separator) !important;
+  border-radius: 12px !important;
+  background: #f5f5f7 !important;
+  color: #333 !important;
+}
+body.app-viewport .notice-error { border-color: #aaa !important; background: #f4f4f5 !important; color: #111 !important; }
+body.app-viewport .notice-success { border-color: #bbb !important; background: #f5f5f5 !important; color: #111 !important; }
+body.app-viewport .checkout-toggle {
+  display: inline-flex !important;
+  gap: 3px !important;
+  padding: 4px !important;
+  border: 1px solid var(--app-separator) !important;
+  border-radius: 999px !important;
+  background: #f1f1f4 !important;
+}
+body.app-viewport .checkout-toggle button {
+  min-height: 36px !important;
+  padding: 7px 14px !important;
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: #666 !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+}
+body.app-viewport .checkout-toggle button[aria-pressed="true"] {
+  border-color: #111 !important;
+  background: #111 !important;
+  color: #fff !important;
+  box-shadow: 0 2px 5px rgba(0,0,0,.15) !important;
+}
+body.app-viewport .pack-option { border: 1px solid var(--app-separator) !important; border-radius: 13px !important; background: #fff !important; color: #111 !important; }
+body.app-viewport .pack-option[aria-pressed="true"] { border-color: #111 !important; background: #111 !important; color: #fff !important; outline: 0 !important; }
+body.app-viewport .checkout-total { border-top: 1px solid var(--app-separator) !important; }
+body.app-viewport .checkout-total strong { color: #111 !important; }
+
+/* Templates Studio is a step-by-step mobile form, with white cards and separators. */
+body.app-viewport.templates-studio-page > main.templates-shell {
+  width: min(920px,100%) !important;
+  padding-top: 18px !important;
+}
+body.app-viewport.templates-studio-page .templates-wizard-intro {
+  margin-bottom: 15px !important;
+  padding: 0 0 14px !important;
+  border-bottom: 1px solid var(--app-separator) !important;
+}
+body.app-viewport.templates-studio-page .templates-wizard-intro h1 { color: #111 !important; font-size: clamp(25px,5vw,34px) !important; }
+body.app-viewport.templates-studio-page .templates-wizard-intro p { color: #6e6e73 !important; font-size: 13px !important; }
+body.app-viewport.templates-studio-page .workflow-stepper,
+body.app-viewport.templates-studio-page .design-mini-stepper {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 20 !important;
+  display: grid !important;
+  grid-template-columns: repeat(4,minmax(0,1fr)) !important;
+  gap: 5px !important;
+  margin: 0 0 11px !important;
+  padding: 7px !important;
+  border: 1px solid var(--app-separator) !important;
+  border-radius: 15px !important;
+  background: rgba(255,255,255,.94) !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,.045) !important;
+  backdrop-filter: blur(16px) !important;
+}
+body.app-viewport.templates-studio-page .workflow-step-chip,
+body.app-viewport.templates-studio-page .design-mini-chip {
+  min-width: 0 !important;
+  min-height: 39px !important;
+  display: flex !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 6px 5px !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #666 !important;
+  font-size: 10px !important;
+}
+body.app-viewport.templates-studio-page .workflow-step-chip span,
+body.app-viewport.templates-studio-page .design-mini-chip span {
+  width: 21px !important;
+  height: 21px !important;
+  flex: 0 0 21px !important;
+  display: grid !important;
+  place-items: center !important;
+  border-radius: 50% !important;
+  background: #e8e8ed !important;
+  color: #333 !important;
+}
+body.app-viewport.templates-studio-page .workflow-step-chip.is-current,
+body.app-viewport.templates-studio-page .design-mini-chip.is-current {
+  border-color: #111 !important;
+  background: #111 !important;
+  color: #fff !important;
+}
+body.app-viewport.templates-studio-page .workflow-step-chip.is-current span,
+body.app-viewport.templates-studio-page .design-mini-chip.is-current span { background: #fff !important; color: #111 !important; }
+body.app-viewport.templates-studio-page .workflow-panel,
+body.app-viewport.templates-studio-page .design-mini-panel,
+body.app-viewport.templates-studio-page .design-brief-card,
+body.app-viewport.templates-studio-page .prompt-studio-card,
+body.app-viewport.templates-studio-page .prompt-result-panel {
+  border: 1px solid var(--app-separator) !important;
+  border-radius: 18px !important;
+  background: #fff !important;
+  color: #111 !important;
+  box-shadow: var(--app-shadow) !important;
+}
+body.app-viewport.templates-studio-page .workflow-panel-heading,
+body.app-viewport.templates-studio-page .design-mini-heading {
+  padding-bottom: 13px !important;
+  border-bottom: 1px solid var(--app-separator-soft) !important;
+}
+body.app-viewport.templates-studio-page .workflow-panel-heading h2,
+body.app-viewport.templates-studio-page .design-mini-heading h3 { color: #111 !important; }
+body.app-viewport.templates-studio-page .workflow-panel-heading p,
+body.app-viewport.templates-studio-page .design-mini-heading p { color: #6e6e73 !important; }
+body.app-viewport.templates-studio-page .workflow-progress-track,
+body.app-viewport.templates-studio-page .design-mini-progress-track { background: #e6e6eb !important; }
+body.app-viewport.templates-studio-page .workflow-progress-fill,
+body.app-viewport.templates-studio-page .design-mini-progress-fill { background: #111 !important; }
+body.app-viewport.templates-studio-page .workflow-history-details,
+body.app-viewport.templates-studio-page .template-admin-details { border-top: 1px solid var(--app-separator) !important; }
+body.app-viewport.templates-studio-page .workflow-history-details summary,
+body.app-viewport.templates-studio-page .template-admin-details summary { color: #111 !important; }
+body.app-viewport.templates-studio-page .template-card,
+body.app-viewport.templates-studio-page .template-gallery-card,
+body.app-viewport.templates-studio-page .template-admin-card {
+  border: 1px solid var(--app-separator) !important;
+  border-radius: 16px !important;
+  background: #fff !important;
+  color: #111 !important;
+}
+
+/* Drawer: native menu toggle opens a right-side sheet over a dimmed backdrop. */
+body.app-viewport > .drawer-backdrop {
+  position: fixed !important;
+  z-index: 130 !important;
+  inset: 0 !important;
+  display: block;
+  background: rgba(0,0,0,.28) !important;
+  backdrop-filter: blur(4px) !important;
+}
+body.app-viewport > .drawer-backdrop[hidden] { display: none !important; }
+body.app-viewport > .nav-drawer {
+  position: fixed !important;
+  z-index: 140 !important;
+  top: calc(env(safe-area-inset-top) + 12px) !important;
+  right: 12px !important;
+  bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+  left: auto !important;
+  width: min(360px,calc(100% - 24px)) !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  padding: 16px !important;
+  border: 1px solid #d9d9de !important;
+  border-radius: 20px !important;
+  background: rgba(255,255,255,.98) !important;
+  color: #111 !important;
+  box-shadow: 0 24px 70px rgba(0,0,0,.2) !important;
+  transform: translateX(12px) !important;
+  opacity: 0;
+  transition: transform .22s ease,opacity .18s ease !important;
+}
+body.app-viewport > .nav-drawer[aria-hidden="false"] { transform: translateX(0) !important; opacity: 1 !important; }
+body.app-viewport > .nav-drawer[hidden] { display: none !important; }
+body.app-viewport .drawer-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  min-height: 48px !important;
+  padding-bottom: 12px !important;
+  margin-bottom: 10px !important;
+  border-bottom: 1px solid var(--app-separator) !important;
+}
+body.app-viewport .drawer-title { color: #111 !important; font-size: 20px !important; font-weight: 780 !important; }
+body.app-viewport .drawer-close { display: inline-grid !important; }
+body.app-viewport .drawer-quick-heading {
+  margin: 5px 2px 9px !important;
+  color: #6e6e73 !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: .12em !important;
+  text-transform: uppercase !important;
+}
+body.app-viewport .drawer-quick-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  gap: 8px !important;
+  padding-bottom: 13px !important;
+  margin-bottom: 10px !important;
+  border-bottom: 1px solid var(--app-separator) !important;
+}
+body.app-viewport .drawer-quick-actions a {
+  min-height: 47px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 9px 10px !important;
+  border: 1px solid var(--app-separator) !important;
+  border-radius: 12px !important;
+  background: #f5f5f7 !important;
+  color: #111 !important;
+  font-size: 12px !important;
+  font-weight: 720 !important;
+  text-decoration: none !important;
+}
+body.app-viewport .drawer-quick-actions svg {
+  width: 17px !important;
+  height: 17px !important;
+  flex: 0 0 17px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+}
+body.app-viewport .drawer-links { display: grid !important; gap: 7px !important; }
+body.app-viewport .nav-group { margin: 5px 0 !important; }
+body.app-viewport .nav-group-toggle {
+  width: 100% !important;
+  min-height: 46px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 9px 11px !important;
+  border: 1px solid var(--app-separator) !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  color: #111 !important;
+  font-size: 13px !important;
+  font-weight: 740 !important;
+}
+body.app-viewport .nav-group-heading { display: inline-flex !important; align-items: center !important; gap: 9px !important; }
+body.app-viewport .nav-group-heading svg,
+body.app-viewport .nav-group-chevron { width: 18px !important; height: 18px !important; fill: none !important; stroke: currentColor !important; }
+body.app-viewport .nav-submenu { display: grid !important; gap: 4px !important; padding: 6px 0 3px 9px !important; }
+body.app-viewport .nav-submenu[hidden] { display: none !important; }
+body.app-viewport .nav-submenu a,
+body.app-viewport .drawer-links > a {
+  min-height: 40px !important;
+  display: flex !important;
+  align-items: center !important;
+  padding: 8px 11px !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #353535 !important;
+  font-size: 13px !important;
+  text-decoration: none !important;
+}
+body.app-viewport .nav-submenu a:hover,
+body.app-viewport .nav-submenu a[aria-current="page"],
+body.app-viewport .drawer-links > a:hover {
+  border-color: #e0e0e5 !important;
+  background: #f1f1f4 !important;
+  color: #111 !important;
+}
+body.app-viewport .drawer-footer {
+  display: flex !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding-top: 12px !important;
+  margin-top: 10px !important;
+  border-top: 1px solid var(--app-separator) !important;
+}
+body.app-viewport .drawer-footer a { color: #222 !important; font-size: 12px !important; font-weight: 700 !important; }
+
+/* Five-item bottom navigation dock is fixed and always visible. */
+body.app-viewport > nav.bottom-nav {
+  position: fixed !important;
+  z-index: 120 !important;
+  inset: auto auto calc(8px + env(safe-area-inset-bottom)) 50% !important;
+  transform: translateX(-50%) !important;
+  width: min(520px,calc(100% - 22px)) !important;
+  min-height: 66px !important;
+  display: grid !important;
+  grid-template-columns: repeat(5,minmax(0,1fr)) !important;
+  align-items: center !important;
+  gap: 3px !important;
+  margin: 0 !important;
+  padding: 5px !important;
+  border: 1px solid rgba(0,0,0,.09) !important;
+  border-radius: 22px !important;
+  background: rgba(255,255,255,.94) !important;
+  box-shadow: 0 9px 32px rgba(0,0,0,.14) !important;
+  backdrop-filter: saturate(180%) blur(24px) !important;
+}
+body.app-viewport > nav.bottom-nav a {
+  min-width: 0 !important;
+  min-height: 52px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  padding: 3px 1px !important;
+  border: 1px solid transparent !important;
+  border-radius: 14px !important;
+  background: transparent !important;
+  color: #77777d !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+body.app-viewport > nav.bottom-nav a svg {
+  display: block !important;
+  width: 21px !important;
+  height: 21px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.9 !important;
+}
+body.app-viewport > nav.bottom-nav a[aria-current="page"] {
+  background: #f0f0f3 !important;
+  border-color: #e6e6ea !important;
+  color: #111 !important;
+}
+body.app-viewport > main.app-shell,
+body.app-viewport > main.checkout-shell,
+body.app-viewport > main.templates-shell {
+  padding-bottom: calc(112px + env(safe-area-inset-bottom)) !important;
+}
+
+/* Templates top bar uses the same real menu button when there is no app drawer. */
+body.app-viewport .marketing-mobile-menu { position: relative !important; display: block !important; z-index: 125 !important; }
+body.app-viewport .marketing-mobile-menu > summary {
+  display: grid !important;
+  width: 42px !important;
+  height: 42px !important;
+  place-content: center !important;
+  gap: 5px !important;
+  border: 1px solid var(--app-separator) !important;
+  border-radius: 13px !important;
+  background: #fff !important;
+  cursor: pointer !important;
+}
+body.app-viewport .marketing-mobile-menu > summary span { display: block !important; background: #111 !important; }
+body.app-viewport .marketing-mobile-panel {
+  position: absolute !important;
+  top: calc(100% + 10px) !important;
+  right: 0 !important;
+  z-index: 140 !important;
+  display: grid !important;
+  width: min(340px,calc(100vw - 28px)) !important;
+  max-height: min(72dvh,580px) !important;
+  overflow-y: auto !important;
+  padding: 10px !important;
+  border: 1px solid var(--app-separator) !important;
+  border-radius: 17px !important;
+  background: #fff !important;
+  color: #111 !important;
+  box-shadow: 0 18px 50px rgba(0,0,0,.18) !important;
+}
+body.app-viewport .marketing-mobile-panel a {
+  min-height: 45px !important;
+  display: flex !important;
+  align-items: center !important;
+  padding: 10px 12px !important;
+  border-bottom: 1px solid var(--app-separator-soft) !important;
+  border-radius: 8px !important;
+  color: #111 !important;
+  font-size: 13px !important;
+  font-weight: 650 !important;
+}
+body.app-viewport .marketing-mobile-panel a:hover,
+body.app-viewport .marketing-mobile-panel a[aria-current="page"] { background: #f2f2f5 !important; }
+
+/* Desktop: retain the same header and form hierarchy, with wider content. */
+@media (min-width: 960px) {
+  body.app-viewport > .nav-drawer {
+    position: fixed !important;
+    top: 68px !important;
+    right: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 250px !important;
+    padding: 20px 14px !important;
+    border: 0 !important;
+    border-right: 1px solid var(--app-separator) !important;
+    border-radius: 0 !important;
+    transform: none !important;
+    opacity: 1 !important;
+    box-shadow: none !important;
+  }
+  body.app-viewport > .nav-drawer[hidden] { display: none !important; }
+  body.app-viewport > main.app-shell.dashboard-shell,
+  body.app-viewport > main.app-shell,
+  body.app-viewport > main.checkout-shell,
+  body.app-viewport > main.templates-shell {
+    width: min(1100px,calc(100% - 250px)) !important;
+    max-width: 1100px !important;
+    margin-left: 250px !important;
+    padding: 28px 30px 120px !important;
+  }
+}
+@media (max-width: 959px) {
+  body.app-viewport > header.topbar .topbar-inner {
+    flex-wrap: wrap !important;
+    row-gap: 8px !important;
+    padding: max(8px,env(safe-area-inset-top)) 13px 10px !important;
+  }
+  body.app-viewport .brand-group { flex: 1 1 auto !important; }
+  body.app-viewport .topbar-actions { order: 2 !important; margin-left: auto !important; }
+  body.app-viewport .site-search {
+    order: 3 !important;
+    flex: 1 0 100% !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+  }
+  body.app-viewport > main.app-shell,
+  body.app-viewport > main.checkout-shell,
+  body.app-viewport > main.templates-shell {
+    width: 100% !important;
+    max-width: 760px !important;
+    margin: 0 auto !important;
+    padding: 17px 14px calc(116px + env(safe-area-inset-bottom)) !important;
+  }
+  body.app-viewport > .nav-drawer {
+    top: calc(env(safe-area-inset-top) + 10px) !important;
+    right: 10px !important;
+    bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+    left: auto !important;
+    width: min(360px,calc(100% - 20px)) !important;
+    border: 1px solid var(--app-separator) !important;
+    border-radius: 20px !important;
+  }
+  body.app-viewport > .nav-drawer[hidden] { display: none !important; }
+}
+@media (max-width: 430px) {
+  body.app-viewport > header.topbar .topbar-inner { padding-left: 11px !important; padding-right: 11px !important; }
+  body.app-viewport .brand { gap: 8px !important; font-size: 16px !important; }
+  body.app-viewport .brand-mark { width: 39px !important; height: 39px !important; flex-basis: 39px !important; border-radius: 12px !important; }
+  body.app-viewport .brand-mark img { width: 33px !important; height: 33px !important; }
+  body.app-viewport .topbar-actions { gap: 5px !important; }
+  body.app-viewport .topbar-actions .pill { min-height: 32px !important; padding: 5px 8px !important; font-size: 10px !important; }
+  body.app-viewport .topbar .btn-add { min-height: 34px !important; padding: 6px 9px !important; font-size: 10px !important; }
+  body.app-viewport .icon-button,
+  body.app-viewport .account-button,
+  body.app-viewport .hamburger { width: 35px !important; min-width: 35px !important; height: 35px !important; min-height: 35px !important; }
+  body.app-viewport > nav.bottom-nav {
+    width: calc(100% - 14px) !important;
+    bottom: calc(5px + env(safe-area-inset-bottom)) !important;
+    min-height: 61px !important;
+    border-radius: 19px !important;
+  }
+  body.app-viewport > nav.bottom-nav a { min-height: 48px !important; font-size: 9px !important; }
+  body.app-viewport > nav.bottom-nav a svg { width: 20px !important; height: 20px !important; }
+  body.app-viewport .settings-cluster { padding: 12px !important; }
+  body.app-viewport .settings-card,
+  body.app-viewport .checkout-section,
+  body.app-viewport .audit-card { padding: 15px !important; }
+  body.app-viewport .checkout-fields { grid-template-columns: minmax(0,1fr) !important; }
+  body.app-viewport .workflow-stepper,
+  body.app-viewport .design-mini-stepper { gap: 3px !important; padding: 5px !important; }
+  body.app-viewport .workflow-step-chip,
+  body.app-viewport .design-mini-chip { font-size: 9px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.app-viewport > main.app-shell,
+  body.app-viewport > main.checkout-shell,
+  body.app-viewport > main.templates-shell,
+  body.app-viewport > .nav-drawer { scroll-behavior: auto !important; transition: none !important; }
+}

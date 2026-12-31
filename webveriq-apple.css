@@ -998,3 +998,8 @@ body.app-viewport .site-search-results a:hover {
   body.app-viewport .topbar-actions .account-button { display: none !important; }
   body.app-viewport .marketing-header-inner { flex-wrap: nowrap !important; }
 }
+
+@media (max-width: 959px) {
+  body.app-viewport .marketing-login,
+  body.app-viewport .marketing-portal-link { display: none !important; }
+}

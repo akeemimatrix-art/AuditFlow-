@@ -1003,3 +1003,214 @@ body.app-viewport .site-search-results a:hover {
   body.app-viewport .marketing-login,
   body.app-viewport .marketing-portal-link { display: none !important; }
 }
+
+
+/* WebVeriq brand palette: BLACK frame, WHITE surfaces, BLUE actions/highlights. */
+:root {
+  --app-blue: #007AFF;
+  --app-blue-dark: #0066D6;
+  --app-blue-soft: #EAF3FF;
+  --app-blue-line: #B9D8FF;
+}
+
+/* Black Apple-style top bar with the original grayscale mantis artwork. */
+body.app-viewport > header.topbar {
+  background: rgba(10,10,12,.96) !important;
+  border-bottom: 1px solid rgba(255,255,255,.15) !important;
+  box-shadow: 0 3px 18px rgba(0,0,0,.16) !important;
+}
+body.app-viewport > header.topbar .brand,
+body.app-viewport > header.topbar .brand-name { color: #fff !important; }
+body.app-viewport > header.topbar .brand-flow { color: #60A5FA !important; }
+body.app-viewport > header.topbar .brand-mark {
+  border: 1px solid rgba(255,255,255,.32) !important;
+  background: #fff !important;
+}
+body.app-viewport > header.topbar .site-search,
+body.app-viewport > header.topbar .site-search:focus-within {
+  border-color: rgba(255,255,255,.20) !important;
+  background: #252529 !important;
+  box-shadow: none !important;
+}
+body.app-viewport > header.topbar .site-search input { color: #fff !important; }
+body.app-viewport > header.topbar .site-search input::placeholder { color: #b3b3bb !important; }
+body.app-viewport > header.topbar .site-search-icon { color: #d1d5db !important; }
+body.app-viewport > header.topbar .site-search kbd {
+  border-color: rgba(255,255,255,.22) !important;
+  background: #111 !important;
+  color: #e5e7eb !important;
+}
+body.app-viewport > header.topbar .pill {
+  border-color: rgba(255,255,255,.26) !important;
+  background: rgba(255,255,255,.10) !important;
+  color: #fff !important;
+}
+body.app-viewport > header.topbar .btn-add,
+body.app-viewport > header.topbar .btn-primary {
+  border-color: var(--app-blue) !important;
+  background: var(--app-blue) !important;
+  color: #fff !important;
+}
+body.app-viewport > header.topbar .btn-add:hover,
+body.app-viewport > header.topbar .btn-primary:hover {
+  border-color: var(--app-blue-dark) !important;
+  background: var(--app-blue-dark) !important;
+}
+body.app-viewport > header.topbar .icon-button,
+body.app-viewport > header.topbar .account-button,
+body.app-viewport > header.topbar .hamburger {
+  border-color: rgba(255,255,255,.25) !important;
+  background: #252529 !important;
+  color: #fff !important;
+}
+
+/* White work area and cards; blue is the sole accent for important interactions. */
+body.app-viewport > main.app-shell,
+body.app-viewport > main.checkout-shell,
+body.app-viewport > main.templates-shell {
+  background: #f4f6f9 !important;
+}
+body.app-viewport .card,
+body.app-viewport .audit-card,
+body.app-viewport .settings-card,
+body.app-viewport .checkout-section,
+body.app-viewport .checkout-plan,
+body.app-viewport .stat-card,
+body.app-viewport .audit-row,
+body.app-viewport .docs-link-card,
+body.app-viewport .report-picker-card,
+body.app-viewport .code-audit-card,
+body.app-viewport .repair-zip-card,
+body.app-viewport .ai-credit-tools-card,
+body.app-viewport .action-card,
+body.app-viewport .workflow-panel,
+body.app-viewport .prompt-result-panel {
+  background: #fff !important;
+  border-color: #dfe4eb !important;
+}
+body.app-viewport .page-intro .eyebrow,
+body.app-viewport .wv-dashboard-heading .wv-eyebrow,
+body.app-viewport .wv-explore-heading .wv-eyebrow,
+body.app-viewport .workflow-eyebrow,
+body.app-viewport .templates-kicker,
+body.app-viewport .templates-section-kicker {
+  color: var(--app-blue) !important;
+}
+body.app-viewport .brand-flow { color: var(--app-blue) !important; }
+body.app-viewport a:not(.btn):not(.btn-primary):not(.btn-secondary):not(.btn-primary-sm):not(.marketing-portal-link) {
+  color: var(--app-blue-dark) !important;
+}
+body.app-viewport a:not(.btn):hover { color: #004FA8 !important; }
+
+/* Primary actions use blue; white/black remain the neutral control colours. */
+body.app-viewport .btn-primary,
+body.app-viewport .btn-primary-sm,
+body.app-viewport .btn-add,
+body.app-viewport .audit-submit,
+body.app-viewport .checkout-submit,
+body.app-viewport #generate-prompt,
+body.app-viewport #copy-prompt,
+body.app-viewport #workflow-start-over,
+body.app-viewport .plan-action-links a,
+body.app-viewport .checkout-plan .plan-action-links a {
+  border-color: var(--app-blue) !important;
+  background: var(--app-blue) !important;
+  color: #fff !important;
+}
+body.app-viewport .btn-primary:hover,
+body.app-viewport .btn-primary-sm:hover,
+body.app-viewport .btn-add:hover,
+body.app-viewport .audit-submit:hover,
+body.app-viewport .checkout-submit:hover {
+  border-color: var(--app-blue-dark) !important;
+  background: var(--app-blue-dark) !important;
+}
+body.app-viewport .btn-secondary,
+body.app-viewport .btn-ghost,
+body.app-viewport .btn-danger,
+body.app-viewport .workflow-step-chip,
+body.app-viewport .design-mini-chip {
+  border-color: #d1d5db !important;
+  background: #fff !important;
+  color: #171717 !important;
+}
+
+/* Five-tab dock: white glass, black icons, blue current section and blue new action. */
+body.app-viewport > nav.bottom-nav {
+  border-color: rgba(0,0,0,.10) !important;
+  background: rgba(255,255,255,.96) !important;
+  box-shadow: 0 9px 32px rgba(16,24,40,.16) !important;
+}
+body.app-viewport > nav.bottom-nav a { color: #6b7280 !important; }
+body.app-viewport > nav.bottom-nav a[aria-current="page"] {
+  border-color: #cfe4ff !important;
+  background: var(--app-blue-soft) !important;
+  color: var(--app-blue-dark) !important;
+}
+body.app-viewport > nav.bottom-nav a.bottom-nav-new {
+  border-color: var(--app-blue) !important;
+  background: var(--app-blue) !important;
+  color: #fff !important;
+  box-shadow: 0 5px 14px rgba(0,122,255,.26) !important;
+}
+
+/* Menu popup follows the same white/black/blue hierarchy. */
+body.app-viewport > .drawer-backdrop { background: rgba(10,15,24,.42) !important; }
+body.app-viewport > .nav-drawer,
+body.app-viewport .marketing-mobile-panel {
+  border-color: #dce2ea !important;
+  background: #fff !important;
+  color: #111 !important;
+}
+body.app-viewport .drawer-title { color: #111 !important; }
+body.app-viewport .drawer-quick-actions a {
+  border-color: #e0e6ee !important;
+  background: #f6f8fb !important;
+  color: #111 !important;
+}
+body.app-viewport .drawer-quick-actions a svg { color: var(--app-blue) !important; }
+body.app-viewport .nav-group-toggle {
+  border-color: #e0e6ee !important;
+  background: #fff !important;
+  color: #111 !important;
+}
+body.app-viewport .nav-submenu a:hover,
+body.app-viewport .nav-submenu a[aria-current="page"],
+body.app-viewport .drawer-links > a:hover,
+body.app-viewport .marketing-mobile-panel a:hover,
+body.app-viewport .marketing-mobile-panel a[aria-current="page"] {
+  border-color: #cfe4ff !important;
+  background: var(--app-blue-soft) !important;
+  color: var(--app-blue-dark) !important;
+}
+
+/* Blue highlights for selected packs, template selections and workflow progress. */
+body.app-viewport .checkout-toggle button[aria-pressed="true"],
+body.app-viewport .pack-option[aria-pressed="true"],
+body.app-viewport .template-pill-button.is-selected,
+body.app-viewport .template-pill-button[aria-pressed="true"],
+body.app-viewport .workflow-step-chip.is-current,
+body.app-viewport .design-mini-chip.is-current {
+  border-color: var(--app-blue) !important;
+  background: var(--app-blue) !important;
+  color: #fff !important;
+}
+body.app-viewport .workflow-step-chip.is-current span,
+body.app-viewport .design-mini-chip.is-current span {
+  background: #fff !important;
+  color: var(--app-blue-dark) !important;
+}
+body.app-viewport .workflow-progress-fill,
+body.app-viewport .design-mini-progress-fill,
+body.app-viewport #workflow-progress-fill,
+body.app-viewport #design-mini-progress-fill {
+  background: var(--app-blue) !important;
+}
+body.app-viewport input:focus,
+body.app-viewport select:focus,
+body.app-viewport textarea:focus {
+  border-color: var(--app-blue) !important;
+  box-shadow: 0 0 0 3px rgba(0,122,255,.13) !important;
+}
+body.app-viewport input[type="checkbox"],
+body.app-viewport input[type="radio"] { accent-color: var(--app-blue) !important; }

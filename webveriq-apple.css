@@ -893,3 +893,7 @@ body.app-viewport .marketing-mobile-panel a[aria-current="page"] { background: #
   body.app-viewport > main.templates-shell,
   body.app-viewport > .nav-drawer { scroll-behavior: auto !important; transition: none !important; }
 }
+
+@media (max-width: 959px) {
+  body.app-viewport .topbar-actions .account-button { display: none !important; }
+}

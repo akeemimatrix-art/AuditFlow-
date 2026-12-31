@@ -897,3 +897,104 @@ body.app-viewport .marketing-mobile-panel a[aria-current="page"] { background: #
 @media (max-width: 959px) {
   body.app-viewport .topbar-actions .account-button { display: none !important; }
 }
+
+/* Finish the monochrome system across states, chips, links and workflow progress. */
+body.app-viewport a:not(.btn):not(.btn-primary):not(.btn-secondary):not(.btn-primary-sm):not(.marketing-portal-link) {
+  color: #242424 !important;
+}
+body.app-viewport a:not(.btn):hover { color: #000 !important; }
+body.app-viewport .brand-flow,
+body.app-viewport .brand-ai,
+body.app-viewport .eyebrow,
+body.app-viewport .card-label,
+body.app-viewport .hero-brand,
+body.app-viewport .templates-kicker,
+body.app-viewport .templates-section-kicker,
+body.app-viewport .workflow-eyebrow { color: #555 !important; }
+body.app-viewport .icon-box,
+body.app-viewport .wv-shortcut-icon,
+body.app-viewport .dashboard-quick-action .explore-icon {
+  border-color: #dedee3 !important;
+  background: #f1f1f4 !important;
+  color: #111 !important;
+}
+body.app-viewport .icon-box svg,
+body.app-viewport .wv-shortcut-icon svg { stroke: currentColor !important; }
+body.app-viewport .checkout-plan-featured,
+body.app-viewport .checkout-plan:hover {
+  border-color: #9d9da4 !important;
+  background: #fff !important;
+}
+body.app-viewport .checkout-price,
+body.app-viewport .checkout-period,
+body.app-viewport .plan-feature-list li::marker { color: #111 !important; }
+body.app-viewport .plan-action-links a,
+body.app-viewport .checkout-plan .plan-action-links a {
+  border: 1px solid #111 !important;
+  border-radius: 11px !important;
+  background: #111 !important;
+  color: #fff !important;
+}
+body.app-viewport .workflow-progress-track,
+body.app-viewport .design-mini-progress-track {
+  height: 5px !important;
+  overflow: hidden !important;
+  border-radius: 99px !important;
+  background: #e5e5ea !important;
+}
+body.app-viewport #workflow-progress-fill,
+body.app-viewport #design-mini-progress-fill {
+  display: block !important;
+  height: 100% !important;
+  border-radius: inherit !important;
+  background: #111 !important;
+}
+body.app-viewport .workflow-progress-status,
+body.app-viewport #design-mini-status,
+body.app-viewport #workflow-progress-percent,
+body.app-viewport #design-mini-percent { color: #6e6e73 !important; }
+body.app-viewport .template-pill-button,
+body.app-viewport .studio-cost-pill,
+body.app-viewport .templates-feature-pill,
+body.app-viewport .template-category-pill {
+  border-color: #d7d7dc !important;
+  background: #f5f5f7 !important;
+  color: #333 !important;
+}
+body.app-viewport .template-pill-button.is-selected,
+body.app-viewport .template-pill-button[aria-pressed="true"] {
+  border-color: #111 !important;
+  background: #111 !important;
+  color: #fff !important;
+}
+body.app-viewport .score,
+body.app-viewport .status-pill,
+body.app-viewport .audit-status,
+body.app-viewport .badge {
+  border-color: #d7d7dc !important;
+  background: #f2f2f5 !important;
+  color: #333 !important;
+}
+body.app-viewport .danger-card,
+body.app-viewport .notice-error,
+body.app-viewport .btn-danger {
+  border-color: #b8b8bd !important;
+  background: #f5f5f7 !important;
+  color: #222 !important;
+}
+body.app-viewport .site-search-results {
+  border: 1px solid var(--app-separator) !important;
+  border-radius: 15px !important;
+  background: #fff !important;
+  color: #111 !important;
+  box-shadow: 0 12px 34px rgba(0,0,0,.12) !important;
+}
+body.app-viewport .site-search-results [aria-selected="true"],
+body.app-viewport .site-search-results a:hover {
+  background: #f0f0f3 !important;
+  color: #111 !important;
+}
+@media (max-width: 959px) {
+  body.app-viewport .topbar-actions .account-button { display: none !important; }
+  body.app-viewport .marketing-header-inner { flex-wrap: nowrap !important; }
+}

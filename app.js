@@ -514,14 +514,14 @@ async function setupSignup() {
 
   if (title) title.textContent = login ? "Welcome back" : "Create your account";
   if (subtitle) subtitle.textContent = login
-    ? "Log in to continue to your AuditFlow workspace."
+    ? "Log in to continue to your WebVeriq workspace."
     : "Create an account to audit websites and codebases.";
   if (submit) submit.textContent = login ? "Log in" : "Create account";
   if (fullname) fullname.hidden = login;
   if (confirm) confirm.hidden = login;
   if (fullnameInput) fullnameInput.required = !login;
   if (confirmInput) confirmInput.required = !login;
-  if (modePrompt) modePrompt.textContent = login ? "New to AuditFlow?" : "Already have an account?";
+  if (modePrompt) modePrompt.textContent = login ? "New to WebVeriq?" : "Already have an account?";
   if (modeLink) {
     modeLink.textContent = login ? "Create account" : "Log in";
     const switchPage = login ? "signup.html" : "login.html";
@@ -593,7 +593,7 @@ async function setupSignup() {
       }
       location.assign(postAuthTarget);
     } catch (error) {
-      console.error("AuditFlow authentication failed", error);
+      console.error("WebVeriq authentication failed", error);
       setNotice(notice, error?.message || "Sign-in failed. Check your connection and try again.", "error");
     } finally {
       submit.disabled = false;
@@ -724,7 +724,7 @@ async function setupSettings() {
         : "";
       setNotice(
         $("preference-message"),
-        "Preferences saved to your AuditFlow account. Report-ready emails are " +
+        "Preferences saved to your WebVeriq account. Report-ready emails are " +
           (nextPreferences.emailNotify ? "enabled." : "disabled.") + weeklyNote,
         "success"
       );
@@ -751,7 +751,7 @@ async function setupSettings() {
     const button = $("delete-account");
     const message = $("danger-message");
     const confirmation = window.prompt(
-      "This permanently deletes your AuditFlow account, audit history, reports, credits, API keys and account data. This cannot be undone.\n\nType DELETE MY ACCOUNT to confirm."
+      "This permanently deletes your WebVeriq account, audit history, reports, credits, API keys and account data. This cannot be undone.\n\nType DELETE MY ACCOUNT to confirm."
     );
     if (confirmation === null) return;
     if (confirmation !== "DELETE MY ACCOUNT") {

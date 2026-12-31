@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="theme-color" content="#ffffff"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<title>AuditFlow AI — Settings & API</title>
+<title>WebVeriq — Settings & API</title>
 <link rel="icon" type="image/svg+xml" href="assets/auditflow-insect.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
 <a class="skip-link" href="#settings-page">Skip to main content</a>
 <header class="topbar"><div class="topbar-inner">
   <div class="brand-group">
-    <a class="brand" href="index.html" aria-label="AuditFlow AI home"><span class="brand-mark"><img src="assets/auditflow-insect.svg" alt=""></span><span class="brand-name">Audit<span class="brand-flow">Flow</span></span></a>
+    <a class="brand" href="index.html" aria-label="WebVeriq home"><span class="brand-mark"><img src="assets/auditflow-insect.svg" alt=""></span><span class="brand-name">Web<span class="brand-flow">Veriq</span></span></a>
   </div>
   <form class="site-search" id="global-search-form" role="search" autocomplete="off">
   <label class="visually-hidden" for="global-search-input">Find a page or tool</label>
@@ -113,7 +113,7 @@
 
     <section class="card settings-card developer-api-card">
       <div class="card-title"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg></span><h2>Developer API</h2></div>
-      <p class="key-note">Use AuditFlow from your own applications. Active Plus and Pro plans include Developer API access for the plan period. You can also buy a one-time access pass.</p>
+      <p class="key-note">Use WebVeriq from your own applications. Active Plus and Pro plans include Developer API access for the plan period. You can also buy a one-time access pass.</p>
       <div class="developer-api-status" id="api-access-status" aria-live="polite">Checking Developer API access…</div>
       <div class="field">
         <label for="developer-api-key-name">Key name</label>
@@ -131,7 +131,7 @@
         <p>Base URL: <code>https://ectjbtxbydmpxciqsfvy.supabase.co/functions/v1/developer-api</code></p>
         <p>Example website audit request:</p>
         <pre><code>curl -X POST "https://ectjbtxbydmpxciqsfvy.supabase.co/functions/v1/developer-api/v1/audits" \
-  -H "Authorization: Bearer YOUR_AUDITFLOW_KEY" \
+  -H "Authorization: Bearer YOUR_WEBVERIQ_KEY" \
   -H "Content-Type: application/json" \
   -d '{"url":"https://example.com"}'</code></pre>
         <h3>API endpoints</h3>
@@ -154,13 +154,13 @@
       <div class="card-title"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><h2>Notifications</h2></div>
       <div class="preference-row"><span class="preference-label">Email me when an audit completes</span><label class="switch"><input id="email-notify" type="checkbox" checked aria-label="Email me when an audit completes"><span></span></label></div>
       <div class="preference-row"><span class="preference-label">Weekly summary reports</span><label class="switch"><input id="weekly-notify" type="checkbox" aria-label="Weekly summary reports"><span></span></label></div>
-      <p class="key-note">Preferences are saved to your AuditFlow account. Report-ready alerts use the email service. Weekly summary preferences are saved, but scheduled weekly delivery is not active yet.</p>
+      <p class="key-note">Preferences are saved to your WebVeriq account. Report-ready alerts use the email service. Weekly summary preferences are saved, but scheduled weekly delivery is not active yet.</p>
       <p id="preference-message" class="notice" role="status"></p>
     </section>
 
     <section class="card settings-card danger-card">
       <div class="card-title"><span class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></span><h2>Account Actions</h2></div>
-      <p>Sign out of your AuditFlow AI account or review the account deletion status.</p>
+      <p>Sign out of your WebVeriq account or review the account deletion status.</p>
       <div class="account-actions"><button class="btn btn-secondary" id="logout" type="button">Log Out</button><button class="btn btn-danger" id="delete-account" type="button">Delete Account</button></div>
       <p id="danger-message" class="notice" role="status"></p>
     </section>
@@ -175,9 +175,9 @@
 </nav><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.121.0'"></script>
 <script src="supabase-client.js?v=20261227-1"></script>
   <script src="require-auth.js?v=20261228-1"></script>
-<script src="app.js?v=20261230-2"></script>
+<script src="app.js?v=20261231-1"></script>
 <script src="api-keys.js?v=20261228-1"></script>
 <script src="ui-behavior.js"></script>
-<script src="site-search.js?v=20261227-8"></script>
+<script src="site-search.js?v=20261231-1"></script>
 <script>navCurrent("settings");</script>
 </body></html>

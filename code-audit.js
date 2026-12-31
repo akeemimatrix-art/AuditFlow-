@@ -118,7 +118,7 @@
     if (repairTitle) repairTitle.textContent = "Fix code & download ZIP";
     const repairDescription = $("ai-credit-tools")?.querySelector(".card-desc");
     if (repairDescription) repairDescription.textContent =
-      "Upload a project ZIP in Codebase Audit, then run AI code repair to apply up to five supported JavaScript/TypeScript security fixes. AuditFlow returns a separate repaired ZIP with AUDITFLOW_CODE_REPAIR.md; your original upload is unchanged. Included monthly builds are used first, then 1 prepaid credit. Unsupported or unsafe repairs are not charged. Review the changelog and run your own tests before publishing.";
+      "Upload a project ZIP in Codebase Audit, then run AI code repair to apply up to five supported JavaScript/TypeScript security fixes. WebVeriq returns a separate repaired ZIP with an included repair changelog; your original upload is unchanged. Included monthly builds are used first, then 1 prepaid credit. Unsupported or unsafe repairs are not charged. Review the changelog and run your own tests before publishing.";
   }
 
   const zipInput = $("code-zip");
@@ -128,7 +128,7 @@
       const { data, error } = await client.auth.getSession();
       return error ? null : data.session;
     } catch (error) {
-      console.warn("Could not read AuditFlow sign-in state", error);
+      console.warn("Could not read WebVeriq sign-in state", error);
       return null;
     }
   };
@@ -578,7 +578,7 @@
           add(card, "p", "Suggested remediation", "report-prompt-label");
           add(card, "p", finding.remediation, "report-finding-why");
           if (finding.auto_fix_allowed === false) {
-            add(card, "p", "This finding is guidance only; AuditFlow did not modify this code automatically.", "report-finding-meta");
+            add(card, "p", "This finding is guidance only; WebVeriq did not modify this code automatically.", "report-finding-meta");
           }
         }
         const evidence = safeEvidence(finding);
@@ -940,7 +940,7 @@
         link.remove();
         pendingCodeRepairRequestId = null;
         const fixCount = Number.isFinite(Number(data.fixes)) ? Number(data.fixes) : 0;
-        say("Your repaired ZIP is ready (" + fixCount + " fix(es)). Review AUDITFLOW_CODE_REPAIR.md. The signed link expires in 15 minutes and the stored ZIP is automatically deleted within 24 hours. Run your own tests before publishing.", "success");
+        say("Your repaired ZIP is ready (" + fixCount + " fix(es)). Review the included repair changelog. The signed link expires in 15 minutes and the stored ZIP is automatically deleted within 24 hours. Run your own tests before publishing.", "success");
         await refreshRepairPlanUsage();
 
         const { data: userResult } = await client.auth.getUser();
@@ -1005,7 +1005,7 @@
       const url = URL.createObjectURL(data);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = "auditflow-fixed.zip";
+      anchor.download = "webveriq-fixed.zip";
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -1110,7 +1110,7 @@
     const scores = data.scores && typeof data.scores === "object" ? Object.entries(data.scores) : [];
     const newline = String.fromCharCode(10);
     return [
-      "# AuditFlow AI · Full audit report",
+      "# WebVeriq · Full audit report",
       `Target: ${title}`,
       `Overall score: ${data.overall ?? "—"}/100`,
       "",
@@ -1153,7 +1153,7 @@
       const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = "auditflow-report.md";
+      anchor.download = "webveriq-report.md";
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -1166,13 +1166,13 @@
         return;
       }
       const documentRef = printWindow.document;
-      documentRef.title = "AuditFlow AI · Full Audit Report";
+      documentRef.title = "WebVeriq · Full Audit Report";
       const style = documentRef.createElement("style");
       style.textContent = "@page{margin:18mm}body{font:14px/1.55 -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#171717;max-width:850px;margin:36px auto;padding:0 24px}h1,h2,h3{line-height:1.2}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f5;padding:12px;border-radius:8px}li{margin:5px 0}.muted{color:#666}";
       documentRef.head.appendChild(style);
       const main = documentRef.createElement("main");
       documentRef.body.appendChild(main);
-      add(main, "p", "AUDITFLOW AI", "muted");
+      add(main, "p", "WEBVERIQ", "muted");
       add(main, "h1", "Full audit report");
       add(main, "p", title, "muted");
       add(main, "p", `Overall score: ${data.overall ?? "—"}/100`);

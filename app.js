@@ -501,6 +501,7 @@ async function setupSignup() {
   const params = new URLSearchParams(location.search);
   const mode = form.dataset.authMode || (params.get("mode") === "login" ? "login" : "signup");
   const login = mode === "login";
+  const oauthError = params.get("oauth_error") || "";
   const requestedNext = params.get("next") || "";
   const requestedNextPage = requestedNext.split(/[?#]/, 1)[0];
   const safePostAuthPages = new Set(["portal.html", "templates.html", "credits.html", "pricing.html", "settings.html"]);
@@ -534,6 +535,14 @@ async function setupSignup() {
     modeLink.href = requestedNext
       ? switchPage + "?next=" + encodeURIComponent(requestedNext)
       : switchPage;
+  }
+
+  if (oauthError === "google") {
+    setNotice(
+      $("auth-message"),
+      "Google sign-in could not finish. Your account was not signed in. Please try again; if it keeps happening, contact support.",
+      "error"
+    );
   }
 
   form.addEventListener("submit", async event => {

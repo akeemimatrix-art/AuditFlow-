@@ -1,4 +1,5 @@
-// Route guard for app actions. Public marketing and authentication pages do not load this file.
+// Route guard for protected app pages.
+// Wait for Supabase to finish restoring a browser session before redirecting.
 (() => {
   const html = document.documentElement;
   html.classList.add("auditflow-auth-checking");
@@ -6,11 +7,50 @@
   style.textContent = "html.auditflow-auth-checking body{visibility:hidden!important}";
   document.head.appendChild(style);
 
-  const page = location.pathname.split("/").pop() || "portal.html";
-  const next = page + location.search + location.hash;
+  const currentUrl = new URL(location.href);
+  const page = currentUrl.pathname.split("/").pop() || "portal.html";
+  const search = new URLSearchParams(currentUrl.search);
+  const hash = new URLSearchParams(currentUrl.hash.replace(/^#/, ""));
+  const authErrorKeys = ["error", "error_code", "error_description"];
+  const hasOAuthError = authErrorKeys.some(key => search.has(key) || hash.has(key));
+
+  // Do not carry failed OAuth callback parameters into the next page.
+  [...authErrorKeys, "sb", "code", "state", "access_token", "refresh_token", "token_type", "expires_in"]
+    .forEach(key => {
+      search.delete(key);
+      hash.delete(key);
+    });
+
+  const next = page +
+    (search.toString() ? "?" + search.toString() : "") +
+    (hash.toString() ? "#" + hash.toString() : "");
+
   const redirectToSignup = () => {
-    location.replace("signup.html?next=" + encodeURIComponent(next));
+    const target = new URL("signup.html", location.href);
+    target.searchParams.set("next", next);
+    if (hasOAuthError) target.searchParams.set("oauth_error", "google");
+    location.replace(target.href);
   };
+
+  const waitForInitialSession = auth => new Promise(resolve => {
+    let finished = false;
+    let subscription = null;
+    const finish = session => {
+      if (finished) return;
+      finished = true;
+      window.clearTimeout(timeout);
+      subscription?.unsubscribe();
+      resolve(session || null);
+    };
+    const timeout = window.setTimeout(() => finish(null), 7000);
+    const registration = auth.onAuthStateChange((event, session) => {
+      // Supabase emits INITIAL_SESSION after it has restored local storage
+      // or processed the OAuth return URL.
+      if (event === "INITIAL_SESSION") finish(session);
+    });
+    subscription = registration?.data?.subscription || null;
+    if (finished) subscription?.unsubscribe();
+  });
 
   (async () => {
     const client = window.auditFlowSupabase;
@@ -18,7 +58,16 @@
       redirectToSignup();
       return;
     }
+
+    // A failed OAuth exchange returns error parameters without creating a session.
+    // Show that failure on the public auth screen instead of silently looping.
+    if (hasOAuthError) {
+      redirectToSignup();
+      return;
+    }
+
     try {
+      await waitForInitialSession(client.auth);
       const { data, error } = await client.auth.getUser();
       if (error || !data?.user) {
         redirectToSignup();
@@ -26,7 +75,7 @@
       }
       html.classList.remove("auditflow-auth-checking");
     } catch (error) {
-      console.error("Could not verify AuditFlow account", error);
+      console.error("Could not verify WebVeriq account", error);
       redirectToSignup();
     }
   })();

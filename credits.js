@@ -42,7 +42,7 @@
 
   if (apiMode) {
     const term = requestedDays + " days";
-    document.title = "Developer API Access — AuditFlow AI";
+    document.title = "Developer API Access — WebVeriq";
     $("checkout-title").textContent = "Developer API access";
     $("checkout-subtitle").textContent = "One-time access for " + term + ". No automatic renewal.";
     $("purchase-title").textContent = "Developer API pass";
@@ -55,7 +55,7 @@
   } else if (planMode) {
     const title = requestedPlan === "plus" ? "Plus" : "Pro";
     const term = requestedCycle === "yearly" ? "1 year" : "1 month";
-    document.title = "Activate " + title + " — AuditFlow AI";
+    document.title = "Activate " + title + " — WebVeriq";
     $("checkout-title").textContent = "Choose your " + title + " plan";
     $("checkout-subtitle").textContent = "Pay once to activate " + term + " of " + title + " access.";
     $("purchase-title").textContent = title + " plan checkout";
@@ -214,7 +214,7 @@
         stopPolling();
         if (state.pollCount >= 36 && !fulfilled) {
           $("checkout-message").textContent =
-            "Still waiting for payment confirmation. AuditFlow will credit or activate your account when ObPay confirms it. Do not pay again.";
+            "Still waiting for payment confirmation. WebVeriq will credit or activate your account when ObPay confirms it. Do not pay again.";
         }
       }
     }, 8000);

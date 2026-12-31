@@ -59,17 +59,13 @@
       return;
     }
 
-    // A failed OAuth exchange returns error parameters without creating a session.
-    // Show that failure on the public auth screen instead of silently looping.
-    if (hasOAuthError) {
-      redirectToSignup();
-      return;
-    }
-
     try {
+      // A successful OAuth return may still be restoring the browser session.
       await waitForInitialSession(client.auth);
       const { data, error } = await client.auth.getUser();
       if (error || !data?.user) {
+        // When the callback failed, carry a safe marker to the auth page so
+        // the user sees why they returned instead of a blank create-account form.
         redirectToSignup();
         return;
       }

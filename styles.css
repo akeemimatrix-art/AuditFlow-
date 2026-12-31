@@ -5858,3 +5858,77 @@ body.app-viewport .dashboard-home .findings-slot .report-picker-card,body.app-vi
 .dashboard-plan-link:hover{background:#1d4ed8}
 @media(max-width:760px){.marketing-home-plan-grid{grid-template-columns:1fr}.marketing-home-plan-strip{padding:54px 20px}.marketing-home-plan-summary{min-height:0}}
 @media(max-width:520px){.marketing-home-plan-strip{padding:48px 16px}.marketing-home-plan-card{padding:18px}.dashboard-home .dashboard-plan-card{align-items:stretch;flex-direction:column;padding:16px}.dashboard-plan-link{width:100%}}
+
+
+/* WebVeriq public-site identity: BLACK header, WHITE surfaces, BLUE actions. */
+body.marketing-site {
+  background: #f4f6f9 !important;
+  color: #111111 !important;
+}
+.marketing-site .marketing-header {
+  background: rgba(10,10,12,.97) !important;
+  border-bottom: 1px solid rgba(255,255,255,.14) !important;
+  box-shadow: 0 3px 18px rgba(0,0,0,.12) !important;
+}
+.marketing-site .marketing-header .brand-name { color: #ffffff !important; }
+.marketing-site .marketing-header .brand-flow { color: #60a5fa !important; }
+.marketing-site .marketing-header .marketing-nav > a,
+.marketing-site .marketing-header .marketing-login {
+  color: #e5e7eb !important;
+}
+.marketing-site .marketing-header .marketing-nav > a:hover,
+.marketing-site .marketing-header .marketing-login:hover {
+  color: #60a5fa !important;
+}
+.marketing-site .marketing-header .marketing-portal-link,
+.marketing-site .marketing-button-yellow,
+.marketing-site .marketing-button-primary {
+  border: 1px solid #007aff !important;
+  background: #007aff !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(0,122,255,.18) !important;
+}
+.marketing-site .marketing-header .marketing-portal-link:hover,
+.marketing-site .marketing-button-yellow:hover,
+.marketing-site .marketing-button-primary:hover {
+  border-color: #0066d6 !important;
+  background: #0066d6 !important;
+}
+.marketing-site .marketing-hero,
+.marketing-site .marketing-process-section,
+.marketing-site .marketing-pricing-section,
+.marketing-site .marketing-final-cta {
+  border-color: #e1e5eb !important;
+  background: #f4f6f9 !important;
+}
+.marketing-site .marketing-report-preview,
+.marketing-site .marketing-audit-card,
+.marketing-site .marketing-report-grid,
+.marketing-site .marketing-report-grid article,
+.marketing-site .marketing-template-panel,
+.marketing-site .marketing-pricing-card {
+  border-color: #dfe4eb !important;
+  background: #ffffff !important;
+}
+.marketing-site .marketing-footer {
+  border-top: 1px solid #e1e5eb !important;
+  background: #ffffff !important;
+}
+.marketing-site .marketing-footer .brand-name { color: #111111 !important; }
+.marketing-site .marketing-footer .brand-flow { color: #007aff !important; }
+.marketing-site .marketing-mobile-panel,
+.marketing-site .marketing-nav-panel {
+  border-color: #dfe4eb !important;
+  background: #ffffff !important;
+  color: #111111 !important;
+}
+.marketing-site .marketing-mobile-panel a,
+.marketing-site .marketing-nav-panel a,
+.marketing-site .marketing-nav-panel strong {
+  color: #111111 !important;
+}
+.marketing-site .marketing-mobile-panel a:hover,
+.marketing-site .marketing-nav-panel a:hover {
+  background: #eaf3ff !important;
+  color: #0066d6 !important;
+}

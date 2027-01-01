@@ -1007,8 +1007,8 @@ body.app-viewport .site-search-results a:hover {
 
 /* WebVeriq brand palette: BLACK frame, WHITE surfaces, BLUE actions/highlights. */
 :root {
-  --app-blue: #007AFF;
-  --app-blue-dark: #0066D6;
+  --app-blue: #0066D6;
+  --app-blue-dark: #0052B4;
   --app-blue-soft: #EAF3FF;
   --app-blue-line: #B9D8FF;
 }

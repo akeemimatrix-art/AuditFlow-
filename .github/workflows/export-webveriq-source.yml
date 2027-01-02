@@ -1,0 +1,69 @@
+name: Export WebVeriq source ZIP
+
+on:
+  push:
+    branches:
+      - export/webveriq-source-zip
+    paths:
+      - .github/workflows/export-webveriq-source.yml
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out WebVeriq source
+        uses: actions/checkout@v4
+      - name: Build clean source archive
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+
+          root = Path(".")
+          output = Path("WebVeriq-platform-source.zip")
+          excluded_dirs = {
+              ".git", "node_modules", ".next", ".cache", ".turbo",
+              "coverage", "__pycache__", ".pytest_cache", ".venv",
+              "venv", ".idea", ".vscode"
+          }
+          excluded_suffixes = {
+              ".pem", ".key", ".p12", ".pfx", ".jks", ".log", ".tmp"
+          }
+          excluded_names = {
+              ".env", ".env.local", ".env.production", ".env.development",
+              "credentials.json", "service-account.json"
+          }
+
+          added = []
+          with ZipFile(output, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
+              for path in sorted(root.rglob("*")):
+                  if not path.is_file() or path == output:
+                      continue
+                  rel = path.relative_to(root)
+                  parts = set(rel.parts)
+                  name = path.name.lower()
+                  if parts & excluded_dirs:
+                      continue
+                  if name in excluded_names or name.startswith(".env."):
+                      continue
+                  if path.suffix.lower() in excluded_suffixes:
+                      continue
+                  if name.endswith(".local") or "secret" in name and path.suffix.lower() in {".json", ".yaml", ".yml"}:
+                      continue
+                  archive.write(path, Path("WebVeriq") / rel)
+                  added.append(str(rel))
+
+          if not added:
+              raise SystemExit("No source files were packaged.")
+          print(f"Packaged {len(added)} files into {output} ({output.stat().st_size} bytes)")
+          PY
+      - name: Upload ZIP archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebVeriq-platform-source
+          path: WebVeriq-platform-source.zip
+          if-no-files-found: error
+          retention-days: 7
